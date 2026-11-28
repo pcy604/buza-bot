@@ -1,19 +1,5 @@
 [
  {
-  "at": "2026-11-18T21:30:56+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-11-18T23:11:47+00:00",
-  "ticker": "373220.KS",
-  "events": 3,
-  "result": "error",
-  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
-  "sec": 671.1
- },
- {
   "at": "2026-11-18T23:14:58+00:00",
   "ticker": "PFE",
   "lang": "ko",
@@ -1868,5 +1854,28 @@
   "ticker": "LLY",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-11-28T22:07:39+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 5,
+  "result": "ok",
+  "digest": 3,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 45.2,
+  "why": ""
+ },
+ {
+  "at": "2026-11-28T22:07:40+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 2,
+  "digest": 3,
+  "links_shown": 2,
+  "chars": 2314,
+  "fallback": false
  }
 ]
