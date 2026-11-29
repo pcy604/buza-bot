@@ -53,9 +53,10 @@
   "last_ok": "2026-11-19T06:15:17.183644+00:00"
  },
  "AGL": {
-  "last_try": "2026-11-08T02:22:50.534873+00:00",
+  "last_try": "2026-11-29T11:27:45.682441+00:00",
   "fails": 0,
-  "last_ok": "2026-11-08T02:22:50.534879+00:00"
+  "last_ok": "2026-11-08T02:22:50.534879+00:00",
+  "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "CRWV": {
   "last_try": "2026-11-09T00:54:04.743149+00:00",

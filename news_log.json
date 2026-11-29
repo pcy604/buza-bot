@@ -1,40 +1,5 @@
 [
  {
-  "at": "2026-11-19T06:13:09+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 12,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 2687,
-  "fallback": false
- },
- {
-  "at": "2026-11-19T07:18:25+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 10,
-  "result": "ok",
-  "digest": 4,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 472.0,
-  "why": ""
- },
- {
-  "at": "2026-11-19T07:18:26+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 5,
-  "digest": 4,
-  "links_shown": 5,
-  "chars": 3612,
-  "fallback": false
- },
- {
   "at": "2026-11-19T07:18:31+00:00",
   "ticker": "036930.KQ",
   "lang": "ko",
@@ -1869,5 +1834,29 @@
   "ticker": "036930.KQ",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-11-29T11:08:30+00:00",
+  "ticker": "373220.KS",
+  "events": 2,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 476.2
+ },
+ {
+  "at": "2026-11-29T11:16:28+00:00",
+  "ticker": "PFE",
+  "events": 1,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 476.3
+ },
+ {
+  "at": "2026-11-29T11:19:38+00:00",
+  "ticker": "LLY",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 189.1
  }
 ]
