@@ -1,98 +1,5 @@
 [
  {
-  "at": "2026-11-19T07:18:31+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 5.3,
-  "why": "유의미한 기업 이벤트나 공시 없이 단순 주가 변동 및 시황 방송 언급 보도만 존재합니다."
- },
- {
-  "at": "2026-11-19T07:18:33+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-11-19T11:09:29+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 543.9,
-  "why": "단순 증권사 리포트 브리핑 외에 새로운 경영·사업 관련 주요 공시나 뉴스가 없습니다."
- },
- {
-  "at": "2026-11-19T11:09:31+00:00",
-  "ticker": "089970.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-11-19T11:15:07+00:00",
-  "ticker": "373220.KS",
-  "events": 11,
-  "result": "error",
-  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
-  "sec": 335.6
- },
- {
-  "at": "2026-11-19T11:19:21+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 253.7,
-  "why": "보도된 Starna Therapeutics와의 CAR-T 계약 소식은 이미 전달된 사건과 동일합니다."
- },
- {
-  "at": "2026-11-19T11:19:21+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-11-20T23:15:32+00:00",
-  "ticker": "SATL",
-  "lang": "ko",
-  "events": 1,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 37.3,
-  "why": ""
- },
- {
-  "at": "2026-11-20T23:15:33+00:00",
-  "ticker": "SATL",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 0,
-  "digest": 1,
-  "links_shown": 0,
-  "chars": 687,
-  "fallback": false
- },
- {
-  "at": "2026-11-20T23:16:03+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 30,
-  "result": "ok",
-  "digest": 4,
-  "model": "gemini-3.6-flash",
-  "sec": 28.7,
-  "why": ""
- },
- {
   "at": "2026-11-20T23:16:04+00:00",
   "ticker": "TSLA",
   "stage": "send",
@@ -1858,5 +1765,107 @@
   "result": "error",
   "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
   "sec": 189.1
+ },
+ {
+  "at": "2026-11-29T19:01:19+00:00",
+  "ticker": "AXTI",
+  "events": 4,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 44.6
+ },
+ {
+  "at": "2026-11-29T19:04:46+00:00",
+  "ticker": "TSLA",
+  "events": 4,
+  "result": "error",
+  "why": "The read operation timed out",
+  "sec": 206.6
+ },
+ {
+  "at": "2026-11-29T19:13:08+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.6-flash",
+  "sec": 501.3,
+  "why": ""
+ },
+ {
+  "at": "2026-11-29T19:13:10+00:00",
+  "ticker": "036930.KQ",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 1,
+  "digest": 1,
+  "links_shown": 1,
+  "chars": 1021,
+  "fallback": false
+ },
+ {
+  "at": "2026-11-29T19:14:57+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 4,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.6-flash",
+  "sec": 105.9,
+  "why": ""
+ },
+ {
+  "at": "2026-11-29T19:14:59+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 1,
+  "digest": 2,
+  "links_shown": 1,
+  "chars": 1195,
+  "fallback": false
+ },
+ {
+  "at": "2026-11-29T19:15:04+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 4.8,
+  "why": "주요 실적 발표, 대형 계약, 규제 등 주주가 유의해야 할 주요 사업 소식이 없습니다."
+ },
+ {
+  "at": "2026-11-29T19:15:05+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-11-29T19:15:11+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 1,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.6-flash",
+  "sec": 5.6,
+  "why": ""
+ },
+ {
+  "at": "2026-11-29T19:15:12+00:00",
+  "ticker": "LLY",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 0,
+  "digest": 1,
+  "links_shown": 0,
+  "chars": 526,
+  "fallback": false
  }
 ]
