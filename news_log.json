@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-11-20T23:17:08+00:00",
-  "ticker": "417840.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-11-20T23:17:16+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 20,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 7.3,
-  "why": ""
- },
- {
-  "at": "2026-11-20T23:17:18+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 12,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 2229,
-  "fallback": false
- },
- {
-  "at": "2026-11-20T23:17:42+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 7,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 23.3,
-  "why": ""
- },
- {
   "at": "2026-11-20T23:17:43+00:00",
   "ticker": "PFE",
   "stage": "send",
@@ -1855,5 +1815,39 @@
   "ticker": "TSLA",
   "stage": "skip",
   "events": 4
+ },
+ {
+  "at": "2026-11-29T23:00:40+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 10.7,
+  "why": "실적·수주·경영 관련 주요 사건이 없으며, 브랜드 평판 순위·ESG 수상·매체 기획 분석 기사만 보도되었습니다."
+ },
+ {
+  "at": "2026-11-29T23:00:41+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 3
+ },
+ {
+  "at": "2026-11-29T23:00:44+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 2.8,
+  "why": "투자의사 결정에 유의미한 공시·실적·수주 등 기업 고유의 주요 소식이 없고 단순 업계 동향 및 주목 종목 기사만 존재합니다."
+ },
+ {
+  "at": "2026-11-29T23:00:45+00:00",
+  "ticker": "089970.KQ",
+  "stage": "skip",
+  "events": 1
  }
 ]
