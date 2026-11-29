@@ -1,51 +1,5 @@
 [
  {
-  "at": "2026-11-20T23:16:04+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 16,
-  "digest": 4,
-  "links_shown": 5,
-  "chars": 3840,
-  "fallback": false
- },
- {
-  "at": "2026-11-20T23:16:26+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 9,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 21.1,
-  "why": ""
- },
- {
-  "at": "2026-11-20T23:16:28+00:00",
-  "ticker": "036930.KQ",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 8,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 2640,
-  "fallback": false
- },
- {
-  "at": "2026-11-20T23:17:07+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 39.1,
-  "why": "세계일류상품 선정 관련 정부 인증 보도로, 실적이나 계약 등 투자자 관점의 실질적인 사업·재무적 영향이 없습니다."
- },
- {
   "at": "2026-11-20T23:17:08+00:00",
   "ticker": "417840.KQ",
   "stage": "skip",
@@ -1867,5 +1821,39 @@
   "links_shown": 0,
   "chars": 526,
   "fallback": false
+ },
+ {
+  "at": "2026-11-29T22:09:17+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 105.3,
+  "why": "AXTI와 직접 관련된 주요 기업 이벤트가 없으며, 단순 목표주가 조정 보도만 포함되어 있습니다."
+ },
+ {
+  "at": "2026-11-29T22:09:17+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 3
+ },
+ {
+  "at": "2026-11-29T22:13:40+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 4,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 261.8,
+  "why": "이미 보고된 노르웨이 국부펀드의 보수안 반대 기사 외에는 주간 요약 및 타사 소식만 있어 새로 알릴 주요 소식이 없습니다."
+ },
+ {
+  "at": "2026-11-29T22:13:40+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 4
  }
 ]
