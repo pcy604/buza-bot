@@ -35,6 +35,19 @@ BRAND = 'STOCK STUDIAN'
 _EMO = re.compile(r'[\U0001F000-\U0001FAFF☀-➿️]')
 
 
+def wrap(d, text: str, font, width: int) -> list:
+    """어절(공백) 단위 줄바꿈 — FR._wrap 은 글자 단위라 '끝까/지' 처럼 끊겼다(검사 지적)."""
+    out, cur = [], ''
+    for w in str(text).split():
+        t = (cur + ' ' + w).strip()
+        if cur and d.textlength(t, font=font) > width:
+            out.append(cur)
+            cur = w
+        else:
+            cur = t
+    return out + ([cur] if cur else [])
+
+
 def F(sz, bold=True):
     return FR._font(sz, bold)
 
@@ -91,7 +104,7 @@ def causes(n: dict, up: bool) -> list:
             if m:
                 srcs.append(m.group(1).strip())
         for sen in [x.strip() for x in re.split(r'(?<=다\.)\s*', ex) if x.strip()][:2]:
-            out.append((sen, srcs[0] if srcs else ''))
+            out.append((sen.rstrip('.'), sen, srcs[0] if srcs else ''))
         return out
     seen = set()
     for w in n.get('why') or []:
@@ -106,8 +119,8 @@ def causes(n: dict, up: bool) -> list:
         if len(cause) < 3 or cause in seen:
             continue
         seen.add(cause)
-        verb = '지수를 끌어올렸다' if up else '지수를 끌어내렸다'
-        out.append((f"{cause}{'이' if _has_jong(cause) else '가'} {verb}는 보도가 나왔다.", src))
+        out.append((cause, f"{src}{'은' if _has_jong(src) else '는'} {cause}{'을' if _has_jong(cause) else '를'} "
+                           f"{'상승' if up else '하락'} 원인으로 꼽았다.", src))
         if len(out) >= 2:
             break
     return out
@@ -142,7 +155,7 @@ def canvas(title: str, step: int, total: int, date: str):
 
 def subtitle(im, text: str):
     d = ImageDraw.Draw(im)
-    lines = FR._wrap(d, text, F(48), X1 - X0 - 48)[:3]
+    lines = wrap(d, text, F(48), X1 - X0 - 48)[:3]
     h = 30 + 66 * len(lines)
     y = Y_BOT - h
     d.rounded_rectangle((X0 - 8, y, X1, Y_BOT), 22, fill=(0, 0, 0))
@@ -151,13 +164,14 @@ def subtitle(im, text: str):
     return im
 
 
-def bars(d, items: list, y: int, label_w=330, row=128):
-    """가로 막대(오른쪽 = 크기). 상승 빨강 · 하락 파랑."""
-    mx = max([abs(v) for _, v in items] + [0.1])
+def bars(d, items: list, y: int, label_w=380, row=128, mx=None):
+    """가로 막대(오른쪽 = 크기). 상승 빨강 · 하락 파랑. mx 를 넘기면 여러 묶음이 같은 자로 그려진다."""
+    mx = mx or max([abs(v) for _, v in items] + [0.1])
     span = X1 - X0 - label_w - 200
     for i, (name, v) in enumerate(items):
         yy = y + i * row
-        d.text((X0, yy + 10), name[:7], font=F(56), fill=INK)
+        nm = name if d.textlength(name, font=F(56)) <= label_w - 20 else name[:5] + '…'
+        d.text((X0, yy + 10), nm, font=F(56), fill=INK)
         L = max(8, int(span * abs(v) / mx))
         d.rounded_rectangle((X0 + label_w, yy + 10, X0 + label_w + L, yy + 86), 12, fill=_col(v))
         d.text((X0 + label_w + L + 16, yy + 14), _pct(v), font=F(52), fill=_col(v))
@@ -200,11 +214,23 @@ def cuts(rec: dict) -> list:
 
     # ② 왜 — 원인 + 출처
     cs = causes(n, up)
+    fl = parse_flow(n.get('flow'))
+    who = fl.get('who') or {}
+    sec = parse_items((n.get('sector') or '').split('\n테마')[0])
+    ups = sorted([x for x in sec if x[1] > 0], key=lambda x: -x[1])[:3]
+    dns = sorted([x for x in sec if x[1] < 0], key=lambda x: x[1])[:2]
+    lead_sec = ups if up else dns
+    big = max(who.items(), key=lambda kv: abs(kv[1][0])) if who else None
+    ev = []                                            # 숫자로 확인 — 원인 문장을 뒷받침하는 오늘 수치
+    if big:
+        ev.append((f"{big[0]} 순{'매수' if big[1][0] > 0 else '매도'}", big[1][1].lstrip('+-'), UP if big[1][0] > 0 else DN))
+    if lead_sec:
+        ev.append((f"{lead_sec[0][0]} 업종", _pct(lead_sec[0][1]), _col(lead_sec[0][1])))
     if cs:
         def d2(im, d):
             y = Y_TOP + 140
-            for i, (sen, src) in enumerate(cs):
-                lines = FR._wrap(d, sen.rstrip('.'), F(66), X1 - X0 - 130)[:4]
+            for i, (sen, _say, src) in enumerate(cs):
+                lines = wrap(d, sen, F(66), X1 - X0 - 130)[:4]
                 h = 60 + 88 * len(lines) + 70
                 d.rounded_rectangle((X0, y, X1, y + h), 26, fill=CARD)
                 d.text((X0 + 34, y + 30), f"{i + 1}", font=F(56), fill=GOLD)
@@ -213,21 +239,31 @@ def cuts(rec: dict) -> list:
                 if src:
                     d.text((X0 + 100, y + 30 + len(lines) * 88 + 10), f"출처 · {src}", font=F(40, False), fill=INK3)
                 y += h + 28
-        C.append(('왜 올랐나' if up else '왜 내렸나', d2, [s for s, _ in cs]))
+            if ev:
+                d.text((X0, y + 20), '숫자로 확인', font=F(44), fill=INK3)
+                cw = (X1 - X0 - 24) // len(ev)
+                for k, (lab, val, colr) in enumerate(ev):
+                    x = X0 + k * (cw + 24)
+                    d.rounded_rectangle((x, y + 90, x + cw, y + 300), 24, fill=CARD)
+                    d.text((x + 28, y + 115), lab, font=F(40, False), fill=INK2)
+                    d.text((x + 28, y + 180), val, font=F(84), fill=colr)
+        s2 = [c[1] for c in cs]
+        if big and lead_sec:
+            s2.append(f"숫자로 보면 {big[0]}{'이' if _has_jong(big[0]) else '가'} {_say_won(big[1][0])} 어치를 "
+                      f"{'샀고' if big[1][0] > 0 else '팔았고'}, {lead_sec[0][0]} 업종이 {abs(lead_sec[0][1]):.0f}% "
+                      f"{'올랐다' if lead_sec[0][1] > 0 else '내렸다'}.")
+        C.append(('왜 올랐나' if up else '왜 내렸나', d2, s2))
 
     # ③ 업종
-    sec = parse_items((n.get('sector') or '').split('\n테마')[0])
-    ups = sorted([x for x in sec if x[1] > 0], key=lambda x: -x[1])[:3]
-    dns = sorted([x for x in sec if x[1] < 0], key=lambda x: x[1])[:2]
     if ups or dns:
         def d3(im, d):
             y = Y_TOP + 150
             d.text((X0, y), '오른 업종', font=F(46), fill=INK3)
-            y = bars(d, ups, y + 70)
+            mx = max([abs(v) for _, v in ups + dns] + [0.1])
+            y = bars(d, ups, y + 70, mx=mx)
             if dns:
                 d.text((X0, y + 40), '내린 업종', font=F(46), fill=INK3)
-                bars(d, dns, y + 110)
-        lead_sec = ups if up else dns
+                bars(d, dns, y + 110, mx=mx)
         say = (f"업종별로는 {lead_sec[0][0]}{'이' if _has_jong(lead_sec[0][0]) else '가'} {abs(lead_sec[0][1]):.0f}% 넘게 "
                f"{'오르며' if up else '내리며'} 가장 강했다." if lead_sec else '')
         if len(lead_sec) > 1:
@@ -237,8 +273,6 @@ def cuts(rec: dict) -> list:
         C.append(('업종', d3, [x for x in (say, say2) if x]))
 
     # ④ 수급(한국) · 돈이 몰린 종목
-    fl = parse_flow(n.get('flow'))
-    who = fl.get('who') or {}
     top_val = re.search(r'거래대금 1위\s*(\S+)\s*([+\-][\d.]+)%\s*\(([^)]+)\)', n.get('stocks', ''))
     if who:
         def d4(im, d):
@@ -262,7 +296,6 @@ def cuts(rec: dict) -> list:
                 d.text((X0 + 30, yy + 22), '거래대금 1위', font=F(42, False), fill=INK3)
                 d.text((X0 + 30, yy + 80), top_val.group(1), font=F(66), fill=INK)
                 d.text((X0 + 520, yy + 80), f"{float(top_val.group(2)):+.1f}%", font=F(66), fill=_col(float(top_val.group(2))))
-        big = max(who.items(), key=lambda kv: abs(kv[1][0]))
         opp = [k for k, (v, _) in who.items() if (v > 0) != (big[1][0] > 0)]
         s4 = [f"{big[0]}{'이' if _has_jong(big[0]) else '가'} {_say_won(big[1][0])} 어치를 {'사들였고' if big[1][0] > 0 else '팔았고'}"
               + (f", {'과 '.join(opp) if len(opp) == 2 and _has_jong(opp[0]) else '와 '.join(opp)}{'은' if _has_jong(opp[-1]) else '는'} "
@@ -332,7 +365,13 @@ def build(rec: dict, out_dir: Path) -> Path:
                             f"{0.13 * len(' '.join(sents)):.2f}", str(w)], check=True, capture_output=True)
         else:
             RS.tts(spoken(' '.join(sents)), w, FF)
-        dur = VO.wav_sec(w) + 0.35
+        tr = w.with_name(w.stem + '_t.wav')       # 2026-11-30 검사: 컷 사이 1.0~1.4초 쉼이 '날티' — 앞뒤 무음을 깎는다
+        subprocess.run([FF, '-y', '-i', str(w), '-af',
+                        'silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
+                        'silenceremove=start_periods=1:start_threshold=-45dB,areverse', str(tr)], check=True, capture_output=True)
+        if VO.wav_sec(tr) > 0.5:
+            w = tr
+        dur = VO.wav_sec(w) + 0.2
         wavs.append(w)
         tot = sum(len(x) for x in sents) or 1
         for j, sen in enumerate(sents):          # 문장 자막 — 글자 수 비례로 시간 배분
@@ -369,7 +408,7 @@ def build(rec: dict, out_dir: Path) -> Path:
 def _sil(out_dir: Path, FF: str) -> Path:
     p = out_dir / '_sil.wav'
     if not p.exists():
-        subprocess.run([FF, '-y', '-f', 'lavfi', '-i', 'anullsrc=r=24000:cl=mono', '-t', '0.15', str(p)], check=True, capture_output=True)
+        subprocess.run([FF, '-y', '-f', 'lavfi', '-i', 'anullsrc=r=24000:cl=mono', '-t', '0.2', str(p)], check=True, capture_output=True)
     return p
 
 
