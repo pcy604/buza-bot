@@ -125,6 +125,8 @@ def tts(text: str, w: Path, FF: str):
                 return
             except Exception as e:
                 if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                    if attempt == 3:
+                        print("  Gemini TTS 한도(429) 4회 → edge-tts")
                     time.sleep(25)
                     continue
                 print(f"  Gemini TTS 실패 → edge-tts: {str(e)[:400]}")
@@ -148,7 +150,15 @@ def tts(text: str, w: Path, FF: str):
         if i == 0:
             rate, pitch = "+4%", "+2Hz"          # 첫 문장 = 훅 — 조금 높게
         pm = w.with_name(f"{w.stem}_{i}.mp3")
-        asyncio.run(edge_tts.Communicate(sen, voice, rate=rate, pitch=pitch).save(str(pm)))
+        for k in range(4):                       # 2026-11-30 edge 가 가끔 연결을 끊는다(1006) — 잠깐 쉬고 다시
+            try:
+                asyncio.run(edge_tts.Communicate(sen, voice, rate=rate, pitch=pitch).save(str(pm)))
+                break
+            except Exception as e:
+                if k == 3:
+                    raise
+                print(f"  edge-tts 재시도 {k + 1}: {str(e)[:80]}")
+                time.sleep(3 + 4 * k)
         pw_ = w.with_name(f"{w.stem}_{i}.wav")
         subprocess.run([FF, "-y", "-i", str(pm), "-ar", "24000", "-ac", "1", "-af", "apad=pad_dur=0.18", str(pw_)],
                        check=True, capture_output=True)

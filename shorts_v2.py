@@ -113,6 +113,15 @@ def causes(n: dict, up: bool) -> list:
     return out
 
 
+def _say_won(eok: float) -> str:
+    """억 단위 → '2조 9천억' '6,900억'(읽기용)."""
+    a = abs(eok)
+    if a >= 10000:
+        jo, rest = int(a // 10000), int(round(a % 10000, -3))
+        return f"{jo}조" + (f" {rest // 1000}천억" if rest else '')
+    return f"{int(round(a, -2)):,}억"
+
+
 def _has_jong(w: str) -> bool:
     ch = w.strip()[-1:] or 'a'
     return '가' <= ch <= '힣' and (ord(ch) - 0xAC00) % 28 != 0
@@ -254,8 +263,10 @@ def cuts(rec: dict) -> list:
                 d.text((X0 + 30, yy + 80), top_val.group(1), font=F(66), fill=INK)
                 d.text((X0 + 520, yy + 80), f"{float(top_val.group(2)):+.1f}%", font=F(66), fill=_col(float(top_val.group(2))))
         big = max(who.items(), key=lambda kv: abs(kv[1][0]))
-        s4 = [f"{big[0]}{'이' if _has_jong(big[0]) else '가'} {big[1][1].lstrip('+-')} {'사들였고' if big[1][0] > 0 else '팔았고'}, "
-              + ', '.join(k for k, (v, _) in who.items() if (v > 0) != (big[1][0] > 0)) + ('은 반대로 움직였다.' if len(who) > 1 else '')]
+        opp = [k for k, (v, _) in who.items() if (v > 0) != (big[1][0] > 0)]
+        s4 = [f"{big[0]}{'이' if _has_jong(big[0]) else '가'} {_say_won(big[1][0])} 어치를 {'사들였고' if big[1][0] > 0 else '팔았고'}"
+              + (f", {'과 '.join(opp) if len(opp) == 2 and _has_jong(opp[0]) else '와 '.join(opp)}{'은' if _has_jong(opp[-1]) else '는'} "
+                 f"{'팔았다' if big[1][0] > 0 else '샀다'}." if opp else '.')]
         if top_val:
             s4.append(f"거래대금 1위는 {top_val.group(1)}, {abs(float(top_val.group(2))):.0f}% {'올랐다' if float(top_val.group(2)) > 0 else '내렸다'}.")
         C.append(('누가 샀나', d4, s4))
@@ -334,8 +345,14 @@ def build(rec: dict, out_dir: Path) -> Path:
     lst = out_dir / '_a.txt'
     lst.write_text('\n'.join(f"file '{w.as_posix()}'\nfile '{_sil(out_dir, FF).as_posix()}'" for w in wavs))
     allwav = out_dir / 'all.wav'
-    subprocess.run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst),
-                    '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11', '-ar', '44100', str(allwav)], check=True, capture_output=True)
+    raw = out_dir / 'raw.wav'
+    subprocess.run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-ar', '44100', str(raw)], check=True, capture_output=True)
+    # 2026-11-30 한 번에 거는 loudnorm 은 짧은 음성에서 -19 LUFS 에 그쳤다 → 측정 후 이득을 정확히 더하고 리미터
+    m = subprocess.run([FF, '-i', str(raw), '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    li = re.findall(r'I:\s*(-?[\d.]+) LUFS', m)
+    gain = (-14.0 - float(li[-1])) if li else 0.0
+    subprocess.run([FF, '-y', '-i', str(raw), '-af', f'volume={gain:.2f}dB,alimiter=limit=0.89', '-ar', '44100', str(allwav)],
+                   check=True, capture_output=True)
     total = VO.wav_sec(allwav)
     scale = total / sum(s for _, s in segs)      # 영상 = 음성 길이에 정확히
     fl = out_dir / '_v.txt'
