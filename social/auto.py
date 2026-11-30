@@ -15,6 +15,7 @@
   플랫폼별 차이는 adapt.py(길이·쪼개기·링크 위치)와 CHANNEL(첫 줄·태그·CTA)만.
 사진: 러너가 끝나면 파일이 사라지므로 초안 때 Supabase Storage 에 올리고 URL 을 큐에 넣는다.
 """
+import os
 import re
 
 import config
@@ -199,6 +200,17 @@ if __name__ == '__main__':   # python -m social.auto dry kr — 쇼츠 생성·�
         print('600px 사진', len(ph or []))
         mp4 = RS.build(rec, ph, Path(tempfile.mkdtemp()))
         print('mp4', mp4, round(mp4.stat().st_size / 1e6, 1), 'MB')
+        if os.environ.get('REVIEW_DIR'):   # 2026-11-30 품질 검사용 묶음 — 3초마다 프레임(360x640) + 대본(자막·음성 문장)
+            import subprocess, json as _json
+            rd = Path(os.environ['REVIEW_DIR']); rd.mkdir(parents=True, exist_ok=True)
+            from social.voice import ffmpeg as _ff
+            subprocess.run([_ff(), '-y', '-i', str(mp4), '-vf', 'fps=1/3,scale=360:640', str(rd / 'f_%02d.png')], check=True, capture_output=True)
+            import shutil as _sh
+            _sh.copy(str(mp4), str(rd / 'shorts.mp4'))
+            cs = RS.cuts(rec)
+            _json.dump([dict(title=c[0], big=c[1], label=c[2], subtitle=c[3], spoken=RS.speak(c[3])) for c in cs],
+                       open(rd / 'script.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+            print('검사 묶음', rd)
         url = public_url(str(mp4))
         print('URL', url)
         if sys.argv[1] == 'shorts':   # 이미 글만 올라간 판에 쇼츠 초안을 추가(승인 버튼과 함께)
