@@ -124,13 +124,16 @@ def draft_from_market(rec: dict, photos: list) -> list:
         except Exception as e:
             print('[social auto] 쇼츠 미리보기 전송 실패', e)
     except Exception as e:
-        preview.append(f'⚠️ 쇼츠 생성 실패: {tg_esc(str(e)[:150])}')
+        import traceback
+        print('[social auto] 쇼츠 실패:', traceback.format_exc()[-1500:])   # 2026-11-30 11-30 판 쇼츠가 조용히 빠졌다 — 로그에 남긴다
+        preview.append(f'⚠️ 쇼츠 생성 실패: {tg_esc(type(e).__name__ + ": " + str(e)[:300])}')
     # 네이버 — API 없음 → 마크다운 초안을 텔레그램으로(복사해 붙여넣기)
     try:
         nv = adapt(c, ['naver'])[0].texts[0].replace(DASH, DASH + '?src=naver')
         tg.send_message(config.OWNER_CHAT, '📗 <b>네이버 블로그 초안</b> (복사해 붙여넣기)\n\n' + tg_esc(nv)[:3800])
     except Exception as e:
-        print('[social auto] 네이버 초안 실패', e)
+        import traceback
+        print('[social auto] 네이버 초안 실패', traceback.format_exc()[-800:])
     msg = (f"📝 <b>SNS 초안</b> {c.slug}\n\n" + '\n\n'.join(preview)
            + "\n\n아래 버튼: ✅ 발행 = 바로 게시 · 🗑 버리기")
     tg.send_message(config.OWNER_CHAT, msg[:4000], reply_markup=_keyboard(ids))
@@ -181,3 +184,22 @@ def handle_owner_text(chat, text: str) -> bool:
             out.append(f"❌ #{pid} {r['platform']} 실패: {str(e)[:200]}")
     tg.send_message(chat, '\n'.join(tg_esc(x) for x in out) or '처리할 것 없음', reply_markup={'remove_keyboard': True})
     return True
+
+
+if __name__ == '__main__':   # python -m social.auto dry kr — 쇼츠 생성·업로드만 시험(큐·발행 없음)
+    import sys, tempfile, traceback
+    from pathlib import Path
+    kind = sys.argv[2] if len(sys.argv) > 2 else 'kr'
+    import report_album as RA
+    import report_shorts as RS
+    from .storage import public_url
+    rec = RA.load(kind)
+    try:
+        ph = report_album_photos_600(rec)
+        print('600px 사진', len(ph or []))
+        mp4 = RS.build(rec, ph, Path(tempfile.mkdtemp()))
+        print('mp4', mp4, round(mp4.stat().st_size / 1e6, 1), 'MB')
+        print('URL', public_url(str(mp4)))
+    except Exception:
+        traceback.print_exc()
+        sys.exit(1)

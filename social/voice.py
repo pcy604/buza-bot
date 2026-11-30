@@ -42,7 +42,12 @@ def ffmpeg() -> str:
     p = shutil.which('ffmpeg')
     if p:
         return p
-    base = Path(os.environ['LOCALAPPDATA']) / 'Microsoft' / 'WinGet' / 'Packages'
+    try:                                   # 2026-11-30 GitHub 러너(run.yml)에는 ffmpeg 가 없다 → pip 의 정적 바이너리
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
+        pass
+    base = Path(os.environ.get('LOCALAPPDATA', '')) / 'Microsoft' / 'WinGet' / 'Packages'
     for c in base.rglob('ffmpeg.exe'):
         return str(c)
     raise RuntimeError('ffmpeg 을 못 찾았다 — winget install Gyan.FFmpeg')

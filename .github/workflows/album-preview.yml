@@ -6,6 +6,9 @@ on:
       kind:
         description: 'kr | daily'
         default: 'kr'
+      dry_upload:
+        description: 'SNS 쇼츠 업로드 경로 시험(true/false)'
+        default: 'false'
       shorts:
         description: '쇼츠 mp4 도 만들어 보내기(true)'
         default: 'false'
@@ -59,3 +62,12 @@ jobs:
           sudo apt-get update -y -q >/dev/null && sudo apt-get install -y -q fonts-nanum ffmpeg >/dev/null
           pip install -q -U google-genai   # TTS(speech_config)는 새 버전 필요 — 고정 버전은 400 INVALID_ARGUMENT
           python -m report_shorts preview "${{ inputs.kind }}" "dash/preview_${{ inputs.kind }}.json"
+      - name: SNS 쇼츠 업로드 시험(dry — 큐·발행 없음)
+        if: ${{ inputs.dry_upload == 'true' }}
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          OWNER_CHAT: ${{ secrets.OWNER_CHAT }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: python -m social.auto dry "${{ inputs.kind }}"

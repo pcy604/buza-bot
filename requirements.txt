@@ -1,8 +1,10 @@
 requests>=2.31
 supabase>=2.0
-google-genai>=1.0
+google-genai>=1.30   # 2026-11-30 음성(speech_config)은 새 버전만 — 옛 버전은 400
 youtube-transcript-api>=1.0
 pillow>=10.0
 tzdata>=2024.1  # zoneinfo 시간대 DB — Windows 로컬에는 기본 포함이 안 됨 (prefs.py)
 pypdf>=4.0          # IR 발표자료 PDF 본문 추출 (ir_site.py)
 requests-oauthlib>=1.3  # social/publish_x.py (X API OAuth1)
+edge-tts>=6.1        # 쇼츠 예비 음성(Gemini 한도·오류 때)
+imageio-ffmpeg>=0.5  # 2026-11-30 쇼츠 인코딩 — 러너에 ffmpeg 가 없어 웹훅 실행의 쇼츠가 조용히 빠졌다(apt 없이 pip 로)
