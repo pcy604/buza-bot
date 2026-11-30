@@ -135,6 +135,14 @@ def _say_won(eok: float) -> str:
     return f"{int(round(a, -2)):,}억"
 
 
+def _and(ws: list) -> str:
+    """['기관','개인'] → '기관과 개인'."""
+    out = ws[0]
+    for a, b in zip(ws, ws[1:]):
+        out += ('과 ' if _has_jong(a) else '와 ') + b
+    return out
+
+
 def _has_jong(w: str) -> bool:
     ch = w.strip()[-1:] or 'a'
     return '가' <= ch <= '힣' and (ord(ch) - 0xAC00) % 28 != 0
@@ -224,8 +232,9 @@ def cuts(rec: dict) -> list:
     ev = []                                            # 숫자로 확인 — 원인 문장을 뒷받침하는 오늘 수치
     if big:
         ev.append((f"{big[0]} 순{'매수' if big[1][0] > 0 else '매도'}", big[1][1].lstrip('+-'), UP if big[1][0] > 0 else DN))
-    if lead_sec:
-        ev.append((f"{lead_sec[0][0]} 업종", _pct(lead_sec[0][1]), _col(lead_sec[0][1])))
+    for k, (v, txt) in who.items():                  # 3주체 순매수 — 원인 문장 옆 같은 날 사실(해석은 붙이지 않는다)
+        if big and k != big[0]:
+            ev.append((k, txt.lstrip('+'), _col(v)))
     if cs:
         def d2(im, d):
             y = Y_TOP + 140
@@ -241,17 +250,17 @@ def cuts(rec: dict) -> list:
                 y += h + 28
             if ev:
                 d.text((X0, y + 20), '숫자로 확인', font=F(44), fill=INK3)
-                cw = (X1 - X0 - 24) // len(ev)
-                for k, (lab, val, colr) in enumerate(ev):
+                cw = (X1 - X0 - 24 * (min(len(ev), 3) - 1)) // min(len(ev), 3)
+                for k, (lab, val, colr) in enumerate(ev[:3]):
                     x = X0 + k * (cw + 24)
                     d.rounded_rectangle((x, y + 90, x + cw, y + 300), 24, fill=CARD)
                     d.text((x + 28, y + 115), lab, font=F(40, False), fill=INK2)
-                    d.text((x + 28, y + 180), val, font=F(84), fill=colr)
+                    d.text((x + 28, y + 180), val, font=F(72 if len(ev) > 2 else 84), fill=colr)
         s2 = [c[1] for c in cs]
-        if big and lead_sec:
-            s2.append(f"숫자로 보면 {big[0]}{'이' if _has_jong(big[0]) else '가'} {_say_won(big[1][0])} 어치를 "
-                      f"{'샀고' if big[1][0] > 0 else '팔았고'}, {lead_sec[0][0]} 업종이 {abs(lead_sec[0][1]):.0f}% "
-                      f"{'올랐다' if lead_sec[0][1] > 0 else '내렸다'}.")
+        if big:
+            opp = [k for k, (v, _) in who.items() if (v > 0) != (big[1][0] > 0)]
+            s2.append(f"수급은 {big[0]}{'이' if _has_jong(big[0]) else '가'} {_say_won(big[1][0])} 어치 "
+                      f"{'순매수' if big[1][0] > 0 else '순매도'}" + (f", {_and(opp)}{'은' if _has_jong(opp[-1]) else '는'} 반대였다." if opp else '였다.'))
         C.append(('왜 올랐나' if up else '왜 내렸나', d2, s2))
 
     # ③ 업종
@@ -298,11 +307,11 @@ def cuts(rec: dict) -> list:
                 d.text((X0 + 520, yy + 80), f"{float(top_val.group(2)):+.1f}%", font=F(66), fill=_col(float(top_val.group(2))))
         opp = [k for k, (v, _) in who.items() if (v > 0) != (big[1][0] > 0)]
         s4 = [f"{big[0]}{'이' if _has_jong(big[0]) else '가'} {_say_won(big[1][0])} 어치를 {'사들였고' if big[1][0] > 0 else '팔았고'}"
-              + (f", {'과 '.join(opp) if len(opp) == 2 and _has_jong(opp[0]) else '와 '.join(opp)}{'은' if _has_jong(opp[-1]) else '는'} "
+              + (f", {_and(opp)}{'은' if _has_jong(opp[-1]) else '는'} "
                  f"{'팔았다' if big[1][0] > 0 else '샀다'}." if opp else '.')]
         if top_val:
             s4.append(f"거래대금 1위는 {top_val.group(1)}, {abs(float(top_val.group(2))):.0f}% {'올랐다' if float(top_val.group(2)) > 0 else '내렸다'}.")
-        C.append(('누가 샀나', d4, s4))
+        C.append(('누가 샀나', d4, s4[1:] if (cs and len(s4) > 1) else s4))
 
     # ⑤ 시장 폭
     b = re.search(r'상승\s*([\d,]+)\s*·\s*하락\s*([\d,]+)', n.get('breadth', ''))
@@ -368,7 +377,8 @@ def build(rec: dict, out_dir: Path) -> Path:
         tr = w.with_name(w.stem + '_t.wav')       # 2026-11-30 검사: 컷 사이 1.0~1.4초 쉼이 '날티' — 앞뒤 무음을 깎는다
         subprocess.run([FF, '-y', '-i', str(w), '-af',
                         'silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
-                        'silenceremove=start_periods=1:start_threshold=-45dB,areverse', str(tr)], check=True, capture_output=True)
+                        'silenceremove=start_periods=1:start_threshold=-45dB,areverse,'
+                        'silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-45dB', str(tr)], check=True, capture_output=True)
         if VO.wav_sec(tr) > 0.5:
             w = tr
         dur = VO.wav_sec(w) + 0.2
