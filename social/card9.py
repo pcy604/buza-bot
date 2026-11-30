@@ -45,6 +45,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 W, H = 1080, 1920
+# 워터마크에 박히는 주소 — 캡처·공유될 때 출처가 남는다(2026-11-30 차니).
+SITE = os.environ.get('SHORTS_SITE', 'stock-studian.streamlit.app')
 SAFE = dict(left=40, right=940, top=130, bottom=1504)     # 이 안에 모든 글자가 들어와야 한다
 FPS = 30
 ANIM_MS = 600                                             # 등장 모션 전체 길이
@@ -140,10 +142,14 @@ body{font-family:%(family)s;color:var(--ink);-webkit-font-smoothing:antialiased}
 .dots i{width:26px;height:8px;border-radius:4px;background:var(--line)}
 .dots i.on{background:var(--gold)}
 h1{font-size:76px;font-weight:900;letter-spacing:-.03em;line-height:1.14;margin-top:34px;flex:0 0 auto}
+body.wide h1{font-size:64px;margin-top:24px}
+body.wide .hero{margin-top:18px}
+body.wide .lab{font-size:34px;margin-top:8px}
+body.wide .viz{margin-top:22px}
 .hero{margin-top:30px;flex:0 0 auto}
 /* line-height 를 1 밑으로 두면 큰 글자가 줄상자를 넘는다(2026-11-30 208>196) */
 .num{font-size:200px;font-weight:900;line-height:1.08;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.num.sm{font-size:132px;letter-spacing:-.03em}
+.num.sm{font-size:124px;letter-spacing:-.03em;line-height:1.06}
 .num.up{color:var(--up)} .num.dn{color:var(--dn)} .num.flat{color:var(--ink)}
 .lab{font-size:40px;color:var(--ink2);margin-top:14px;font-weight:700}
 .viz{flex:1 1 auto;margin-top:36px;min-height:0;overflow:hidden;
@@ -160,6 +166,44 @@ h1{font-size:76px;font-weight:900;letter-spacing:-.03em;line-height:1.14;margin-
 .spark{width:100%%;flex:1 1 auto;min-height:240px;max-height:420px;display:block}
 .vcap{font-size:34px;color:var(--ink3);margin-bottom:-6px}
 .gauge{font-size:34px;color:var(--ink3);margin-top:-8px}
+/* ── 업종 히트맵 — 면적=시총 · 색=등락 (사이트 '업종 히트맵') ── */
+.heat{position:relative;width:100%%;flex:1 1 auto;min-height:260px;border-radius:14px;overflow:hidden;
+      background:var(--card);animation:pop .45s cubic-bezier(.2,.9,.25,1) .06s both}
+.heat i{position:absolute;border-radius:5px;display:flex;flex-direction:column;justify-content:center;
+        align-items:center;overflow:hidden;color:#fff;line-height:1.08;text-align:center;padding:2px}
+.heat i b{font-weight:800;letter-spacing:-.03em;white-space:nowrap;max-width:100%%;overflow:hidden}
+.heat i s{font-weight:700;text-decoration:none;opacity:.95;white-space:nowrap;max-width:100%%;overflow:hidden}
+/* ── 30거래일 상승 비율 ── */
+.b30wrap{width:100%%}
+.b30{position:relative;height:420px}
+.b30 i{position:absolute;bottom:0;border-radius:5px 5px 0 0;transform-origin:bottom center;
+       animation:rise .4s ease-out both}
+.b30 u{position:absolute;left:0;right:0;height:3px;background:var(--line);text-decoration:none}
+.b30lab{display:flex;justify-content:space-between;margin-top:18px;font-size:34px;color:var(--ink3);font-weight:700}
+.b30lab .mid{color:var(--ink3);font-weight:500}
+/* ── 주간 52주 신고가·신저가 ── */
+.hilo{width:100%%}
+.hl-lab{display:flex;justify-content:space-between;align-items:baseline;font-size:38px;font-weight:800;margin-bottom:12px}
+.hl-lab span{font-size:30px;color:var(--ink3);font-weight:600}
+.hl-up,.hl-dn{position:relative;width:100%%}
+.hl-up i,.hl-dn i{position:absolute;border-radius:5px;animation:rise .4s ease-out both}
+.hl-mid{height:4px;background:var(--line);margin:6px 0}
+.hl-x{display:flex;justify-content:space-between;margin-top:10px;font-size:28px;color:var(--ink3)}
+/* ── 강세 업종·테마 · 특징주 ── */
+.leaders{width:100%%;display:flex;flex-direction:column;gap:16px}
+.lgrp em{display:block;font-size:32px;color:var(--ink3);font-weight:700;margin-bottom:12px;font-style:normal}
+.chips{display:flex;flex-wrap:wrap;gap:12px}
+.chip{display:inline-flex;align-items:center;gap:9px;font-size:34px;font-weight:800;
+      padding:8px 18px;border-radius:999px;background:var(--card);color:var(--ink)}
+.chip.up b{color:var(--up)} .chip.dn b{color:var(--dn)}
+.lrow{display:flex;align-items:baseline;gap:16px;font-size:36px;font-weight:800;padding:5px 0}
+.lrow span{flex:1 1 auto} .lrow em{font-size:28px;color:var(--ink3);font-style:normal;font-weight:600}
+.lrow b.up{color:var(--up)} .lrow b.dn{color:var(--dn)}
+/* ── 워터마크 배지 — 캡처·공유될 때 출처가 남는다 ── */
+.wm{display:flex;align-items:center;gap:14px;margin-bottom:14px;
+    font-size:28px;color:var(--ink3);font-weight:700}
+.wm b{color:var(--gold);letter-spacing:.04em}
+.wm span{margin-left:auto;font-weight:600}
 .stackwrap{width:100%%}
 .stack{display:flex;height:104px;border-radius:14px;overflow:hidden;background:var(--card)}
 .stack i{display:block;height:100%%;transform-origin:left center;animation:grow .45s cubic-bezier(.2,.9,.25,1) both}
@@ -167,7 +211,7 @@ h1{font-size:76px;font-weight:900;letter-spacing:-.03em;line-height:1.14;margin-
 .stacklab span{color:var(--ink3)}
 .mark{font-size:120px;font-weight:900;color:var(--gold);letter-spacing:.04em;line-height:1.1}
 .mark small{display:block;font-size:54px;color:var(--ink);letter-spacing:0;margin-top:26px;font-weight:800}
-.foot{flex:0 0 auto}
+.foot{flex:0 0 auto;margin-top:46px}
 .note{font-size:34px;color:var(--ink3);margin-bottom:18px;line-height:1.35}
 .sub{background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:24px 28px}
 .sub p{font-size:46px;font-weight:800;line-height:1.34;letter-spacing:-.02em;color:var(--ink)}
@@ -291,6 +335,173 @@ def _flow(items: list) -> str:
     return ''.join(out)
 
 
+def _squarify(items: list, x: float, y: float, w: float, h: float) -> list:
+    """시총 비례 사각형 배치(squarified treemap) — 사이트 업종 히트맵과 같은 그림.
+
+    plotly 를 쓰지 않는다: 이 컨테이너·러너에 kaleido 를 더 깔아야 하고, 우리는 이미
+    브라우저를 띄우고 있다. 사각형 좌표만 계산해 CSS 로 그리면 의존성이 0이다.
+    """
+    out, items = [], [i for i in items if i['v'] > 0]
+    if not items:
+        return out
+    total = sum(i['v'] for i in items)
+    scale = (w * h) / total if total else 0
+    row, rx, ry, rw, rh = [], x, y, w, h
+
+    def worst(r, side):
+        if not r or side <= 0:
+            return float('inf')
+        s_ = sum(z['a'] for z in r)
+        mx, mn = max(z['a'] for z in r), min(z['a'] for z in r)
+        return max(side * side * mx / (s_ * s_), (s_ * s_) / (side * side * mn)) if s_ and mn else float('inf')
+
+    for it in items:
+        it = dict(it, a=it['v'] * scale)
+        side = min(rw, rh)
+        if row and worst(row + [it], side) > worst(row, side):
+            out += _place(row, rx, ry, rw, rh)
+            used = sum(z['a'] for z in row)
+            if rw <= rh:
+                ry, rh = ry + used / rw, rh - used / rw
+            else:
+                rx, rw = rx + used / rh, rw - used / rh
+            row = []
+        row.append(it)
+    out += _place(row, rx, ry, rw, rh)
+    return out
+
+
+def _place(row: list, x: float, y: float, w: float, h: float) -> list:
+    if not row or w <= 0 or h <= 0:
+        return []
+    tot = sum(z['a'] for z in row)
+    out, off = [], 0.0
+    if w <= h:                       # 가로 줄
+        hh = tot / w if w else 0
+        for z in row:
+            ww = z['a'] / hh if hh else 0
+            out.append(dict(z, x=x + off, y=y, w=ww, h=hh))
+            off += ww
+    else:                            # 세로 줄
+        ww = tot / h if h else 0
+        for z in row:
+            hh = z['a'] / ww if ww else 0
+            out.append(dict(z, x=x, y=y + off, w=ww, h=hh))
+            off += hh
+    return out
+
+
+def _heat_color(ret: float) -> str:
+    """사이트와 같은 축 — 오를수록 초록, 내릴수록 빨강. |값| 이 클수록 진하게."""
+    t = min(abs(ret) / 8.0, 1.0)
+    base = (22, 112, 74) if ret >= 0 else (163, 44, 44)
+    bg = (247, 248, 250)
+    r, g, b = (int(bg[i] + (base[i] - bg[i]) * (0.18 + 0.82 * t)) for i in range(3))
+    return f'rgb({r},{g},{b})'
+
+
+def _heatmap(rows: list, w: int = 864, h: int = 700) -> str:
+    """시총 상위 종목 업종 히트맵 — 면적=시총, 색=등락률. 사이트 '업종 히트맵' 과 같은 뜻."""
+    rows = sorted([r for r in (rows or []) if (r.get('mc') or 0) > 0], key=lambda r: -r['mc'])[:120]
+    if not rows:
+        return ''
+    cells = _squarify([dict(v=r['mc'], d=r) for r in rows], 0, 0, w, h)
+    out = []
+    for c in cells:
+        d = c['d']
+        # 글자 수를 추측해 자르면 칸을 넘는다(2026-11-30 실측: 'LG에너지' 가 옆 칸까지 번짐).
+        #   **칸 폭에 맞춰 글꼴을 줄이고, 17px 밑으로 내려가면 아예 넣지 않는다** — 못 읽는 글자는 얼룩이다.
+        nm = d['name']
+        # 한글은 글자 폭이 거의 1em 이다 — 0.6em 으로 잡아 몇 칸이 넘쳤다(2026-11-30 실측)
+        em = sum(0.98 if '가' <= ch <= '힣' else 0.56 for ch in nm) or 1
+        fs_h = c['h'] * 0.30
+        fs_w = (c['w'] - 12) / em
+        fs = int(min(30, fs_h, fs_w))
+        txt = ''
+        if fs >= 17 and c['h'] > 38:
+            room_pct = c['h'] > fs * 2.3                     # 이름 밑에 등락률 한 줄이 더 들어가나
+            txt = f"<b style='font-size:{fs}px'>{_esc(nm)}</b>"
+            if room_pct:
+                txt += f"<s style='font-size:{max(fs - 4, 15)}px'>{d['ret']:+.1f}%</s>"
+        bg = _heat_color(d['ret'])
+        ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.78)'    # 연한 칸엔 어두운 글자
+        out.append(f"<i style='left:{c['x'] / w * 100:.2f}%;top:{c['y'] / h * 100:.2f}%;"
+                   f"width:{max(c['w'] - 3, 1) / w * 100:.2f}%;height:{max(c['h'] - 3, 1) / h * 100:.2f}%;"
+                   f"background:{bg};color:{ink}'>{txt}</i>")
+    return f"<div class='heat' data-fit='heat'>{''.join(out)}</div>"
+
+
+def _bars30(rows: list) -> str:
+    """최근 30거래일 상승 종목 비율 막대 — 사이트 '상승 종목 비율' 카드와 같은 계열."""
+    pts = []
+    for r in rows or []:
+        tot = (r.get('up') or 0) + (r.get('down') or 0) + (r.get('flat') or 0)
+        if tot:
+            pts.append((r.get('date'), (r['up'] or 0) / tot * 100))
+    if not pts:
+        return ''
+    n = len(pts)
+    gap = 6
+    bw = (864 - gap * (n - 1)) / n
+    bars = ''.join(
+        f"<i style='left:{i * (bw + gap):.1f}px;width:{bw:.1f}px;height:{max(v, 2) / 100 * 420:.1f}px;"
+        f"background:{'var(--up)' if v >= 50 else 'var(--dn)'};opacity:{.45 + .55 * (i / max(n - 1, 1)):.2f};"
+        f"animation-delay:{.08 + i * .012:.2f}s'></i>" for i, (_, v) in enumerate(pts))
+    mid = f"<u style='bottom:{50 / 100 * 420:.0f}px'></u>"
+    return (f"<div class='b30wrap' data-fit='b30'><div class='b30'>{bars}{mid}</div>"
+            f"<div class='b30lab'><span>{_esc(str(pts[0][0])[5:])}</span>"
+            f"<span class='mid'>50% 선</span><span>오늘 {pts[-1][1]:.0f}%</span></div></div>")
+
+
+def _hilo(rows: list) -> str:
+    """주간 52주 신고가(위)·신저가(아래) — 사이트 `_hilo_chart` 와 같은 그림."""
+    rows = [r for r in (rows or []) if r]
+    if not rows:
+        return ''
+    mx = max(max(a, b) for _, a, b in rows) or 1
+    n = len(rows)
+    gap = 10
+    bw = (864 - gap * (n - 1)) / n
+    H = 160
+    up = ''.join(f"<i style='left:{i * (bw + gap):.1f}px;width:{bw:.1f}px;height:{a / mx * H:.1f}px;"
+                 f"bottom:0;background:var(--up);animation-delay:{.08 + i * .03:.2f}s'></i>"
+                 for i, (_, a, _b) in enumerate(rows))
+    dn = ''.join(f"<i style='left:{i * (bw + gap):.1f}px;width:{bw:.1f}px;height:{b / mx * H:.1f}px;"
+                 f"top:0;background:var(--dn);animation-delay:{.08 + i * .03:.2f}s'></i>"
+                 for i, (_, _a, b) in enumerate(rows))
+    last = rows[-1]
+    return (f"<div class='hilo' data-fit='hilo'>"
+            f"<div class='hl-lab'><b style='color:var(--up)'>신고가 {last[1]}</b>"
+            f"<span>주간 52주 신고가 · 신저가</span>"
+            f"<b style='color:var(--dn)'>신저가 {last[2]}</b></div>"
+            f"<div class='hl-up' style='height:{H}px'>{up}</div>"
+            f"<div class='hl-mid'></div>"
+            f"<div class='hl-dn' style='height:{H}px'>{dn}</div>"
+            f"<div class='hl-x'><span>{_esc(str(rows[0][0])[5:])}</span><span>{_esc(str(last[0])[5:])}</span></div>"
+            f"</div>")
+
+
+def _leaders(themes: list, sectors: list, stocks: list) -> str:
+    """강세 업종·테마 + 특징주 — 음성은 1~2개만 읽고 **나머지는 화면에만**(지루하지 않게)."""
+    def chips(items, key='name'):
+        return ''.join(
+            f"<span class='chip {'up' if (x.get('ret') or 0) >= 0 else 'dn'}'>"
+            f"{_esc(x[key])}<b>{x['ret']:+.1f}%</b></span>" for x in items if x.get('ret') is not None)
+    blocks = []
+    if sectors:
+        blocks.append(f"<div class='lgrp'><em>강세 업종</em><div class='chips'>"
+                      f"{chips([dict(name=n, ret=v) for n, v in sectors[:3]])}</div></div>")
+    if themes:
+        blocks.append(f"<div class='lgrp'><em>강세 테마</em><div class='chips'>{chips(themes[:2])}</div></div>")
+    if stocks:
+        rows = ''.join(f"<div class='lrow'><span>{_esc(s['name'])}</span>"
+                       f"<em>{_esc(s.get('tag') or '')}</em>"
+                       f"<b class='{'up' if (s.get('ret') or 0) >= 0 else 'dn'}'>{s['ret']:+.1f}%</b></div>"
+                       for s in stocks[:3] if s.get('ret') is not None)
+        blocks.append(f"<div class='lgrp'><em>특징주</em>{rows}</div>")
+    return f"<div class='leaders' data-fit='leaders'>{''.join(blocks)}</div>" if blocks else ''
+
+
 def _viz(v: dict) -> str:
     v = v or {}
     t = v.get('type')
@@ -301,6 +512,14 @@ def _viz(v: dict) -> str:
         return _bars(v.get('items'), v.get('unit', '%'))
     if t == 'gauge':
         return _gauge(v.get('rows'), v.get('lbl', '5주선'))
+    if t == 'heat':
+        return _heatmap(v.get('rows'), h=v.get('h') or 700)
+    if t == 'b30':
+        return _bars30(v.get('rows'))
+    if t == 'hilo':
+        return _hilo(v.get('rows'))
+    if t == 'leaders':
+        return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [])
     if t == 'stack':
         return _stack(v.get('up') or 0, v.get('flat') or 0, v.get('down') or 0)
     if t == 'flow':
@@ -315,12 +534,15 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
     """컷 하나 → 완결된 1080×1920 문서."""
     big = str(cut.get('big') or '')
     cls = _tone(big, cut.get('big_tone') or 'auto')
-    sm = ' sm' if (not re.search(r'\d', big)) or len(re.sub(r'[^0-9A-Za-z가-힣]', '', big)) > 5 else ''
+    # 그림이 주인공인 컷(히트맵)은 큰 숫자를 작게 — 지도가 화면을 차지해야 한다(2026-11-30 차니)
+    vz = (cut.get('viz') or {}).get('type')
+    sm = (' sm' if (not re.search(r'\d', big)) or len(re.sub(r'[^0-9A-Za-z가-힣]', '', big)) > 5
+          or vz in ('heat', 'leaders') else '')
     dots = ''.join(f"<i class='{'on' if i < idx else ''}'></i>" for i in range(total))
     hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
             f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
-<style>{CSS % dict(family=FAMILY)}</style></head><body>
+<style>{CSS % dict(family=FAMILY)}</style></head><body class="{'wide' if vz in ('heat', 'leaders') else ''}">
 <div class="stage">
   <div class="top"><span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
     <span class="dots">{dots}</span></div>
@@ -328,6 +550,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
   {hero}
   <div class="viz">{_viz(cut.get('viz'))}</div>
   <div class="foot">
+    <div class="wm" data-fit="wm"><b>STOCK STUDIAN</b><span>{_esc(SITE)}</span></div>
     {f'<div class="note" data-fit="note">{_esc(cut.get("note"))}</div>' if cut.get('note') else ''}
     <div class="sub" data-fit="sub"><p>{_esc(cut.get('say'))}</p></div>
   </div>

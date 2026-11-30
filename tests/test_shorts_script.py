@@ -63,6 +63,17 @@ def facts(d1=4.87, rate=81.0, gate='partial', kq=3.66, sox=4.69, live=(1.91, 7.0
         hilo=dict(nh=84, nl=203, prev_nh=76, prev_nl=332),
         breadth_ctx=dict(today=84, avg=45, n=30),
         flow_today_kq={},
+        # ── 사이트 시각 자료(2026-11-30 3차) — 컷 ①②③④ 가 이걸로 그린다
+        heatmap=[dict(name=f'종목{i}', sec='반도체' if i % 3 else '금융',
+                      mc=1000.0 / (i + 1), ret=round((7 - i) * 0.9, 1)) for i in range(40)],
+        breadth_hist=[dict(date=f'2026-11-{d:02d}', up=400 + d * 20, down=800 - d * 20, flat=30)
+                      for d in range(1, 31)],
+        hilo_weekly=[(f'2026-W{w:02d}', 20 - w, 100 + w * 25) for w in range(1, 11)],
+        featured=[dict(name='SK하이닉스', ret=8.2, tag='거래대금 1위'),
+                  dict(name='삼성전기', ret=11.2, tag='거래대금 3위'),
+                  dict(name='SK스퀘어', ret=11.9, tag='거래대금 5위')],
+        themes_full=[dict(name='양자암호/양자컴퓨팅', ret=13.4, n=14, lead=['엑스게이트']),
+                     dict(name='보안주', ret=12.2, n=18, lead=['아이씨티케이'])],
         gate=dict(rows=rows, head={2: '매수 가능', 0: '매수 중지'}.get(n_ok, '부분 허용'),
                   tone='g', state={2: 'open', 0: 'closed'}.get(n_ok, 'partial'),
                   n_ok=n_ok, n=2, made='2026-11-28', basis='2026-11-27',
@@ -98,7 +109,9 @@ def test_shape(name):
     assert s.cuts[-1].key == 'rule', '마지막은 결론 컷이어야 한다'
     assert SC.TOTAL_LO <= s.sec <= SC.TOTAL_HI, f'{name} {s.sec:.1f}초'
     for c in s.cuts:
-        assert SC.MIN_CH <= len(c.say) <= SC.MAX_CH, f'{name} {c.key} {len(c.say)}자: {c.say}'
+        # 결론 컷만 한도가 넓다 — 판정과 CTA 를 둘 다 실어야 한다
+        hi = SC.RULE_MAX if c.key == 'rule' else SC.MAX_CH
+        assert SC.MIN_CH <= len(c.say) <= hi, f'{name} {c.key} {len(c.say)}자: {c.say}'
         assert c.big, f'{name} {c.key} 큰 숫자 없음'
 
 
@@ -106,7 +119,7 @@ def test_shape(name):
 def test_uses_the_site_materials_in_site_order(name):
     """사이트 종합 탭과 같은 순서 — 보고 온 사람이 사이트에서 같은 걸 본다(유입 설계)."""
     keys = [c.key for c in SC.build(CASES[name]).cuts]
-    assert keys == ['hook', 'breadth', 'sector', 'flow', 'rule'], keys
+    assert keys == ['hook', 'breadth', 'hilo', 'leaders', 'rule'], keys
 
 
 @pytest.mark.parametrize('name', list(CASES))
@@ -116,7 +129,7 @@ def test_last_cut_sends_people_to_the_site(name):
     마지막 말이 **사이트에 무엇이 더 있는지**여야 한다. 길이에 밀려 빠지면 린트가 막는다.
     """
     last = SC.build(CASES[name]).cuts[-1]
-    assert '사이트' in last.say, last.say
+    assert '대시보드' in last.say and '무료' in last.say, last.say
     assert not SC.BAN.search(last.say), '유입 문구가 권유로 넘어갔다'
 
 
@@ -126,13 +139,45 @@ def test_lint_catches_missing_cta():
     assert any('유입' in x for x in SC.lint(s))
 
 
+@pytest.mark.parametrize('name', list(CASES))
+def test_hook_is_a_question_from_second_zero(name):
+    """0초부터 질문 — 인사·인트로 컷 없음(2026-11-30 차니)."""
+    cuts = SC.build(CASES[name]).cuts
+    assert cuts[0].key == 'hook' and cuts[0].say.count('?') == 1, cuts[0].say
+    assert '사도 될까요' in cuts[0].say or '팔아야 할까요' in cuts[0].say, cuts[0].say
+    assert cuts[0].viz['type'] == 'heat', '훅 화면이 히트맵이 아니다'
+
+
+@pytest.mark.parametrize('name', list(CASES))
+def test_every_cut_carries_a_site_visual(name):
+    """컷마다 사이트 시각 자료가 하나씩 — 숫자만 띄우면 쇼츠가 아니다."""
+    want = {'hook': 'heat', 'breadth': 'b30', 'hilo': 'hilo', 'leaders': 'leaders', 'rule': 'gauge'}
+    for c in SC.build(CASES[name]).cuts:
+        assert c.viz.get('type') == want[c.key], f'{c.key}: {c.viz.get("type")}'
+
+
+def test_leaders_cut_speaks_only_one_or_two_names():
+    """종목을 줄줄이 읽으면 지루하다 — 음성은 1~2개, 나머지는 화면에만(2026-11-30 차니)."""
+    c = next(x for x in SC.build(CASES['급등·부분허용']).cuts if x.key == 'leaders')
+    spoken_names = [n for n in ('SK하이닉스', '삼성전기', 'SK스퀘어') if n in c.say]
+    assert spoken_names == [], f'특징주를 읽고 있다: {c.say}'
+    assert len(c.viz['stocks']) >= 3, '화면에는 특징주가 있어야 한다'
+    assert c.say.count('.') <= 2, f'문장이 3개 이상이다: {c.say}'
+
+
+def test_hilo_cut_states_the_reversal():
+    """오늘 급등했어도 신저가가 더 많으면 그 말을 해야 한다 — 한 방향만 보여 주면 과장이다."""
+    c = next(x for x in SC.build(CASES['급등·부분허용']).cuts if x.key == 'hilo')
+    assert '신저가' in c.say and ('급등했는데도' in c.say or '더 많' in c.say), c.say
+
+
 def test_regime_wording_actually_differs():
     """상승장과 하락장이 **다른 문장**이어야 한다 — 하드코딩이면 같은 말이 나온다."""
     up = SC.build(CASES['급등·부분허용'])
     dn = SC.build(CASES['급락·매수중지'])
     assert up.cuts[0].say != dn.cuts[0].say
-    assert '올랐' in up.cuts[0].say and '빠졌' in dn.cuts[0].say
-    assert '올라' in up.cuts[2].say and '내려' in dn.cuts[2].say      # 업종 컷의 방향 서술
+    assert '급등했는데' in up.cuts[0].say and '급락했는데' in dn.cuts[0].say
+    assert up.cuts[3].say != dn.cuts[3].say                          # 주도 업종 서술이 다르다
     # 상승장 대본에 하락 서술이 섞이면 안 된다
     joined = ' '.join(c.say for c in up.cuts)
     assert '무너졌' not in joined and '빠졌습니다' not in joined
@@ -149,15 +194,13 @@ def test_us_version_is_five_cuts_not_three():
     s = SC.build(fa)
     assert len(s.cuts) == 5, [c.key for c in s.cuts]
     assert SC.lint(s) == [], ' | '.join(SC.lint(s))
-    sec = next(c for c in s.cuts if c.key == 'sector')
-    assert sec.big_label == '기술', '미국 섹터(facts.us.sectors)가 안 붙었다'
-    flow = next(c for c in s.cuts if c.key == 'flow')
-    assert flow.big_label == '구리', '미국 자산(facts.us.assets)이 안 붙었다'
+    lead = next(c for c in s.cuts if c.key == 'leaders')
+    assert lead.big_label == '기술', '미국 섹터(facts.us.sectors)가 안 붙었다'
 
 
 def test_flat_day_does_not_claim_a_direction():
     s = SC.build(CASES['보합·매수가능'])
-    assert '제자리' in s.cuts[0].say
+    assert '제자리' in s.cuts[0].say or '움직였는데' in s.cuts[0].say
     assert '급하게' not in ' '.join(c.say for c in s.cuts)
 
 

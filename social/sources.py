@@ -6,6 +6,7 @@
   live/plan_public.json        실전 v1.9 지수 게이트(금요일 확정) · 매수 후보 — **금액 없는 공개본**
                                (2026-11-30 원본 plan_latest.json 은 매수 수량·금액 때문에 비공개로 갔다)
   results/kr_flow.json         외국인 누적 순매수 · 신용융자 잔고
+  results/perf_latest.json     주간 52주 신고가·신저가 종목 수(한·미) — 대시보드 _hilo_weekly 와 같은 계산
 
 왜 따로 뺐나
   `sihwang.py` 는 `market_report.json` 만 읽고, `shorts_v2.py` 는 narrative **문자열을
@@ -56,7 +57,8 @@ def load_raw(kind: str = 'kr', base: Path | None = None) -> dict:
     # 공개본을 먼저 — 비공개 원본이 옆에 있으면(차니 PC) 그걸 쓴다. 둘 다 게이트 값은 같다.
     plan = _j(base / 'live' / 'plan_latest.json') or _j(base / 'live' / 'plan_public.json')
     return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
-                plan=plan, flow=_j(base / 'results' / 'kr_flow.json'))
+                plan=plan, flow=_j(base / 'results' / 'kr_flow.json'),
+                perf=_j(base / 'results' / 'perf_latest.json'))
 
 
 RAW = 'https://raw.githubusercontent.com/pcy604/stock-dashboard/main/'
@@ -79,7 +81,8 @@ def load_remote(kind: str = 'kr', timeout: int = 30) -> dict:
     rep = g('results/market_report.json')
     # 원격에는 공개본만 있다(비공개 원본은 Supabase) — 쇼츠·글에 필요한 게이트는 공개본에 다 있다
     return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
-                plan=g('live/plan_public.json'), flow=g('results/kr_flow.json'))
+                plan=g('live/plan_public.json'), flow=g('results/kr_flow.json'),
+                perf=g('results/perf_latest.json'))      # 4.5MB — 주간 신고가·신저가 막대의 원천
 
 
 def load_any(kind: str = 'kr', rec: dict | None = None) -> dict:
@@ -179,6 +182,23 @@ def _news(facts: dict, n_max: int = 2) -> list:
     return out
 
 
+def hilo_weekly(perf: dict, market: str = 'KR', weeks: int = 10) -> list:
+    """주간 52주 신고가·신저가 종목 수 — `dashboard._hilo_weekly` 와 **같은 계산**.
+
+    perf_latest.json 의 종목마다 `nh`(신고가 주차 목록)·`nl`(신저가 주차 목록)을 주차별로 센다.
+    돌려주는 값 [(주차, 신고가 수, 신저가 수)] — 오래된 주가 앞.
+    """
+    cnt = {}
+    for x in (perf or {}).get('stocks') or []:
+        if x.get('market') != market:
+            continue
+        for d in x.get('nh') or []:
+            cnt.setdefault(d[0] if isinstance(d, (list, tuple)) else d, [0, 0])[0] += 1
+        for d in x.get('nl') or []:
+            cnt.setdefault(d[0] if isinstance(d, (list, tuple)) else d, [0, 0])[1] += 1
+    return [(w, cnt[w][0], cnt[w][1]) for w in sorted(cnt)[-weeks:]]
+
+
 def gate(plan: dict, rec_facts: dict) -> dict:
     """실전 v1.9 지수 게이트.
 
@@ -276,6 +296,17 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                      for x in (usb.get('megacaps') or []) if x.get('d1') is not None],
         us_assets=[(x['name'], float(x['d1'])) for x in (usb.get('assets') or []) if x.get('d1') is not None],
         hy=df.get('hy') or {},
+        # ── 사이트 시각 자료를 쇼츠에 그대로 싣기 위한 재료 (2026-11-30 3차) ──────────
+        heatmap=[dict(name=x['name'], sec=x.get('sec'), mc=float(x.get('mc') or 0),
+                      ret=float(x['ret'])) for x in (ik.get('heatmap') or []) if x.get('ret') is not None],
+        breadth_hist=[dict(date=x['date'], up=x.get('up') or 0, down=x.get('down') or 0,
+                           flat=x.get('flat') or 0) for x in (ik.get('breadth_hist') or [])],
+        hilo_weekly=hilo_weekly(raw.get('perf') or {}, 'KR' if kind == 'kr' else 'US'),
+        featured=[dict(name=x['name'], ret=x.get('ret'), tag=x.get('tag'))
+                  for x in (ik.get('featured') or [])[:6] if x.get('ret') is not None],
+        themes_full=[dict(name=t['name'], ret=float(t['ret']), n=t.get('n'),
+                          lead=[y['name'] for y in (t.get('lead') or [])[:2]])
+                     for t in (ik.get('themes_top') or [])[:3] if t.get('ret') is not None],
         # 외국인 누적·신용잔고 — kr_flow.json(주 2회 갱신) · ctx.flow(오늘). 날짜가 달라 따로 둔다.
         foreign=dict(d20=fgn.get('d20'), d5=fgn.get('d5'), date=fgn.get('date')),
         credit=dict(v=cr.get('v'), from_peak=cr.get('from_peak'), date=cr.get('date')),

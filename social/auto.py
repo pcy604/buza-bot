@@ -235,10 +235,18 @@ if __name__ == '__main__':   # python -m social.auto dry kr — 쇼츠 생성·�
             subprocess.run([_ff(), '-y', '-i', str(mp4), '-vf', 'fps=1/3,scale=360:640', str(rd / 'f_%02d.png')], check=True, capture_output=True)
             import shutil as _sh
             _sh.copy(str(mp4), str(rd / 'shorts.mp4'))
-            import shorts_v2 as S2
-            cs, _ = S2.cuts(rec)
-            _json.dump([dict(title=c[0], subtitles=c[2], spoken=S2.spoken(' '.join(c[2]))) for c in cs],
-                       open(rd / 'script.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+            # 2026-11-30 — 영상은 v3 인데 대본만 옛 v2(6컷)를 저장하고 있었다. 검사자가 **다른 대본**을
+            #   보고 영상을 평가했다. v3 가 영상을 만들 때 쓴 script.json 을 그대로 옮긴다.
+            _src = Path(mp4).parent / 'script.json'
+            if _src.exists():
+                _sh2 = __import__('shutil')
+                _sh2.copy(str(_src), str(rd / 'script.json'))
+            else:   # v2·v1 로 떨어진 판 — 그 판의 대본을 적되 어느 판인지 남긴다
+                import shorts_v2 as S2
+                cs, _ = S2.cuts(rec)
+                _json.dump(dict(version='v2(폴백)', cuts=[dict(title=c[0], subtitles=c[2],
+                                                             spoken=S2.spoken(' '.join(c[2]))) for c in cs]),
+                           open(rd / 'script.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
             print('검사 묶음', rd)
         url = public_url(str(mp4))
         print('URL', url)

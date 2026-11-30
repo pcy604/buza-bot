@@ -114,8 +114,36 @@ def test_ratio_without_sign_is_still_coloured():
 
 @pytest.mark.parametrize('name', list(CASES))
 def test_site_materials_render_without_overflow(name):
-    """시장 폭 띠·수급 발산막대 — 새 그림 두 개가 안전영역을 안 넘는가."""
+    """사이트 시각 자료 4종(히트맵·30일 막대·주간 신고/신저가·주도 테마)이 안전영역을 안 넘는가."""
     cuts = cuts_of(CASES[name])
     kinds = {c['viz'].get('type') for c in cuts}
-    assert 'stack' in kinds and 'flow' in kinds, kinds
+    assert {'heat', 'b30', 'hilo', 'leaders', 'gauge'} <= kinds, kinds
     assert C9.audit(cuts, '2026-11-30') == []
+
+
+@pytest.mark.parametrize('name', list(CASES))
+def test_every_cut_has_the_watermark(name):
+    """캡처·공유될 때 출처가 남아야 한다 — 모든 컷에 배지(2026-11-30 차니)."""
+    cs = cuts_of(CASES[name])
+    for i, c in enumerate(cs, 1):
+        h = C9.html(c, i, len(cs), '2026-11-30')
+        assert 'class="wm"' in h and C9.SITE in h, f'컷{i} 에 배지가 없다'
+
+
+def test_heatmap_labels_stay_inside_their_tile():
+    """칸보다 긴 이름은 글꼴을 줄이고, 그래도 안 들어가면 **넣지 않는다**(얼룩 방지)."""
+    big = C9._heatmap([dict(name='삼성전자', sec='반도체', mc=1000.0, ret=4.9)], w=864, h=600)
+    assert '삼성전자' in big, '큰 칸에 이름이 없다'
+    tiny = C9._heatmap([dict(name='엘지에너지솔루션', sec='2차전지', mc=1.0, ret=1.0)]
+                       + [dict(name=f'x{i}', sec='기타', mc=400.0, ret=0.1) for i in range(40)],
+                       w=864, h=600)
+    assert '엘지에너지솔루션' not in tiny, '못 읽을 크기인데 이름을 넣었다'
+
+
+def test_heatmap_colour_follows_the_site_axis():
+    """오를수록 초록, 내릴수록 빨강 — 사이트와 같은 축."""
+    up, dn = C9._heat_color(6.0), C9._heat_color(-6.0)
+    assert up.startswith('rgb(') and dn.startswith('rgb(')
+    ur, ug, _ = [int(x) for x in up[4:-1].split(',')]
+    dr, dg, _ = [int(x) for x in dn[4:-1].split(',')]
+    assert ug > ur and dr > dg, (up, dn)
