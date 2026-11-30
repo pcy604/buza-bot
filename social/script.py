@@ -122,6 +122,16 @@ def _note(parts: list, limit: int = 46) -> str:
     return out
 
 
+def _and(ws: list) -> str:
+    """['기관','개인'] → '기관과 개인'."""
+    if not ws:
+        return ''
+    out = ws[0]
+    for x, y in zip(ws, ws[1:]):
+        out += ('과 ' if _josa(x, '이', '가') == '이' else '와 ') + y
+    return out
+
+
 def _josa(w: str, a: str, b: str) -> str:
     """받침 여부로 조사 — '전선이' / '반도체가'.
 
@@ -170,85 +180,133 @@ def cut_hook(fa: dict) -> Cut:
                         dir='up' if len(_sp) > 1 and _sp[-1] >= _sp[0] else 'down'))
 
 
-# ── 컷 ②  왜 ────────────────────────────────────────────────────────────────
-def cut_cause(fa: dict) -> Cut | None:
-    """미국·반도체·환율 중 **움직임이 큰 1~2개**. 기사 숫자는 쓰지 않는다(출처만 화면에)."""
-    ov, reg = fa['overseas'], fa['regime']
-    sox, ndq, fx, vix = ov.get('sox') or {}, ov.get('ndq') or {}, ov.get('fx') or {}, ov.get('vix') or {}
-    if sox.get('d1') is None and ndq.get('d1') is None:
-        return None
-    # 간밤 미국은 '먼저 움직인 쪽' 이다. 같은 방향이면 원인, 반대 방향이면 그렇다고 말한다.
-    us = sox if (sox.get('d1') is not None and abs(sox.get('d1') or 0) >= abs(ndq.get('d1') or 0)) else ndq
-    us_nm = {'필라델피아 반도체': '미국 반도체'}.get(us.get('name'), us.get('name'))
-    same = (us.get('d1') or 0) >= 0 if reg != 'down' else (us.get('d1') or 0) < 0
-    verb = '올랐습니다' if (us.get('d1') or 0) >= 0 else '빠졌습니다'
-    p = f"간밤 {us_nm}{_josa(us_nm, '이', '가')} {_ab(us.get('d1'))}% {verb}."
-    if not same and reg != 'flat':
-        p = f"간밤 {us_nm}는 {_ab(us.get('d1'))}% {verb}, 방향이 달랐습니다."
-    ex = []
-    if fx.get('close') is not None and abs(fx.get('d1') or 0) >= 0.3:
-        ex.append(f"환율도 {fx['close']:,.0f}원까지 "
-                  + ('내려왔습니다.' if (fx.get('d1') or 0) < 0 else '올랐습니다.'))
-    if vix.get('close') is not None and abs(vix.get('d1') or 0) >= 5:
-        ex.append(f"공포지수는 {vix['close']:.0f}로 "
-                  + ('내려앉았습니다.' if (vix.get('d1') or 0) < 0 else '튀어올랐습니다.'))
-    if ndq is not us and ndq.get('d1') is not None:
-        ex.append(f"나스닥은 {_ab(ndq['d1'])}% {'올랐습니다' if ndq['d1'] >= 0 else '내렸습니다'}.")
-    items = [(({'필라델피아 반도체': '미국 반도체'}.get(x.get('name'), x.get('name'))), x.get('d1'))
-             for x in (sox, ndq, ov.get('sp') or {}, fx) if x.get('d1') is not None]
-    nw = (fa.get('news') or [{}])[0]
-    return Cut('cause', '왜 올랐나' if reg == 'up' else '왜 내렸나' if reg == 'down' else '간밤 해외',
-               _fit(p, ex), big=_pct(us.get('d1')), big_label=us_nm,
-               note=(f"{nw['cause']} · 출처 {nw['source']}" if nw.get('cause') else
-                     f"간밤 미국 {ov.get('date', '')} 마감"),
-               viz=dict(type='bars', items=items, unit='%'))
+# ── 컷 ②  시장 폭 (ui_home._breadth_box) ───────────────────────────────────
+def cut_breadth(fa: dict) -> Cut | None:
+    """사이트 '시장 폭' 카드 그대로 — 상승/보합/하락 분포와 비율.
 
-
-# ── 컷 ③  국내 체감 ──────────────────────────────────────────────────────────
-def cut_domestic(fa: dict) -> Cut | None:
+    ⚠️ **분모를 섞지 않는다.** 같은 화면에 분모가 셋이던 사고가 있었다
+    (2026-11-23 ui_home: Yahoo 시총 1,000억+ · 네이버 전 종목 · ctx 30일 평균).
+    이 컷은 `internals_kr.breadth_all` **한 기준만** 쓰고 모수를 보조줄에 적는다.
+    """
     b, reg = fa['breadth'] or {}, fa['regime']
-    lead_s = fa['sectors_up'] if reg != 'down' else fa['sectors_dn']
-    ld = (fa.get('leaders') or [{}])[0]
-    note = _note([f"{b['basis']} 기준" if b.get('basis') else '',
-                  (f"거래대금 1위 {ld['name']} {_pct(ld.get('ret'))}" if ld.get('name') else '')])
+    hl = fa.get('hilo') or {}
     if b.get('rate') is None:
-        # 미국 장 마감판 — 국내 내부 지표가 없다. '오늘 한국의 출발선' 으로 바꾼다.
-        ks = (fa.get('kr_start') or {}).get('ks') or {}
-        kq = (fa.get('kr_start') or {}).get('kq') or {}
-        if ks.get('d1') is None:
-            return None
-        verb = '올랐습니다' if ks['d1'] >= 0 else '내렸습니다'
-        p = f"코스피는 직전 거래일에 {_ab(ks['d1'])}% {verb}."
-        ex = [f"52주 고점보다는 {_ab(ks.get('from_52w_high'), 0)}% 아래입니다."
-              if ks.get('from_52w_high') is not None else '',
-              f"코스닥은 {_ab(kq.get('d1'))}% {'올랐습니다' if (kq.get('d1') or 0) >= 0 else '내렸습니다'}."
-              if kq.get('d1') is not None else '']
-        return Cut('domestic', '한국 출발선', _fit(p, ex),
-                   big=_pct(ks['d1']), big_label=f"코스피 {ks.get('close'):,.0f}" if ks.get('close') else '코스피',
-                   note=f"직전 거래일 {ks.get('date', '')} 종가",
-                   viz=dict(type='bars', unit='%', items=[(x.get('name'), x.get('d1')) for x in (ks, kq)
-                                                          if x.get('d1') is not None]))
+        return cut_megacaps(fa)                    # 미국판 — 국내 내부 지표가 없다
     rate = b['rate']
     if reg == 'up':
-        p = f"시총 상위 종목 중 {rate:.0f}%가 올랐습니다."
+        p = f"시총 상위 중 {rate:.0f}%가 올랐습니다."
     elif reg == 'down':
-        p = f"시총 상위 종목 중 오른 건 {rate:.0f}%뿐입니다."
+        p = f"시총 상위 중 오른 건 {rate:.0f}%뿐입니다."
     else:
         p = f"오른 종목은 {rate:.0f}%로 반반이었습니다."
     ex = []
-    if lead_s:
-        n1 = lead_s[0][0]
-        if len(lead_s) > 1:
-            ex.append(f"{n1}과 {lead_s[1][0]}{_josa(lead_s[1][0], '이', '가')} 가장 "
-                      + ('셌습니다.' if reg != 'down' else '많이 빠졌습니다.'))
-        else:
-            ex.append(f"{n1}{_josa(n1, '이', '가')} 가장 " + ('셌습니다.' if reg != 'down' else '많이 빠졌습니다.'))
-    if b.get('new_high') is not None:
-        ex.append(f"52주 신고가는 {b['new_high']}종목입니다.")
-    return Cut('domestic', '국내 체감', _fit(p, ex),
+    if hl.get('nh') is not None:
+        ex.append(f"이번 주 신고가는 {hl['nh']}종{'뿐입니다' if (hl.get('nl') or 0) > hl['nh'] else '입니다'}.")
+    if b.get('turnover'):
+        ex.append(f"거래대금은 {b['turnover']}원이었습니다.")
+    return Cut('breadth', '시장 폭', _fit(p, ex),
                big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
-               big_tone='auto' if rate >= 50 else 'down', note=note,
-               viz=dict(type='bars', items=[(n, v) for n, v in lead_s], unit='%'))
+               big_tone='up' if rate >= 50 else 'down',     # 비율엔 부호가 없다 — 뜻으로 칠한다
+               note=_note([f"{b['basis']} 기준" if b.get('basis') else '',
+                           f"신고가 {hl.get('nh')} · 신저가 {hl.get('nl')}" if hl.get('nh') is not None else '']),
+               viz=dict(type='stack', up=b['up'], flat=b.get('flat') or 0, down=b['down']))
+
+
+def cut_megacaps(fa: dict) -> Cut | None:
+    """미국판 ② — 시장을 끄는 대형주. `facts.us.megacaps`(구조화)."""
+    mg = fa.get('us_megacaps') or []
+    hl = fa.get('hilo') or {}
+    if not mg:
+        return None
+    top = max(mg, key=lambda x: abs(x.get('d1') or 0))
+    up_n = sum(1 for x in mg if (x.get('d1') or 0) >= 0)
+    # '10종 중 10종' 처럼 한 문장에 숫자를 둘 넣지 않는다 — 귀로 못 따라간다
+    if up_n == len(mg):
+        p = '대형주는 하나도 빠지지 않았습니다.'
+    elif up_n == 0:
+        p = '대형주는 전부 내렸습니다.'
+    else:
+        p = f"대형주는 {up_n}종이 올랐습니다."
+    ex = [f"{top['name']}{_josa(top['name'], '이', '가')} {_ab(top['d1'])}% "
+          f"{'올랐습니다' if (top.get('d1') or 0) >= 0 else '내렸습니다'}."]
+    if hl.get('nl') is not None and hl.get('nh') is not None:
+        ex.append(f"이번 주 신저가는 {hl['nl']}종입니다." if hl['nl'] > hl['nh']
+                  else f"이번 주 신고가는 {hl['nh']}종입니다.")
+    return Cut('breadth', '대형주', _fit(p, ex),
+               big=_pct(top.get('d1')), big_label=top['name'],
+               note=_note([f"시총 상위 {len(mg)}종",
+                           f"주간 신고가 {hl.get('nh')} · 신저가 {hl.get('nl')}" if hl.get('nh') is not None else '']),
+               viz=dict(type='bars', unit='%', items=[(x['name'], x.get('d1')) for x in mg[:5]]))
+
+
+# ── 컷 ③  업종 (ui_home 히트맵 · facts.us.sectors) ──────────────────────────
+def cut_sector(fa: dict) -> Cut | None:
+    """사이트 '업종 히트맵' 자리. 한국 = internals_kr.sectors · 미국 = facts.us.sectors.
+
+    2026-11-30 — 미국판이 3컷 14초로 쪼그라들어 있던 원인이 여기다.
+    `narrative.sector` 가 미국판에선 **빈 문자열**인데 거기서 정규식으로 뽑고 있었다.
+    구조화된 `facts.us.sectors`(XLK 등 11개 섹터 ETF)를 그대로 쓴다.
+    """
+    kr = bool(fa['sectors_up'] or fa['sectors_dn'])
+    ups = fa['sectors_up'] if kr else sorted(fa.get('us_sectors') or [], key=lambda x: -x[1])[:3]
+    dns = fa['sectors_dn'] if kr else sorted(fa.get('us_sectors') or [], key=lambda x: x[1])[:2]
+    if not ups and not dns:
+        return None
+    lead = ups[0] if (fa['regime'] != 'down' and ups) else (dns[0] if dns else ups[0])
+    other = (dns[0] if lead in ups else (ups[0] if ups else None))
+    p = (f"업종은 {lead[0]}{_josa(lead[0], '이', '가')} {_ab(lead[1], 0)}% "
+         f"{'올라' if lead[1] >= 0 else '내려'} 가장 컸습니다.")
+    ex = []
+    if other and (other[1] >= 0) != (lead[1] >= 0):
+        ex.append(f"반대로 {other[0]}{_josa(other[0], '은', '는')} {_ab(other[1], 0)}% "
+                  f"{'올랐습니다' if other[1] >= 0 else '내렸습니다'}.")
+    elif len(ups) > 1:
+        ex.append(f"{ups[1][0]}도 뒤를 이었습니다.")
+    if kr and fa['themes_up']:
+        ex.append(f"테마는 {fa['themes_up'][0][0]}{_josa(fa['themes_up'][0][0], '이', '가')} 앞섰습니다.")
+    items = [x for x in ups] + [x for x in dns if x not in ups]
+    return Cut('sector', '업종', _fit(p, ex), big=_pct(lead[1]), big_label=lead[0],
+               note=_note(['시총가중 · 한국 업종' if kr else '미국 11개 섹터 ETF',
+                           f"강세 {len(ups)} · 약세 {len(dns)}"]),
+               viz=dict(type='bars', unit='%', items=items[:5]))
+
+
+# ── 컷 ④  수급 (ui_home.flow_box) ───────────────────────────────────────────
+def cut_flow(fa: dict) -> Cut | None:
+    """사이트 '수급 — 투자자별 매매' 카드. 한국 = 외국인·기관·개인 + 신용잔고.
+
+    미국판에는 투자자별 수급이 없다 → 같은 자리에 **돈의 방향**(달러·금·유가·구리 + 하이일드).
+    숫자는 전부 `facts.ctx.flow` · `facts.us.assets` 구조화 필드다(문자열 파싱 아님).
+    """
+    ft, cr = fa['flow_today'], fa['credit']
+    if ft:
+        who = sorted(ft.items(), key=lambda kv: -abs(kv[1][0]))
+        big_who, v = who[0], who[0][1][0]
+        opp = [k for k, (x, _) in who if (x >= 0) != (v >= 0)]
+        p = (f"{big_who[0]}{_josa(big_who[0], '이', '가')} {big_who[1][1].lstrip('+-')}를 "
+             f"{'샀습니다' if v >= 0 else '팔았습니다'}.")
+        ex = []
+        if opp:
+            ex.append(f"{_and(opp)}{_josa(opp[-1], '은', '는')} 반대였습니다.")
+        if cr.get('v'):
+            ex.append(f"신용잔고는 {cr['v'] / 1e4:,.1f}조입니다.")
+        return Cut('flow', '수급', _fit(p, ex), big=big_who[1][1], big_label=f"코스피 {big_who[0]} 순매수",
+                   note=_note([f"신용잔고 고점 대비 {cr.get('from_peak', 0):+.0f}%" if cr.get('v') else '',
+                               f"외국인 20일 누적 {fa['foreign']['d20'] / 1e4:+,.1f}조"
+                               if (fa.get('foreign') or {}).get('d20') is not None else '']),
+                   viz=dict(type='flow', items=[(k, x[0], x[1]) for k, x in who]))
+    assets = fa.get('us_assets') or []
+    if not assets:
+        return None
+    top = max(assets, key=lambda x: abs(x[1]))
+    hy = fa.get('hy') or {}
+    p = (f"{top[0]}{_josa(top[0], '이', '가')} {_ab(top[1])}% "
+         f"{'올라' if top[1] >= 0 else '내려'} 가장 크게 움직였습니다.")
+    ex = [f"하이일드 스프레드는 {hy['close']:.1f}%입니다." if hy.get('close') is not None else '']
+    return Cut('flow', '돈의 방향', _fit(p, [x for x in ex if x]),
+               big=_pct(top[1]), big_label=top[0],
+               note=_note(['달러·금·유가·구리', f"하이일드 {hy.get('close')}%" if hy.get('close') else '']),
+               viz=dict(type='bars', unit='%', items=assets[:5]))
 
 
 # ── 컷 ④  내 규칙 ────────────────────────────────────────────────────────────
@@ -281,26 +339,28 @@ def cut_rule(fa: dict) -> Cut:
         p = '이번 주 계획표가 없어 규칙 판정을 못 합니다.'
         ex = ['다음 계획표가 나오면 다시 판정합니다.']
     buys = len(((fa.get('plan') or {}).get('sleeves') or {}).get('KR', {}).get('buys') or [])
+    # 유입 — 쇼츠의 마지막 말은 '사이트에 무엇이 더 있나' 여야 한다. 2026-11-30 차니:
+    #   "지금 쇼츠는 단순 뉴스 요약이라 대시보드로 유입이 안 된다."
+    #   종목 권유는 금지(CLAUDE.md 11-22)이므로 **무엇이 있는지 사실만** 말한다.
+    #   길이에 밀려 빠지면 안 되므로 **맨 앞 후보**로 넣는다. 확정/오늘이 갈린 사실은
+    #   화면(게이지 + 보조줄)이 숫자로 보여 준다 — 음성은 '규칙 상태 + 어디서 보나' 둘만.
+    ex.insert(0, f"매수 후보 {buys}종은 사이트에 있습니다." if buys else '오늘 숫자 원본은 사이트에 있습니다.')
     return Cut('rule', '내 규칙', _fit(p, ex),
                big={'open': '매수 가능', 'closed': '매수 중지', 'partial': '부분 허용'}.get(g['state'], '판정 불가'),
                big_label=f"주봉 {lbl} · {g.get('basis') or g.get('made') or ''} 확정",
                big_tone='flat',      # 등락이 아니다 — 부호 색을 칠하면 뜻이 뒤집힌다(CLAUDE.md 표 규칙과 같은 이유)
-               note=(f"이번 주 계획표 매수 후보 {buys}종" if buys else '') ,
+               note=_note([flip_s.rstrip('.') if flip_s else '',
+                           f"매수 후보 {buys}종" if buys else '']),
                viz=dict(type='gauge', rows=[dict(lab=r['lab'], gap=r.get('live_gap'), ok=r['rule_ok'],
                                                  last=r.get('last'), ma=r.get('ma')) for r in rows], lbl=lbl))
-
-
-def cut_outro(fa: dict) -> Cut:
-    return Cut('outro', '', '규칙과 실제 원장은 매일 사이트에 그대로 공개합니다.',
-               big='', big_label='', note='과거 데이터 기반 기록이며 투자 권유가 아닙니다',
-               viz=dict(type='brand'))
 
 
 # ── 조립 ────────────────────────────────────────────────────────────────────
 def build(fa: dict | None = None, kind: str = 'kr', **kw) -> Script:
     fa = fa or SRC.facts(kind, **kw)
-    cuts = [c for c in (cut_hook(fa), cut_cause(fa), cut_domestic(fa), cut_rule(fa)) if c]
-    cuts.append(cut_outro(fa))
+    # 사이트 종합 탭과 **같은 순서**(역피라미드) — 보고 온 사람이 사이트에서 같은 걸 본다.
+    #   ① 오늘 시장 → ② 시장 폭 → ③ 업종 → ④ 수급 → ⑤ 내 규칙 + 사이트 안내
+    cuts = [c for c in (cut_hook(fa), cut_breadth(fa), cut_sector(fa), cut_flow(fa), cut_rule(fa)) if c]
     lead = fa['lead']
     mk = '한국' if fa['kind'] == 'kr' else '미국'
     title = (f"{mk} 증시 {str(fa['date'])[5:].replace('-', '/')} — "
@@ -316,17 +376,14 @@ def lint(s: Script) -> list:
     if not (4 <= len(s.cuts) <= 5):
         bad.append(f'컷 {len(s.cuts)}개 — 4~5컷이어야 한다')
     keys = [c.key for c in s.cuts]
-    if keys[-1] != 'outro':
-        bad.append('마지막 컷이 아웃트로가 아니다')
-    if 'rule' not in keys:
-        bad.append('내 규칙 컷이 없다 — 이 연재의 결론 블록이다')
+    if keys[-1] != 'rule':
+        bad.append('마지막 컷이 내 규칙이 아니다 — 결론과 유입이 거기 있다')
+    if '사이트' not in s.cuts[-1].say:
+        bad.append('마지막 컷에 사이트 안내가 없다 — 쇼츠만 보고 끝난다(유입 0)')
     for i, c in enumerate(s.cuts, 1):
         tag = f'컷{i}({c.key})'
         n = len(c.say)
-        if c.key == 'outro':
-            if n > OUTRO_MAX:
-                bad.append(f'{tag} {n}자 — 아웃트로는 {OUTRO_MAX}자 안')
-        elif not (MIN_CH <= n <= MAX_CH):
+        if not (MIN_CH <= n <= MAX_CH):
             bad.append(f'{tag} {n}자 — {MIN_CH}~{MAX_CH}자를 벗어났다: {c.say}')
         if BAN.search(c.say):
             bad.append(f'{tag} 매수·매도 권유 표현: {BAN.search(c.say).group(0)}')
@@ -336,7 +393,7 @@ def lint(s: Script) -> list:
             k = len(_NUM.findall(_TERM.sub('△', sen)))
             if k > 1:
                 bad.append(f'{tag} 한 문장에 숫자 {k}개(1문장 1숫자): {sen}')
-        if c.key != 'outro' and not c.big:
+        if not c.big:
             bad.append(f'{tag} 큰 숫자가 없다 — 1카드 = 숫자 1개')
         if len(_NUM.findall(c.big)) > 1:
             bad.append(f'{tag} 큰 숫자가 2개 이상: {c.big}')

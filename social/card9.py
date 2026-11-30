@@ -27,8 +27,12 @@
   `currentTime` 을 0→600ms 로 옮기며 프레임을 찍는다(`shoot()`). 녹화는 프레임을 흘리고
   (`social/render.py` 옛 판의 한계였다) 같은 입력에 같은 결과가 안 나온다.
 
-색
-  한국 관례 — 상승 빨강 · 하락 파랑. 등락이 아닌 값(`big_tone='flat'`)은 칠하지 않는다.
+색·글꼴 — **사이트와 같은 토큰을 쓴다** (2026-11-30 차니: "대시보드 모바일 버전처럼 통일")
+  stock_screener/dashboard.py `:root` 와 같은 값이다. 쇼츠를 보고 사이트에 온 사람이 **같은 화면**을
+  본다 — 그게 이 개편의 유입 설계다. 숫자 색도 사이트와 같은 쪽으로 뒤집었다:
+  **상승 초록(--pos #16704A) · 하락 빨강(--neg #A32C2C)**. 한국 관례(상승 빨강)를 쓰던 v2 와 반대다.
+  사이트와 쇼츠가 반대 색이면 같은 숫자를 두 번 다르게 가르치는 셈이라 통일을 택했다.
+  등락이 아닌 값(`big_tone='flat'`)은 칠하지 않는다.
 """
 import json
 import os
@@ -107,15 +111,20 @@ def ensure_font() -> bool:
     return ok
 
 
-FAMILY = ("'NanumSquare','NanumGothic','NanumBarunGothic','Malgun Gothic','Noto Sans KR',"
-          "'Apple SD Gothic Neo',sans-serif")
+# 사이트는 Pretendard 를 쓴다(.streamlit/config.toml). 러너에 없으면 Nanum 으로 내려간다 —
+#   글자 모양은 달라져도 레이아웃·색은 같다.
+FAMILY = ("'Pretendard','Pretendard Variable','NanumSquare','NanumGothic','NanumBarunGothic',"
+          "'Malgun Gothic','Noto Sans KR','Apple SD Gothic Neo',sans-serif")
 
 CSS = """
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
-  --bg:#0B0E14; --card:#171C26; --line:#2B3240;
-  --ink:#F5F7FA; --ink2:#A7B0BE; --ink3:#6E7684;
-  --up:#F04848; --dn:#4884F6; --gold:#F5C842;   /* 한국 관례: 상승 빨강 · 하락 파랑 */
+  /* stock_screener/dashboard.py :root 와 같은 값 — 사이트와 쇼츠가 같은 화면이어야 한다 */
+  --bg:#FFFFFF; --card:#F7F8FA; --line:#E3E5EA;
+  --ink:#16181D; --ink2:#4B5058; --ink3:#767C86;
+  --up:#16704A; --dn:#A32C2C;                   /* 사이트와 같게: 상승 초록 · 하락 빨강 */
+  --up-bg:#E8F3EE; --dn-bg:#FBECEC;
+  --gold:#1F4E79;                               /* 사이트의 단일 강조(--accent) */
   --pad:72px;
 }
 html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
@@ -142,6 +151,7 @@ h1{font-size:76px;font-weight:900;letter-spacing:-.03em;line-height:1.14;margin-
 .row{display:flex;align-items:center;gap:22px;min-height:96px}
 .row .nm{width:290px;font-size:46px;font-weight:800;line-height:1.16}   /* '미국 반도체' 가 두 줄이 되어도 겹치지 않게 */
 .row .track{flex:1 1 auto;height:56px;position:relative}
+.row .track{background:var(--card);border-radius:10px}
 .row .track i{position:absolute;top:0;bottom:0;border-radius:10px;background:var(--line)}
 .row .vl{width:160px;text-align:right;font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
 .row.up .track i,.row.up .vl{color:var(--up)} .row.up .track i{background:var(--up)}
@@ -150,12 +160,17 @@ h1{font-size:76px;font-weight:900;letter-spacing:-.03em;line-height:1.14;margin-
 .spark{width:100%%;flex:1 1 auto;min-height:240px;max-height:420px;display:block}
 .vcap{font-size:34px;color:var(--ink3);margin-bottom:-6px}
 .gauge{font-size:34px;color:var(--ink3);margin-top:-8px}
+.stackwrap{width:100%%}
+.stack{display:flex;height:104px;border-radius:14px;overflow:hidden;background:var(--card)}
+.stack i{display:block;height:100%%;transform-origin:left center;animation:grow .45s cubic-bezier(.2,.9,.25,1) both}
+.stacklab{display:flex;justify-content:space-between;margin-top:22px;font-size:44px;font-weight:800}
+.stacklab span{color:var(--ink3)}
 .mark{font-size:120px;font-weight:900;color:var(--gold);letter-spacing:.04em;line-height:1.1}
 .mark small{display:block;font-size:54px;color:var(--ink);letter-spacing:0;margin-top:26px;font-weight:800}
 .foot{flex:0 0 auto}
 .note{font-size:34px;color:var(--ink3);margin-bottom:18px;line-height:1.35}
-.sub{background:#000;border-left:10px solid var(--gold);border-radius:18px;padding:24px 28px}
-.sub p{font-size:46px;font-weight:800;line-height:1.34;letter-spacing:-.02em}
+.sub{background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:24px 28px}
+.sub p{font-size:46px;font-weight:800;line-height:1.34;letter-spacing:-.02em;color:var(--ink)}
 /* ── 등장 모션 (전체 0.6초) ───────────────────────────────────────── */
 @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
@@ -182,6 +197,8 @@ def _tone(big: str, tone: str) -> str:
         return 'flat'
     if tone == 'down':
         return 'dn'
+    if tone == 'up':
+        return 'up'      # 부호가 없는 값(비율 81%)도 뜻이 있으면 칠한다
     s = str(big or '')
     return 'up' if s.startswith('+') else 'dn' if s.startswith(('-', '−')) else 'flat'
 
@@ -240,6 +257,40 @@ def _gauge(rows: list, lbl: str = '5주선') -> str:
     return ''.join(out)
 
 
+def _stack(up: int, flat: int, down: int) -> str:
+    """상승/보합/하락 띠 — 사이트 `ui_home._breadth_box` 의 `hm-bar` 와 같은 그림."""
+    tot = (up or 0) + (flat or 0) + (down or 0)
+    if not tot:
+        return ''
+    seg = [('up', up, 'var(--up)'), ('flat', flat, 'var(--line)'), ('dn', down, 'var(--dn)')]
+    bars = ''.join(f"<i style='width:{n / tot * 100:.1f}%;background:{c};animation-delay:{.08 + i * .06:.2f}s'></i>"
+                   for i, (_, n, c) in enumerate(seg) if n)
+    return (f"<div class='stackwrap' data-fit='stack'><div class='stack'>{bars}</div>"
+            f"<div class='stacklab'><b style='color:var(--up)'>상승 {up:,}</b>"
+            f"<span>보합 {flat:,}</span>"
+            f"<b style='color:var(--dn)'>하락 {down:,}</b></div></div>")
+
+
+def _flow(items: list) -> str:
+    """투자자별 순매수 — 가운데 0, 사면 오른쪽(초록) 팔면 왼쪽(빨강). 사이트 flow_box 와 같은 뜻."""
+    its = [(n, float(v), t) for n, v, t in (items or []) if v is not None][:3]
+    if not its:
+        return ''
+    mx = max(abs(v) for _, v, _ in its) or 1
+    out = []
+    for i, (n, v, t) in enumerate(its):
+        cls = 'up' if v >= 0 else 'dn'
+        w = max(3.0, abs(v) / mx * 46)
+        side = (f'left:50%;width:{w:.1f}%' if v >= 0 else f'right:50%;width:{w:.1f}%')
+        org = 'left center' if v >= 0 else 'right center'
+        out.append(f"<div class='row {cls}' data-fit='flow' style='animation-delay:{.05 * i + .08:.2f}s'>"
+                   f"<div class='nm'>{_esc(n)}</div>"
+                   f"<div class='track'><span class='zero' style='left:50%'></span>"
+                   f"<i style='{side};--org:{org};animation-delay:{.05 * i + .12:.2f}s'></i></div>"
+                   f"<div class='vl'>{_esc(t)}</div></div>")
+    return ''.join(out)
+
+
 def _viz(v: dict) -> str:
     v = v or {}
     t = v.get('type')
@@ -250,6 +301,10 @@ def _viz(v: dict) -> str:
         return _bars(v.get('items'), v.get('unit', '%'))
     if t == 'gauge':
         return _gauge(v.get('rows'), v.get('lbl', '5주선'))
+    if t == 'stack':
+        return _stack(v.get('up') or 0, v.get('flat') or 0, v.get('down') or 0)
+    if t == 'flow':
+        return _flow(v.get('items'))
     if t == 'brand':
         return ("<div class='mark' data-fit='brand'>STOCK STUDIAN"
                 "<small>공개 규칙 · 공개 원장 · 매일 장 마감 기록</small></div>")

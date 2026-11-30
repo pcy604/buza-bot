@@ -53,6 +53,16 @@ def facts(d1=4.87, rate=81.0, gate='partial', kq=3.66, sox=4.69, live=(1.91, 7.0
         foreign=dict(d20=-147270.0, date='2026-11-27'),
         credit=dict(v=249995.0, from_peak=-26.1, date='2026-11-25'),
         kr_start=dict(ks={}, kq={}),
+        # facts.us.* — 미국판 컷 ②③④ 의 재료(2026-11-30 연결)
+        us_sectors=[('기술', 2.8), ('경기소비재', 2.11), ('소재', 1.84),
+                    ('유틸리티', 0.28), ('헬스케어', -0.4)],
+        us_megacaps=[dict(name='엔비디아', sym='NVDA', d1=0.8), dict(name='테슬라', sym='TSLA', d1=5.2),
+                     dict(name='애플', sym='AAPL', d1=0.83), dict(name='메타', sym='META', d1=-3.1)],
+        us_assets=[('달러인덱스', 0.36), ('금', 3.75), ('WTI 유가', -0.72), ('구리', 5.03)],
+        hy=dict(close=3.77, d1=0.0),
+        hilo=dict(nh=84, nl=203, prev_nh=76, prev_nl=332),
+        breadth_ctx=dict(today=84, avg=45, n=30),
+        flow_today_kq={},
         gate=dict(rows=rows, head={2: '매수 가능', 0: '매수 중지'}.get(n_ok, '부분 허용'),
                   tone='g', state={2: 'open', 0: 'closed'}.get(n_ok, 'partial'),
                   n_ok=n_ok, n=2, made='2026-11-28', basis='2026-11-27',
@@ -82,15 +92,38 @@ def test_lint_passes_every_regime(name):
 
 @pytest.mark.parametrize('name', list(CASES))
 def test_shape(name):
-    """4~5컷 · 마지막은 아웃트로 · 규칙 컷은 반드시 · 35~45초."""
+    """4~5컷 · 마지막은 '내 규칙 + 유입' · 35~45초 · 컷마다 큰 숫자 하나."""
     s = SC.build(CASES[name])
     assert 4 <= len(s.cuts) <= 5
-    assert s.cuts[-1].key == 'outro'
-    assert 'rule' in [c.key for c in s.cuts]
+    assert s.cuts[-1].key == 'rule', '마지막은 결론 컷이어야 한다'
     assert SC.TOTAL_LO <= s.sec <= SC.TOTAL_HI, f'{name} {s.sec:.1f}초'
-    for c in s.cuts[:-1]:
+    for c in s.cuts:
         assert SC.MIN_CH <= len(c.say) <= SC.MAX_CH, f'{name} {c.key} {len(c.say)}자: {c.say}'
         assert c.big, f'{name} {c.key} 큰 숫자 없음'
+
+
+@pytest.mark.parametrize('name', list(CASES))
+def test_uses_the_site_materials_in_site_order(name):
+    """사이트 종합 탭과 같은 순서 — 보고 온 사람이 사이트에서 같은 걸 본다(유입 설계)."""
+    keys = [c.key for c in SC.build(CASES[name]).cuts]
+    assert keys == ['hook', 'breadth', 'sector', 'flow', 'rule'], keys
+
+
+@pytest.mark.parametrize('name', list(CASES))
+def test_last_cut_sends_people_to_the_site(name):
+    """2026-11-30 차니: '지금 쇼츠는 단순 뉴스 요약이라 대시보드로 유입이 안 된다.'
+
+    마지막 말이 **사이트에 무엇이 더 있는지**여야 한다. 길이에 밀려 빠지면 린트가 막는다.
+    """
+    last = SC.build(CASES[name]).cuts[-1]
+    assert '사이트' in last.say, last.say
+    assert not SC.BAN.search(last.say), '유입 문구가 권유로 넘어갔다'
+
+
+def test_lint_catches_missing_cta():
+    s = SC.build(CASES['급등·부분허용'])
+    s.cuts[-1].say = '코스닥만 신규 매수가 열려 있습니다. 코스피는 금요일에 아래였습니다.'
+    assert any('유입' in x for x in SC.lint(s))
 
 
 def test_regime_wording_actually_differs():
@@ -99,10 +132,27 @@ def test_regime_wording_actually_differs():
     dn = SC.build(CASES['급락·매수중지'])
     assert up.cuts[0].say != dn.cuts[0].say
     assert '올랐' in up.cuts[0].say and '빠졌' in dn.cuts[0].say
-    assert up.cuts[1].title == '왜 올랐나' and dn.cuts[1].title == '왜 내렸나'
+    assert '올라' in up.cuts[2].say and '내려' in dn.cuts[2].say      # 업종 컷의 방향 서술
     # 상승장 대본에 하락 서술이 섞이면 안 된다
     joined = ' '.join(c.say for c in up.cuts)
     assert '무너졌' not in joined and '빠졌습니다' not in joined
+
+
+def test_us_version_is_five_cuts_not_three():
+    """미국판이 3컷 14초로 쪼그라들어 있던 것(narrative.sector 가 빈 문자열) — facts.us 로 복구."""
+    fa = facts()
+    fa['kind'] = 'daily'
+    fa['breadth'] = dict(rate=None, up=0, down=0, flat=0, universe=0,
+                         new_high=None, new_low=None, turnover=None, basis=None)
+    fa['sectors_up'] = fa['sectors_dn'] = fa['themes_up'] = []
+    fa['flow_today'] = {}
+    s = SC.build(fa)
+    assert len(s.cuts) == 5, [c.key for c in s.cuts]
+    assert SC.lint(s) == [], ' | '.join(SC.lint(s))
+    sec = next(c for c in s.cuts if c.key == 'sector')
+    assert sec.big_label == '기술', '미국 섹터(facts.us.sectors)가 안 붙었다'
+    flow = next(c for c in s.cuts if c.key == 'flow')
+    assert flow.big_label == '구리', '미국 자산(facts.us.assets)이 안 붙었다'
 
 
 def test_flat_day_does_not_claim_a_direction():
@@ -112,11 +162,15 @@ def test_flat_day_does_not_claim_a_direction():
 
 
 def test_rule_cut_states_both_confirmed_and_today():
-    """확정 판정(금요일)과 오늘 종가가 갈린 날엔 둘 다 말한다 — 2026-11-30 이 그 날이다."""
-    s = SC.build(CASES['급등·부분허용'])
-    rule = next(c for c in s.cuts if c.key == 'rule')
-    assert '오늘' in rule.say and '1.9%' in rule.say
+    """확정 판정(금요일)과 오늘 종가가 갈린 날 — 음성은 '상태 + 유입', **화면이 그 차이를 숫자로** 보여 준다.
+
+    2026-11-30 이 그 날이다(확정은 5주선 아래, 오늘 종가는 +1.9% 위).
+    """
+    rule = next(c for c in SC.build(CASES['급등·부분허용']).cuts if c.key == 'rule')
     assert rule.big == '부분 허용' and rule.big_tone == 'flat'   # 등락이 아니므로 색을 칠하지 않는다
+    assert '1.9' in rule.note, f'확정과 오늘이 갈린 사실이 화면에서도 빠졌다: {rule.note}'
+    gaps = [r['gap'] for r in rule.viz['rows']]
+    assert 1.91 in gaps, gaps
 
 
 def test_rule_cut_closed_and_open():
@@ -172,10 +226,10 @@ def test_lint_catches_too_long_cut():
                _broken(say='코스피가 오늘 4.9% 올랐습니다. ' + '아주 긴 문장을 덧붙여 봅니다. ' * 3))
 
 
-def test_lint_catches_missing_outro():
+def test_lint_catches_wrong_last_cut():
     s = SC.build(CASES['급등·부분허용'])
-    s.cuts = s.cuts[:-1]
-    assert any('아웃트로' in x for x in SC.lint(s))
+    s.cuts = s.cuts[:-1]                       # 결론 컷을 떼면
+    assert any('내 규칙' in x for x in SC.lint(s))
 
 
 def test_lint_catches_unknown_english():

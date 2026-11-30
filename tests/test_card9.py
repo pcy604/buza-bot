@@ -89,3 +89,33 @@ def test_overflow_is_raised_not_swallowed(tmp_path):
     cs[0]['say'] = '아주 긴 자막을 억지로 넣어 본다. ' * 12
     with pytest.raises(C9.Overflow):
         C9.shoot(cs, tmp_path, '2026-11-30', frames=False)
+
+
+# ── 사이트와 같은 화면인가 (2026-11-30 "대시보드 모바일 버전처럼 통일") ──────────
+def test_colours_match_the_dashboard_not_the_old_korean_convention():
+    """사이트는 상승 **초록**(--pos #16704A) · 하락 **빨강**(--neg #A32C2C) 이다.
+
+    v2 쇼츠는 한국 관례(상승 빨강·하락 파랑)를 썼다 — 같은 숫자를 사이트와 쇼츠가
+    반대로 가르치고 있었다. 2026-11-30 차니 지시로 사이트 쪽에 맞췄다.
+    """
+    assert '#16704A' in C9.CSS and '#A32C2C' in C9.CSS, '사이트 토큰이 아니다'
+    assert '#F04848' not in C9.CSS and '#4884F6' not in C9.CSS, 'v2 의 상승 빨강이 남아 있다'
+    up = C9.html({'key': 'k', 'title': 't', 'say': 's', 'big': '+4.9%', 'big_tone': 'auto'}, 1, 5, '2026-11-30')
+    dn = C9.html({'key': 'k', 'title': 't', 'say': 's', 'big': '-4.9%', 'big_tone': 'auto'}, 1, 5, '2026-11-30')
+    assert "num up" in up and "num dn" in dn
+
+
+def test_ratio_without_sign_is_still_coloured():
+    """'81%' 는 부호가 없지만 뜻이 있다 — 검게 두면 좋은지 나쁜지 안 보인다."""
+    assert C9._tone('81%', 'up') == 'up'
+    assert C9._tone('22%', 'down') == 'dn'
+    assert C9._tone('매수 중지', 'flat') == 'flat'
+
+
+@pytest.mark.parametrize('name', list(CASES))
+def test_site_materials_render_without_overflow(name):
+    """시장 폭 띠·수급 발산막대 — 새 그림 두 개가 안전영역을 안 넘는가."""
+    cuts = cuts_of(CASES[name])
+    kinds = {c['viz'].get('type') for c in cuts}
+    assert 'stack' in kinds and 'flow' in kinds, kinds
+    assert C9.audit(cuts, '2026-11-30') == []

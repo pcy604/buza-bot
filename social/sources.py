@@ -12,7 +12,7 @@
   정규식으로 되파싱**했다(`'🔺전선 +10.3%'` → 10.3). 같은 숫자가 `internals_kr.sectors[].ret`
   에 그대로 있는데도. 문자열 모양이 바뀌면 조용히 0건이 된다.
   → 숫자는 **구조화 필드에서만** 가져온다. narrative 문자열에 의존하는 곳은 아래 두 곳뿐이고
-    둘 다 없으면 그냥 빠진다(`_intraday`, `_flow_today`).
+    하나뿐이고(`_intraday` — 장중 저점은 구조화 필드가 없다) 없으면 그 문장만 빠진다.
 
 경로
   환경변수 `SCREENER_DIR` → 그 다음 형제 폴더 후보들. 저장소 이름이 환경마다 다르다
@@ -119,23 +119,34 @@ def regime_of(d1) -> tuple:
 
 
 def _intraday(summary: str) -> dict | None:
-    """'장중 +2.0%까지 밀렸다가' — narrative 문자열에 의존하는 두 곳 중 하나. 없으면 None."""
+    """'장중 +2.0%까지 밀렸다가' — narrative 문자열에 의존하는 **유일한** 곳. 없으면 None.
+
+    장중 저점/고점은 구조화 필드가 없다(일봉만 저장한다). 없으면 그 문장만 빠진다.
+    """
     m = re.search(r'장중\s*([+\-]?[\d.]+)%까지\s*(밀렸다가|올랐다가)', str(summary or ''))
     if not m:
         return None
     return dict(pct=float(m.group(1)), dir='down' if m.group(2) == '밀렸다가' else 'up')
 
 
-def _flow_today(flow_txt: str) -> dict:
-    """'코스피 🔺외국인 +2.9조 · 🔻기관 -1.0조' → {'외국인': (2.9조→억, '+2.9조')}. 없으면 {}."""
-    line = (str(flow_txt or '').split('\n') + [''])[0]
-    out = {}
-    for who in ('외국인', '기관', '개인'):
-        m = re.search(who + r'\s*([+\-][\d,.]+)(조|억)', line)
-        if m:
-            v = float(m.group(1).replace(',', '')) * (10000 if m.group(2) == '조' else 1)
-            out[who] = (v, m.group(1) + m.group(2))
-    return out
+def _won(eok) -> str:
+    """억 단위 숫자 → '+2.9조' · '-691억'. 화면·자막에 쓰는 표기."""
+    if eok is None:
+        return '-'
+    v = float(eok)
+    return (f"{v / 10000:+.1f}조" if abs(v) >= 10000 else f"{v:+,.0f}억")
+
+
+def _flow_today(ctx: dict, market: str = 'KOSPI') -> dict:
+    """오늘 투자자별 순매수 — **`facts.ctx.flow.today` 구조화 필드에서** (2026-11-30).
+
+    이전에는 narrative 문자열('코스피 🔺외국인 +2.9조 · …')을 정규식으로 되파싱했다.
+    같은 숫자가 ctx 에 그대로 있는데도. 문자열 모양이 바뀌면 조용히 0건이 된다.
+    단위는 억원. ui_home.flow_box 가 읽는 것과 같은 자리다.
+    """
+    t = ((ctx or {}).get('flow') or {}).get('today') or {}
+    row = t.get(market) or {}
+    return {who: (float(v), _won(v)) for who, v in row.items() if v is not None}
 
 
 def _news(facts: dict, n_max: int = 2) -> list:
@@ -210,6 +221,8 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         raise RuntimeError(f'latest_{kind} 가 비었다 — market_report.json 확인')
     df = (raw.get('daily') or {}).get('facts') or {}
     n = f.get('narrative') or {}
+    ctx = f.get('ctx') or {}
+    usb = df.get('us') or {}
     date = str(rec.get('date') or f.get('generated') or '')[:10]
 
     heads = (('코스피', '코스닥') if kind == 'kr' else ('S&P500', '나스닥'))
@@ -251,12 +264,21 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         overseas=dict(sox=_ix(df, '필라델피아 반도체'), ndq=_ix(df, '나스닥'), sp=_ix(df, 'S&P500'),
                       vix=_ix(df, 'VIX'), fx=_ix(df, '원/달러'), dow=_ix(df, '다우'),
                       date=str((raw.get('daily') or {}).get('date') or '')[:10]),
-        flow_today=_flow_today(n.get('flow')),
-        foreign=dict(d20=fgn.get('d20'), date=fgn.get('date')),
+        # ── 수급·시장 폭·업종 — 전부 구조화 필드(facts.ctx · facts.us). ui_home 이 읽는 것과 같은 자리다.
+        flow_today=_flow_today(ctx, 'KOSPI'),
+        flow_today_kq=_flow_today(ctx, 'KOSDAQ'),
+        breadth_ctx=ctx.get('breadth') or {},          # today/avg/rank/n/up_days — 30일 평균 대비
+        hilo=ctx.get('hilo') or {},                    # 미국 주간 신고가·신저가(nh/nl/prev)
+        # 미국 — narrative.sector·stocks 가 빈 문자열이라(2026-11-30 확인) 쇼츠 미국판이 3컷 14초로
+        #   쪼그라들어 있었다. 구조화된 facts.us 를 그대로 쓴다.
+        us_sectors=[(x['name'], float(x['d1'])) for x in (usb.get('sectors') or []) if x.get('d1') is not None],
+        us_megacaps=[dict(name=x['name'], sym=x.get('sym'), d1=x.get('d1'))
+                     for x in (usb.get('megacaps') or []) if x.get('d1') is not None],
+        us_assets=[(x['name'], float(x['d1'])) for x in (usb.get('assets') or []) if x.get('d1') is not None],
+        hy=df.get('hy') or {},
+        # 외국인 누적·신용잔고 — kr_flow.json(주 2회 갱신) · ctx.flow(오늘). 날짜가 달라 따로 둔다.
+        foreign=dict(d20=fgn.get('d20'), d5=fgn.get('d5'), date=fgn.get('date')),
         credit=dict(v=cr.get('v'), from_peak=cr.get('from_peak'), date=cr.get('date')),
-        # 미국 장 마감판(kind='daily')에는 국내 내부 지표가 없다 — 대신 '오늘 한국의 출발선'
-        #   (직전 거래일 코스피·코스닥)을 같은 리포트에서 가져온다.
-        kr_start=dict(ks=_ix(df, '코스피'), kq=_ix(df, '코스닥')),
         gate=gate(plan, f), plan=plan,
         news=_news(f), rule_checks=[re.sub(r'\*\*', '', x) for x in (f.get('rule_checks') or [])],
         ledger=n.get('ledger'), summary=n.get('summary'),
