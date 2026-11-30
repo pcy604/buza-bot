@@ -1,51 +1,5 @@
 [
  {
-  "at": "2026-11-21T19:02:34+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 6,
-  "digest": 3,
-  "links_shown": 6,
-  "chars": 3739,
-  "fallback": false
- },
- {
-  "at": "2026-11-21T23:00:49+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 2,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 12.7,
-  "why": ""
- },
- {
-  "at": "2026-11-21T23:00:51+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 1,
-  "digest": 1,
-  "links_shown": 1,
-  "chars": 885,
-  "fallback": false
- },
- {
-  "at": "2026-11-21T23:03:58+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 3,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 186.5,
-  "why": ""
- },
- {
   "at": "2026-11-21T23:03:59+00:00",
   "ticker": "PFE",
   "stage": "send",
@@ -1850,5 +1804,37 @@
   "ticker": "417840.KQ",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-11-30T11:01:16+00:00",
+  "ticker": "373220.KS",
+  "events": 21,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 43.2
+ },
+ {
+  "at": "2026-11-30T11:03:01+00:00",
+  "ticker": "089970.KQ",
+  "events": 3,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 103.8
+ },
+ {
+  "at": "2026-11-30T11:08:28+00:00",
+  "ticker": "PFE",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 326.2
+ },
+ {
+  "at": "2026-11-30T11:10:21+00:00",
+  "ticker": "LLY",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 112.1
  }
 ]
