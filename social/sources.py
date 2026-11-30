@@ -3,7 +3,8 @@
 
 읽는 것 (stock_screener 저장소)
   results/market_report.json   지수·시장 폭·업종·테마·주도주·규칙 점검·재료 기사
-  live/plan_latest.json        실전 v1.9 지수 게이트(금요일 확정) · 매수 후보
+  live/plan_public.json        실전 v1.9 지수 게이트(금요일 확정) · 매수 후보 — **금액 없는 공개본**
+                               (2026-11-30 원본 plan_latest.json 은 매수 수량·금액 때문에 비공개로 갔다)
   results/kr_flow.json         외국인 누적 순매수 · 신용융자 잔고
 
 왜 따로 뺐나
@@ -52,8 +53,10 @@ def load_raw(kind: str = 'kr', base: Path | None = None) -> dict:
     if base is None:
         raise RuntimeError('stock_screener 저장소를 못 찾았다 — 환경변수 SCREENER_DIR 로 알려 줄 것')
     rep = _j(base / 'results' / 'market_report.json')
+    # 공개본을 먼저 — 비공개 원본이 옆에 있으면(차니 PC) 그걸 쓴다. 둘 다 게이트 값은 같다.
+    plan = _j(base / 'live' / 'plan_latest.json') or _j(base / 'live' / 'plan_public.json')
     return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
-                plan=_j(base / 'live' / 'plan_latest.json'), flow=_j(base / 'results' / 'kr_flow.json'))
+                plan=plan, flow=_j(base / 'results' / 'kr_flow.json'))
 
 
 RAW = 'https://raw.githubusercontent.com/pcy604/stock-dashboard/main/'
@@ -74,8 +77,9 @@ def load_remote(kind: str = 'kr', timeout: int = 30) -> dict:
             print(f'[social sources] {path} 못 받음: {type(e).__name__}')
             return d if d is not None else {}
     rep = g('results/market_report.json')
+    # 원격에는 공개본만 있다(비공개 원본은 Supabase) — 쇼츠·글에 필요한 게이트는 공개본에 다 있다
     return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
-                plan=g('live/plan_latest.json'), flow=g('results/kr_flow.json'))
+                plan=g('live/plan_public.json'), flow=g('results/kr_flow.json'))
 
 
 def load_any(kind: str = 'kr', rec: dict | None = None) -> dict:

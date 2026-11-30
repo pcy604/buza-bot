@@ -32,7 +32,9 @@ import urllib.request
 from pathlib import Path
 
 CACHE = Path(__file__).resolve().parent.parent / 'officers.json'
-UA = 'buza-alarm/1.0 (contact: pcy604604@gmail.com)'   # SEC는 UA 없으면 차단한다
+# SEC는 UA 없으면 차단한다. 연락처는 config.SEC_CONTACT(환경변수) — 저장소에 개인 메일을 박지 않는다.
+import config as _cfg
+UA = f'buza-alarm/1.0 (contact: {_cfg.SEC_CONTACT})'
 CEO_RE = re.compile(r'chief\s+executive|(?<![a-z])ceo(?![a-z])', re.I)
 
 

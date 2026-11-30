@@ -29,7 +29,10 @@ DART_KEY       = os.environ.get('DART_KEY', '')
 # 종목 분석 화면(stock-dashboard, Streamlit) — 요약·리포트에서 '대시보드에서 보기' 딥링크(2026-10-20).
 #   ?sym=TICKER → 그 종목 분석 탭으로 바로, ?watch=A,B → 감시 목록을 칩으로. 비우면 링크를 안 붙인다.
 # 소유자 텔레그램 chat_id — 운영 알림·주간 브리핑·VOC 수신·시황 기본 구독(2026-10-23, 첫 가입자 추측 폴백 폐기)
-OWNER_CHAT     = os.environ.get('OWNER_CHAT', '').strip() or '5064831796'
+# 2026-11-30 — 저장소가 공개라 실제 chat_id 를 기본값으로 박아 두지 않는다. 환경변수 OWNER_CHAT 에.
+#   비어 있으면 소유자 전용 발송(브리핑·VOC·초안 승인)을 건너뛴다. 값 자체는 비밀이 아니지만
+#   (봇 토큰 없이는 못 쓴다) 사람을 가리키는 식별자다.
+OWNER_CHAT     = os.environ.get('OWNER_CHAT', '').strip()
 DASHBOARD_URL  = os.environ.get('DASHBOARD_URL',
                                 'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app').rstrip('/')
 
@@ -56,7 +59,10 @@ GEMINI_MODEL     = 'gemini-3.8-flash'
 # 네 모델 모두 이 키로 응답·영상입력 정상 확인함. 앞쪽이 최신·고품질, 뒤로 갈수록 가볍다.
 GEMINI_MODELS    = ('gemini-3.8-flash', 'gemini-3.6-flash',
                     'gemini-3.5-flash', 'gemini-3.5-flash-lite')
-SEC_UA           = 'buza-bot pcy604604@gmail.com'   # SEC EDGAR 필수 UA
+# SEC EDGAR 는 UA 에 **연락 가능한 주소**를 요구한다(없으면 차단). 실제 주소는 환경변수 SEC_CONTACT 로
+#   넣는다 — 공개 저장소에 개인 메일을 박지 않는다. 기본값은 일반 주소.
+SEC_CONTACT      = os.environ.get('SEC_CONTACT', '').strip() or 'contact@example.invalid'
+SEC_UA           = f'buza-bot {SEC_CONTACT}'
 IR_FORMS         = ('8-K', '10-Q', '10-K', '6-K', '20-F')
 JOB_INTERVAL_H   = 6      # 데몬: 영상갱신·IR감시 주기(시간)
 BRIEF_INTERVAL_D = 7      # 주간 소집 브리핑 주기(일) — brief.py
