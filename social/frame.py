@@ -43,6 +43,8 @@ WIDE = {'global', 'global_risk', 'heatmap'}
 _FONTS = [
     r'C:\Windows\Fonts\malgunbd.ttf', r'C:\Windows\Fonts\malgun.ttf',
     '/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf',
+    # 2026-11-30 웹훅 러너(run.yml)는 apt 대신 캐시한 .fonts/ 만 있다 — 여기를 못 봐서 SNS 쇼츠가 빠졌다
+    str(Path(__file__).resolve().parents[1] / '.fonts' / 'NanumGothicBold.ttf'), '.fonts/NanumGothicBold.ttf',
     '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',
 ]
 

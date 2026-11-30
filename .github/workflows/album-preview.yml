@@ -70,4 +70,6 @@ jobs:
           GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-        run: python -m social.auto dry "${{ inputs.kind }}"
+        run: |
+          mkdir -p .fonts && sudo apt-get install -y -q fonts-nanum >/dev/null && cp /usr/share/fonts/truetype/nanum/NanumGothic*.ttf .fonts/ && sudo apt-get remove -y -q fonts-nanum >/dev/null   # run.yml 과 같은 조건(.fonts 만)
+          python -m social.auto dry "${{ inputs.kind }}"
