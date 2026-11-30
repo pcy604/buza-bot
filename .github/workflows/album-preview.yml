@@ -7,7 +7,7 @@ on:
         description: 'kr | daily'
         default: 'kr'
       dry_upload:
-        description: 'SNS 쇼츠 업로드 경로 시험(true/false)'
+        description: 'SNS 쇼츠 — true = 업로드 시험만 · shorts = 오늘 판 쇼츠 초안 추가(승인 버튼)'
         default: 'false'
       shorts:
         description: '쇼츠 mp4 도 만들어 보내기(true)'
@@ -63,7 +63,7 @@ jobs:
           pip install -q -U google-genai   # TTS(speech_config)는 새 버전 필요 — 고정 버전은 400 INVALID_ARGUMENT
           python -m report_shorts preview "${{ inputs.kind }}" "dash/preview_${{ inputs.kind }}.json"
       - name: SNS 쇼츠 업로드 시험(dry — 큐·발행 없음)
-        if: ${{ inputs.dry_upload == 'true' }}
+        if: ${{ inputs.dry_upload == 'true' || inputs.dry_upload == 'shorts' }}
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           OWNER_CHAT: ${{ secrets.OWNER_CHAT }}
@@ -72,4 +72,4 @@ jobs:
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: |
           mkdir -p .fonts && sudo apt-get install -y -q fonts-nanum >/dev/null && cp /usr/share/fonts/truetype/nanum/NanumGothic*.ttf .fonts/ && sudo apt-get remove -y -q fonts-nanum >/dev/null   # run.yml 과 같은 조건(.fonts 만)
-          python -m social.auto dry "${{ inputs.kind }}"
+          python -m social.auto "${{ inputs.dry_upload == 'shorts' && 'shorts' || 'dry' }}" "${{ inputs.kind }}"

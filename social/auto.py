@@ -199,7 +199,21 @@ if __name__ == '__main__':   # python -m social.auto dry kr — 쇼츠 생성·�
         print('600px 사진', len(ph or []))
         mp4 = RS.build(rec, ph, Path(tempfile.mkdtemp()))
         print('mp4', mp4, round(mp4.stat().st_size / 1e6, 1), 'MB')
-        print('URL', public_url(str(mp4)))
+        url = public_url(str(mp4))
+        print('URL', url)
+        if sys.argv[1] == 'shorts':   # 이미 글만 올라간 판에 쇼츠 초안을 추가(승인 버튼과 함께)
+            from . import queue
+            from .models import Post
+            import tg
+            n = (rec.get('facts') or {}).get('narrative') or {}
+            title = f"{TITLE.get(kind, '시황')} {str(rec.get('date'))[5:].replace('-', '/')} — {_plain(n.get('summary'))}"
+            desc = f"오늘 수치의 원본 화면: {DASH}?src=shorts\n\n{CAVEAT}"
+            slug = f"sihwang_{kind}_{rec.get('date')}"
+            ids = [queue.enqueue(slug, Post(pl, tx, [url], note='쇼츠 1080x1920'))
+                   for pl, tx in (('reels', [title + '\n\n' + desc + '\n\n#주식 #시황 #쇼츠']), ('youtube', [title, desc]))]
+            RS.send_video(config.OWNER_CHAT, mp4, f'쇼츠 초안 {ids} — 아래 버튼으로 발행')
+            tg.send_message(config.OWNER_CHAT, f'🎬 쇼츠 초안 #{ids[0]} 릴스 · #{ids[1]} 유튜브', reply_markup=_keyboard(ids))
+            print('쇼츠 초안', ids)
     except Exception:
         traceback.print_exc()
         sys.exit(1)
