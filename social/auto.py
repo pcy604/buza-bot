@@ -37,6 +37,19 @@ def _plain(s: str) -> str:
     return re.sub(r'<[^>]+>', '', str(s or '')).strip()
 
 
+def _shorts(rec, photos_fn):
+    """2026-11-30 쇼츠 v2(직접 그린 화면) — 실패하면 v1(캡처)로. 두 판 모두 같은 rec 를 쓴다."""
+    import tempfile
+    from pathlib import Path
+    try:
+        import shorts_v2
+        return shorts_v2.build(rec, Path(tempfile.mkdtemp()))
+    except Exception as e:
+        print('  쇼츠 v2 실패 → v1:', str(e)[:300])
+        import report_shorts as RS
+        return RS.build(rec, photos_fn(), Path(tempfile.mkdtemp()))
+
+
 def content_from_rec(rec: dict, photos: list):
     """카드뉴스 캡션과 같은 재료(narrative)로 플랫폼 무관 Content 를 만든다."""
     from .models import Content
@@ -111,7 +124,7 @@ def draft_from_market(rec: dict, photos: list) -> list:
         import tempfile
         from pathlib import Path
         import report_shorts as RS
-        mp4 = RS.build(rec, report_album_photos_600(rec) or photos, Path(tempfile.mkdtemp()))
+        mp4 = _shorts(rec, lambda: report_album_photos_600(rec) or photos)
         vid = public_url(str(mp4))
         title = f"{TITLE.get(c.kind, '시황')} {str(c.date)[5:].replace('-', '/')} — {_plain(((rec.get('facts') or {}).get('narrative') or {}).get('summary'))}"
         desc = f"오늘 수치의 원본 화면: {DASH}?src=shorts\n\n{c.caveat}\n{c.disclaimer}"
@@ -198,7 +211,7 @@ if __name__ == '__main__':   # python -m social.auto dry kr — 쇼츠 생성·�
     try:
         ph = report_album_photos_600(rec)
         print('600px 사진', len(ph or []))
-        mp4 = RS.build(rec, ph, Path(tempfile.mkdtemp()))
+        mp4 = _shorts(rec, lambda: ph)
         print('mp4', mp4, round(mp4.stat().st_size / 1e6, 1), 'MB')
         if os.environ.get('REVIEW_DIR'):   # 2026-11-30 품질 검사용 묶음 — 3초마다 프레임(360x640) + 대본(자막·음성 문장)
             import subprocess, json as _json
@@ -207,8 +220,9 @@ if __name__ == '__main__':   # python -m social.auto dry kr — 쇼츠 생성·�
             subprocess.run([_ff(), '-y', '-i', str(mp4), '-vf', 'fps=1/3,scale=360:640', str(rd / 'f_%02d.png')], check=True, capture_output=True)
             import shutil as _sh
             _sh.copy(str(mp4), str(rd / 'shorts.mp4'))
-            cs = RS.cuts(rec)
-            _json.dump([dict(title=c[0], big=c[1], label=c[2], subtitle=c[3], spoken=RS.speak(c[3])) for c in cs],
+            import shorts_v2 as S2
+            cs, _ = S2.cuts(rec)
+            _json.dump([dict(title=c[0], subtitles=c[2], spoken=S2.spoken(' '.join(c[2]))) for c in cs],
                        open(rd / 'script.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
             print('검사 묶음', rd)
         url = public_url(str(mp4))
