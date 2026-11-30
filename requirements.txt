@@ -8,3 +8,6 @@ pypdf>=4.0          # IR 발표자료 PDF 본문 추출 (ir_site.py)
 requests-oauthlib>=1.3  # social/publish_x.py (X API OAuth1)
 edge-tts>=6.1        # 쇼츠 예비 음성(Gemini 한도·오류 때)
 imageio-ffmpeg>=0.5  # 2026-11-30 쇼츠 인코딩 — 러너에 ffmpeg 가 없어 웹훅 실행의 쇼츠가 조용히 빠졌다(apt 없이 pip 로)
+# playwright 는 여기 넣지 않는다 — 쇼츠(social/card9.py)와 캡처(social/shot.py)에만 필요한데
+#   매 웹훅 실행마다 50MB 를 깔면 실행 시간이 1분 넘게 늘고 Actions 는 올림 과금이다.
+#   필요한 잡에서만 깐다: .github/workflows/run.yml(시황 발송 때) · album-preview.yml(항상).

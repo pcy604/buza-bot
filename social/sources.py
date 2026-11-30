@@ -1,0 +1,259 @@
+# -*- coding: utf-8 -*-
+"""원천 데이터 한 곳 — 대시보드 종합 탭이 보는 것과 같은 파일을 읽어 정규화한다 (2026-11-30).
+
+읽는 것 (stock_screener 저장소)
+  results/market_report.json   지수·시장 폭·업종·테마·주도주·규칙 점검·재료 기사
+  live/plan_latest.json        실전 v1.9 지수 게이트(금요일 확정) · 매수 후보
+  results/kr_flow.json         외국인 누적 순매수 · 신용융자 잔고
+
+왜 따로 뺐나
+  `sihwang.py` 는 `market_report.json` 만 읽고, `shorts_v2.py` 는 narrative **문자열을
+  정규식으로 되파싱**했다(`'🔺전선 +10.3%'` → 10.3). 같은 숫자가 `internals_kr.sectors[].ret`
+  에 그대로 있는데도. 문자열 모양이 바뀌면 조용히 0건이 된다.
+  → 숫자는 **구조화 필드에서만** 가져온다. narrative 문자열에 의존하는 곳은 아래 두 곳뿐이고
+    둘 다 없으면 그냥 빠진다(`_intraday`, `_flow_today`).
+
+경로
+  환경변수 `SCREENER_DIR` → 그 다음 형제 폴더 후보들. 저장소 이름이 환경마다 다르다
+  (로컬 `stock_screener` · 클라우드 체크아웃 `stock-dashboard` · Actions `dash`).
+"""
+import json
+import os
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+_CAND = ('stock_screener', 'stock-dashboard', 'dash')
+
+
+def screener_dir() -> Path | None:
+    env = os.environ.get('SCREENER_DIR')
+    if env and (Path(env) / 'results').is_dir():
+        return Path(env)
+    for base in (ROOT.parent, ROOT):
+        for name in _CAND:
+            p = base / name
+            if (p / 'results' / 'market_report.json').exists():
+                return p
+    return None
+
+
+def _j(p, default=None):
+    try:
+        return json.loads(Path(p).read_text(encoding='utf-8'))
+    except Exception:
+        return {} if default is None else default
+
+
+# ── 날것 읽기 ────────────────────────────────────────────────────────────────
+def load_raw(kind: str = 'kr', base: Path | None = None) -> dict:
+    """{rec, daily, plan, flow} — rec 은 해당 판(latest_kr/latest_daily)."""
+    base = base or screener_dir()
+    if base is None:
+        raise RuntimeError('stock_screener 저장소를 못 찾았다 — 환경변수 SCREENER_DIR 로 알려 줄 것')
+    rep = _j(base / 'results' / 'market_report.json')
+    return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
+                plan=_j(base / 'live' / 'plan_latest.json'), flow=_j(base / 'results' / 'kr_flow.json'))
+
+
+RAW = 'https://raw.githubusercontent.com/pcy604/stock-dashboard/main/'
+
+
+def load_remote(kind: str = 'kr', timeout: int = 30) -> dict:
+    """저장소가 옆에 없을 때(buza-bot 러너) GitHub raw 에서 같은 세 파일을 받아 온다.
+
+    `report_album.load()` 와 같은 주소·같은 판이다. plan_latest·kr_flow 는 없으면 빈 사전으로
+    둔다 — 규칙 컷은 빠지지 않고 '판정 불가' 로 정직하게 나간다.
+    """
+    import requests
+
+    def g(path, d=None):
+        try:
+            return requests.get(RAW + path, timeout=timeout).json() or (d if d is not None else {})
+        except Exception as e:
+            print(f'[social sources] {path} 못 받음: {type(e).__name__}')
+            return d if d is not None else {}
+    rep = g('results/market_report.json')
+    return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
+                plan=g('live/plan_latest.json'), flow=g('results/kr_flow.json'))
+
+
+def load_any(kind: str = 'kr', rec: dict | None = None) -> dict:
+    """옆 저장소 → 없으면 GitHub raw. `rec` 을 주면 그 판을 쓰고 나머지만 받아 온다(미리보기용)."""
+    base = screener_dir()
+    raw = load_raw(kind, base) if base else load_remote(kind)
+    if rec:
+        raw = dict(raw, rec=rec, daily=(raw.get('daily') if kind != 'daily' else rec))
+    return raw
+
+
+# ── 정규화 ──────────────────────────────────────────────────────────────────
+def _ix(facts: dict, name: str) -> dict:
+    for i in facts.get('indices') or []:
+        if i.get('name') == name:
+            return i
+    return {}
+
+
+FLAT_BAND = 0.7          # |d1| 이 이 안이면 보합. 코스피 하루 0.7% 는 '방향이 있었다'고 말하기 어렵다
+BIG_MOVE = 2.0           # 급등·급락
+
+
+def regime_of(d1) -> tuple:
+    """일간 등락 → (regime, 세기 낱말). 상승/하락/보합 분기의 단일 기준점."""
+    if d1 is None:
+        return 'flat', '보합'
+    if d1 >= BIG_MOVE:
+        return 'up', '급등'
+    if d1 >= FLAT_BAND:
+        return 'up', '상승'
+    if d1 <= -BIG_MOVE:
+        return 'down', '급락'
+    if d1 <= -FLAT_BAND:
+        return 'down', '하락'
+    return 'flat', '보합'
+
+
+def _intraday(summary: str) -> dict | None:
+    """'장중 +2.0%까지 밀렸다가' — narrative 문자열에 의존하는 두 곳 중 하나. 없으면 None."""
+    m = re.search(r'장중\s*([+\-]?[\d.]+)%까지\s*(밀렸다가|올랐다가)', str(summary or ''))
+    if not m:
+        return None
+    return dict(pct=float(m.group(1)), dir='down' if m.group(2) == '밀렸다가' else 'up')
+
+
+def _flow_today(flow_txt: str) -> dict:
+    """'코스피 🔺외국인 +2.9조 · 🔻기관 -1.0조' → {'외국인': (2.9조→억, '+2.9조')}. 없으면 {}."""
+    line = (str(flow_txt or '').split('\n') + [''])[0]
+    out = {}
+    for who in ('외국인', '기관', '개인'):
+        m = re.search(who + r'\s*([+\-][\d,.]+)(조|억)', line)
+        if m:
+            v = float(m.group(1).replace(',', '')) * (10000 if m.group(2) == '조' else 1)
+            out[who] = (v, m.group(1) + m.group(2))
+    return out
+
+
+def _news(facts: dict, n_max: int = 2) -> list:
+    """재료 기사에서 **원인 구절과 출처만**. 기사 속 숫자는 쓰지 않는다.
+
+    2026-11-30 실측: 기사 제목이 '코스피 6.21% 급등' 이었는데 확정 종가는 +4.87% 였다
+    (장중·잠정 값). 그래서 숫자는 언제나 우리 데이터에서 가져온다.
+    """
+    pat = re.compile(r'^(?:[^,:]{1,14}[,:]\s*)?(.{3,26}?)(?:에|로|으로|속)\s*(?:\S+\s){0,2}?'
+                     r'(?:급등|상승|반등|강세|랠리|급락|하락|약세|조정|폭락|혼조)')
+    out, seen = [], set()
+    for w in facts.get('why') or []:
+        title = (w.get('title') if isinstance(w, dict) else None) or ''
+        src = (w.get('source') if isinstance(w, dict) else None) or ''
+        if not title:                                      # 옛 판은 '“제목” — 출처 (시각)' 문자열
+            m = re.search(r'“(.+?)”\s*—\s*([^(]+?)\s*\(', str(w))
+            if not m:
+                continue
+            title, src = m.group(1), m.group(2).strip()
+        c = pat.search(title)
+        if not c:
+            continue
+        cause = re.sub(r'[\d.,]+%?', '', c.group(1)).strip(' ,·…')
+        if len(cause) < 3 or cause in seen:
+            continue
+        seen.add(cause)
+        out.append(dict(cause=cause, source=src.strip()))
+        if len(out) >= n_max:
+            break
+    return out
+
+
+def gate(plan: dict, rec_facts: dict) -> dict:
+    """실전 v1.9 지수 게이트.
+
+    **확정(plan_latest · 지난 금요일 주봉)과 오늘 종가 기준 거리를 같이 돌려준다.**
+    오늘(2026-11-30)이 바로 둘이 갈리는 날이다 — 확정은 5주선 아래(중지), 오늘 종가는 +1.9% 위.
+    한쪽만 말하면 거짓이 된다. 판정 논리는 `stock_screener/ui_home.gate()` 와 같다.
+    """
+    rows = []
+    for k, lab in (('KR', '코스피'), ('KQ', '코스닥')):
+        x = ((plan or {}).get('index') or {}).get(k) or {}
+        if not x:
+            continue
+        last, ma = x.get('last'), x.get('ma200')
+        g5 = (_ix(rec_facts, lab).get('gate5w') or {})
+        rows.append(dict(lab=lab, last=last, ma=ma, date=x.get('date'),
+                         rule_ok=bool(last is not None and ma is not None and last > ma),
+                         live_on=g5.get('live_on'), live_gap=g5.get('live_gap')))
+    n_ok = sum(r['rule_ok'] for r in rows)
+    if not rows:
+        head, tone, state = '판정 불가', 'k', 'unknown'
+    elif n_ok == len(rows):
+        head, tone, state = '매수 가능', 'g', 'open'
+    elif n_ok == 0:
+        head, tone, state = '매수 중지', 'r', 'closed'
+    else:
+        head, tone, state = '부분 허용', 'y', 'partial'
+    live_ok = [r for r in rows if r.get('live_on')]
+    return dict(rows=rows, head=head, tone=tone, state=state, n_ok=n_ok, n=len(rows),
+                made=(plan or {}).get('made'), basis=(plan or {}).get('price_basis'),
+                live_on=[r['lab'] for r in live_ok], flipped=bool(live_ok) and n_ok == 0,
+                lbl=next((((plan or {}).get('index') or {}).get('KR') or {}).get('lbl', '5주선') for _ in [0]))
+
+
+def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -> dict:
+    """원천 → 대본·카드가 쓰는 평평한 사전. 모든 숫자는 구조화 필드에서 온다."""
+    raw = raw or load_raw(kind, base)
+    rec, plan, kfl = raw['rec'], raw.get('plan') or {}, raw.get('flow') or {}
+    f = rec.get('facts') or {}
+    if not f:
+        raise RuntimeError(f'latest_{kind} 가 비었다 — market_report.json 확인')
+    df = (raw.get('daily') or {}).get('facts') or {}
+    n = f.get('narrative') or {}
+    date = str(rec.get('date') or f.get('generated') or '')[:10]
+
+    heads = (('코스피', '코스닥') if kind == 'kr' else ('S&P500', '나스닥'))
+    lead, second = _ix(f, heads[0]), _ix(f, heads[1])
+    reg, mag = regime_of(lead.get('d1'))
+
+    ik = f.get('internals_kr') or {}
+    b = ik.get('breadth_all') or {}
+    up, dn, fl = b.get('up') or 0, b.get('down') or 0, b.get('flat') or 0
+    uni = ik.get('universe') or (up + dn + fl)
+
+    def _secs(rev: bool):
+        ss = [s for s in (ik.get('sectors') or [])
+              if s.get('ret') is not None and not re.match(r'그외|기타', str(s.get('name') or ''))]
+        ss.sort(key=lambda s: -s['ret'] if rev else s['ret'])
+        return [(s['name'], float(s['ret'])) for s in ss[:3]]
+
+    # 주도주 — 거래대금 상위(= 돈이 실제로 몰린 곳). 상한가 잡주보다 이게 '체감' 에 가깝다
+    lead_stocks = [dict(name=x['name'], ret=x.get('ret'), tag=x.get('tag'))
+                   for x in (ik.get('turnover_top') or [])[:3] if x.get('ret') is not None]
+
+    cr = (kfl.get('summary') or {}).get('credit') or {}
+    fgn = (kfl.get('summary') or {}).get('KOSPI' if kind == 'kr' else 'KOSPI') or {}
+
+    return dict(
+        kind=kind, date=date, regime=reg, mag=mag,
+        lead=lead, second=second,
+        intraday=_intraday(n.get('summary')),
+        breadth=dict(up=up, down=dn, flat=fl, universe=uni,
+                     rate=round(up / uni * 100, 1) if uni else None,
+                     new_high=(ik.get('new_high_52w') or {}).get('n'),
+                     new_low=(ik.get('new_low_52w') or {}).get('n'),
+                     turnover=ik.get('turnover_txt'), basis=ik.get('basis')),
+        sectors_up=_secs(True), sectors_dn=_secs(False),
+        themes_up=[(t['name'], float(t['ret'])) for t in (ik.get('themes_top') or [])[:2] if t.get('ret') is not None],
+        megacaps=[dict(name=m['name'], ret=m.get('ret')) for m in (ik.get('megacaps') or [])[:3]
+                  if not re.search(r'우$|우B$|\d우$', str(m.get('name') or ''))],
+        leaders=lead_stocks,
+        overseas=dict(sox=_ix(df, '필라델피아 반도체'), ndq=_ix(df, '나스닥'), sp=_ix(df, 'S&P500'),
+                      vix=_ix(df, 'VIX'), fx=_ix(df, '원/달러'), dow=_ix(df, '다우'),
+                      date=str((raw.get('daily') or {}).get('date') or '')[:10]),
+        flow_today=_flow_today(n.get('flow')),
+        foreign=dict(d20=fgn.get('d20'), date=fgn.get('date')),
+        credit=dict(v=cr.get('v'), from_peak=cr.get('from_peak'), date=cr.get('date')),
+        # 미국 장 마감판(kind='daily')에는 국내 내부 지표가 없다 — 대신 '오늘 한국의 출발선'
+        #   (직전 거래일 코스피·코스닥)을 같은 리포트에서 가져온다.
+        kr_start=dict(ks=_ix(df, '코스피'), kq=_ix(df, '코스닥')),
+        gate=gate(plan, f), plan=plan,
+        news=_news(f), rule_checks=[re.sub(r'\*\*', '', x) for x in (f.get('rule_checks') or [])],
+        ledger=n.get('ledger'), summary=n.get('summary'),
+    )

@@ -106,6 +106,16 @@ jobs:
             echo "캐시 적중 — apt 생략"
           fi
 
+      # 쇼츠 v3(social/card9.py — 9:16 HTML 렌더)는 크로미움이 필요하다.
+      #   **시황 발송 신호일 때만** 깐다. 텔레그램 명령 실행마다 깔면 매 실행이 1분 넘게 늘고,
+      #   Actions 는 1분 미만도 1분으로 올림 과금한다(이 레포가 한도를 넘긴 전적이 있다).
+      #   없어도 쇼츠는 빠지지 않는다 — social/auto.py 가 v2(PIL)로 내려간다.
+      - name: 쇼츠 렌더러(크로미움) — 시황 발송 때만
+        if: github.event.action == 'market' || github.event_name == 'workflow_dispatch'
+        run: |
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+
       # 러너는 3.11인데 로컬엔 3.14도 깔려 있어, 3.12+에서만 되는 문법(PEP 701
       # 중첩 f-string 등)이 섞여 들어와도 로컬에선 안 보인다. 실제로 autogen.py가
       # 그렇게 죽어서 사용자가 폰에서 "자료 생성에 실패했어요"만 받았다.

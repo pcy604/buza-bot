@@ -45,13 +45,17 @@ if not defined DOC (
 echo    file: %DOC%
 
 echo.
-echo ===== [2/3] capture dashboard cards  (vertical, ~2 min) =====
+echo ===== [2/3] capture dashboard cards  (photocards only, ~2 min) =====
+rem 2026-11-30: shorts no longer use these captures. They are for Telegram photocards.
 "%PY%" -m social.shot cards --mobile
-if errorlevel 1 echo [WARN] capture failed - frames will have empty card slots
+if errorlevel 1 echo [WARN] capture failed - photocards will have empty slots
 
 echo.
-echo ===== [3/3] build 1080x1920 shorts frames =====
-"%PY%" -m social.frame "%DOC%"
+echo ===== [3/3] build 1080x1920 shorts (native 9:16 HTML -> mp4) =====
+rem social/card9.py draws the screen from JSON. No dashboard capture, no PIL coordinates.
+rem Stops before rendering if the script lint or the overflow check fails.
+"%PY%" -m social.render %KIND%
+if errorlevel 1 echo [WARN] shorts failed - see the lint/overflow lines above
 
 echo.
 echo ===== done =====
@@ -60,6 +64,7 @@ echo   naver   : py -m social naver "%DOC%"
 echo   publish : py -m social draft "%DOC%" threads
 echo             (telegram preview arrives, then: py -m social approve ^<id^>)
 echo.
-echo   frames + narration.txt : social\out\frames\
+echo   shorts mp4 + cut PNGs : social\out\shorts\
+echo   script only           : py -m social.script %KIND%
 echo.
 pause

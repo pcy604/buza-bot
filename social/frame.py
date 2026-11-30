@@ -1,5 +1,12 @@
 # -*- coding: utf-8 -*-
-"""숏츠 프레임 생성기 — 카드 PNG + 자막 → 1080×1920 한 장 (2026-11-23).
+"""포토카드 프레임 — 대시보드 카드 PNG + 자막 → 1080×1920 한 장 (2026-11-23).
+
+⚠️ **숏츠는 더 이상 이 경로로 만들지 않는다(2026-11-30).**
+   PC 웹 화면(가로 1300px)을 찍어 9:16 가운데에 넣는 방식이라 폰에서 글자가 작았다.
+   숏츠는 `social/card9.py`(9:16 네이티브 HTML) + `social/render.py` 가 만든다:
+       python -m social.render kr
+   이 파일은 **텔레그램 포토카드**와 옛 산출물 재생성용으로 남겨 둔다.
+   (한글 폰트 목록 `_FONTS` 와 `_font()` 는 report_shorts·shorts_v2 가 아직 쓴다.)
 
   python -m social.frame content/sihwang_2026-11-20.json
   python -m social.frame content/sihwang_2026-11-20.json --zoom   # 글자 위주 카드를 꽉 채움

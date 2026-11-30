@@ -38,9 +38,24 @@ def _plain(s: str) -> str:
 
 
 def _shorts(rec, photos_fn):
-    """2026-11-30 쇼츠 v2(직접 그린 화면) — 실패하면 v1(캡처)로. 두 판 모두 같은 rec 를 쓴다."""
+    """쇼츠 — v3(9:16 HTML 네이티브) → v2(PIL 직접 그리기) → v1(대시보드 캡처) 순서.
+
+    2026-11-30 v3 로 바꿨다. 셋 다 같은 rec 에서 나오므로 어느 판이 나가도 숫자는 같다.
+    v3 는 **대본 린트와 화면 넘침 검사를 통과해야** 영상을 만든다 — 실패하면 이유를 찍고 v2 로 내려간다.
+    """
     import tempfile
     from pathlib import Path
+    try:
+        from . import render as RD
+        from . import sources as SRC
+        kind = rec.get('kind') or 'kr'
+        fa = SRC.facts(kind, raw=SRC.load_any(kind, rec))
+        out = RD.build(kind, Path(tempfile.mkdtemp()), facts=fa)
+        print(f"  쇼츠 v3 {out['sec']:.0f}초 · 컷 {len(out['script']['cuts'])}")
+        return out['mp4']
+    except Exception as e:
+        detail = ' | '.join(getattr(e, 'problems', [])[:4]) or str(e)[:300]
+        print(f'  쇼츠 v3 실패 → v2: {type(e).__name__}: {detail}')
     try:
         import shorts_v2
         return shorts_v2.build(rec, Path(tempfile.mkdtemp()))
