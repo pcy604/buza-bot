@@ -195,6 +195,11 @@ body.wide .viz{margin-top:22px}
 .shot img{width:100%%;max-height:100%%;height:auto;object-fit:contain;display:block;
           border-radius:14px;box-shadow:0 2px 14px rgba(22,24,29,.07)}
 .shot.cover img{width:100%%;height:100%%;object-fit:cover;object-position:top center}
+/* 캡처 여러 장 — 비율대로 나눠 갖고, 합쳐서 자리를 넘지 않는다 */
+.shots{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px;
+       align-items:center;justify-content:center;overflow:hidden}
+.shots img{width:100%%;min-height:0;object-fit:contain;object-position:center;display:block;
+           border-radius:14px;box-shadow:0 2px 14px rgba(22,24,29,.07)}
 .vcap{font-size:34px;color:var(--ink3);margin-bottom:-6px}
 .jg{display:block;font-size:26px;font-weight:700;font-style:normal;margin-top:4px;
     padding:2px 10px;border-radius:7px;width:fit-content}
@@ -253,7 +258,8 @@ body.wide .viz{margin-top:22px}
 .stacklab span{color:var(--ink3)}
 .mark{font-size:120px;font-weight:900;color:var(--gold);letter-spacing:.04em;line-height:1.1}
 .mark small{display:block;font-size:54px;color:var(--ink);letter-spacing:0;margin-top:26px;font-weight:800}
-.foot{flex:0 0 auto;margin-top:28px}
+/* 2026-12-02 차니 ⑤: 자막 상자를 최대한 아래로 — 그림이 쓸 공간이 그만큼 늘어난다 */
+.foot{flex:0 0 auto;margin-top:auto;padding-top:22px}
 .note{font-size:34px;color:var(--ink3);margin-bottom:12px;line-height:1.35}
 .sub{background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:20px 26px}
 /* 자막 줄바꿈 (2026-12-01) — keep-all 이 없으면 브라우저가 '올랐' / '는데' 로 음절을 쪼갠다.
@@ -854,6 +860,24 @@ def _shot_fit(path):
         return Path(path)
 
 
+def _shots(paths, caption: str = '') -> str:
+    """캡처 **여러 장**을 세로로 쌓는다 (2026-12-02 차니).
+
+      컷① 코스피·코스닥 카드 + 업종 히트맵
+      컷② 상승 종목 비율 + 주간 52주 신고가·신저가
+    9:16 은 세로가 길다 — 한 장만 넣으면 아래가 빈다. 사이트 카드를 더 보여 주는 쪽이 낫다.
+    """
+    ps = [p for p in (paths or []) if p and Path(p).exists()]
+    if not ps:
+        return ''
+    if len(ps) == 1:
+        return _shot(ps[0], caption)
+    cap = f"<div class='vcap'>{_esc(caption)}</div>" if caption else ''
+    # 여러 장이면 각각이 자리의 일부만 쓴다 — 비율대로 나눠 갖게 두고 넘치지 않게만 한다
+    imgs = ''.join(f"<img src='{Path(x).resolve().as_uri()}' alt=''>" for x in ps)
+    return f"{cap}<div class='shots'>{imgs}</div>"
+
+
 def _shot(path, caption: str = '', fit: str = '') -> str:
     """그림 자리에 **사이트 화면 캡처** 그대로 (2026-12-01 차니).
 
@@ -887,6 +911,8 @@ def _viz(v: dict) -> str:
     if t == 'hilo':
         return _hilo(v.get('rows'))
     if t == 'shot':
+        if v.get('paths'):
+            return _shots(v['paths'], v.get('caption') or '')
         return _shot(v.get('path'), v.get('caption') or '', v.get('fit') or '')   # fit='' 이어야 자동 판정이 돈다
     if t == 'leaders':
         return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [],
@@ -922,8 +948,9 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
     duo = cut.get('duo') or None
     # 사이트 캡처를 쓰는 컷은 **큰 숫자를 겹쳐 쓰지 않는다** (2026-12-01).
     #   캡처 안에 이미 그 숫자가 있다. 헤더가 자리를 먹으면 캡처가 폭의 1/3로 쪼그라든다.
-    #   컷①만 예외 — 차니 요청대로 코스피·코스닥을 위에 나란히 두고 그 밑에 히트맵을 깐다.
-    if vz == 'shot' and cut.get('key') != 'hook':
+    #   2026-12-02: 컷① 도 캡처에 **코스피·코스닥 차트 카드**가 들어가므로 예외가 없어졌다.
+    #   헤더를 비운 만큼 히트맵이 커진다(차니: "히트맵 훨씬 더 크게").
+    if vz == 'shot':
         big = ''
     if big and duo and duo.get('big'):
         # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥).

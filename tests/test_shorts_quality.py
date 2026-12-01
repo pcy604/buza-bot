@@ -530,10 +530,14 @@ def test_every_cut_has_a_site_capture_mapped():
     keys = [c.key for c in build(kind='kr').cuts]
     for k in keys:
         assert k in CUT_SHOT or k == 'hook', f'컷 {k} 에 대응하는 사이트 캡처가 없다'
-    known = set(SH.CARDS) | set(SH.REGIONS) | set(SH.REGION_TEXT) | set(SH.REGION_CLIP)
-    for cut, (shot_key, cap) in CUT_SHOT.items():
-        assert shot_key in known, f'{cut} → {shot_key} 는 shot.py 에 없는 키다'
+    from social.shots import DUO
+    known = set(SH.CARDS) | set(SH.REGIONS) | set(SH.REGION_TEXT) | set(SH.REGION_CLIP) | {'ix_duo'}
+    for cut, (shot_keys, cap) in CUT_SHOT.items():
+        for sk in shot_keys:
+            assert sk in known, f'{cut} → {sk} 는 shot.py 에 없는 키다'
         assert cap.startswith('사이트 · '), f'{cut} 캡션이 어느 자리인지 안 알려 준다: {cap}'
+    for sk in DUO:
+        assert sk in SH.REGION_TEXT, f'{sk} 를 찍을 자리가 없다'
 
 
 def test_capture_replaces_the_drawn_viz_and_keeps_it_as_fallback():
@@ -542,7 +546,8 @@ def test_capture_replaces_the_drawn_viz_and_keeps_it_as_fallback():
             dict(key='hilo', viz=dict(type='hilo', rows=[]))]
     n = apply(cuts, {'heat': '/tmp/a.png'})
     assert n == 1
-    assert cuts[0]['viz'] == dict(type='shot', path='/tmp/a.png', caption='사이트 · 업종 히트맵')
+    assert cuts[0]['viz'] == dict(type='shot', path='/tmp/a.png',
+                                  caption='사이트 · 지수와 업종 히트맵')
     assert cuts[0]['viz_drawn']['type'] == 'heat', '직접 그린 그림은 되돌아갈 자리로 남겨 둔다'
     assert cuts[1]['viz']['type'] == 'hilo', '캡처가 없는 컷은 그대로 직접 그린다'
 
@@ -672,10 +677,11 @@ def test_capture_cuts_do_not_repeat_the_number_in_a_hero():
                       big_label='1,258종목 중', viz=shot), 2, 5, '2026-12-01')
     assert "class='num" not in h2 and '81%' not in h2, '캡처 컷에 큰 숫자가 또 있다'
     assert "class='shot" in h2 and 'body class="shot' in h2
+    # 2026-12-02: 컷① 도 캡처에 코스피·코스닥 **차트 카드**가 들어가므로 헤더가 없다.
     h1 = C9.html(dict(key='hook', title='오늘의 시장', say='짧은 자막.', big='+1.1%',
                       big_label='코스피 5,277', duo=dict(lab='코스닥', big='+0.7%', sub='735'),
                       viz=shot), 1, 5, '2026-12-01')
-    assert '+1.1%' in h1 and '+0.7%' in h1, '컷① 은 두 지수를 위에 둔다'
+    assert "class='num" not in h1, '캡처에 이미 지수 카드가 있다 — 헤더가 또 있으면 히트맵이 작아진다'
 
 
 def test_tall_capture_is_cropped_so_it_can_fill_the_width(tmp_path):
@@ -707,7 +713,10 @@ def test_wide_charts_are_captured_at_a_wider_viewport():
     from social.shots import WIDE, CUT_SHOT
     assert WIDE.get('heatmap'), '히트맵은 넓게 찍어야 한다'
     assert 600 <= WIDE['heatmap'] <= 900, WIDE
-    assert CUT_SHOT['heat'][0] == 'heatmap'
+    assert 'heatmap' in CUT_SHOT['heat'][0]
+    # 2×2 로 담는 8칸·막대 차트도 넓게 — `.hm-two` 는 570px 이상에서 2열이 된다
+    for k in ('today_a', 'today_b', 'week52_kr'):
+        assert WIDE.get(k, 0) >= 570, f'{k} 는 넓게 찍어야 2열이 된다: {WIDE}'
 
 
 def test_capture_is_cropped_by_a_known_amount_not_by_css(tmp_path):
@@ -734,3 +743,48 @@ def test_capture_fills_the_card_width():
     """카드 폭을 못 쓰면 글자가 작아진다 — 이 제품이 처음 지적받은 바로 그 문제다."""
     from social import card9 as C9
     assert '.shot img{width:100%%' in C9.CSS, '캡처가 폭을 꽉 쓰지 않는다'
+
+
+def test_multiple_captures_are_merged_into_one_image(tmp_path):
+    """#45 실물: CSS 로 쌓았더니 object-fit 레터박스 때문에 폭의 70%만 썼다.
+
+    미리 한 장으로 합치면 자르기(`_shot_fit`)와 `width:100%` 가 그대로 듣는다.
+    """
+    from PIL import Image
+    from social.shots import _stack
+    a, b = tmp_path / 'a.png', tmp_path / 'b.png'
+    Image.new('RGB', (1600, 400), 'white').save(a)
+    Image.new('RGB', (1200, 900), 'white').save(b)
+    out = _stack(tmp_path, 'k', [str(a), str(b)])
+    with Image.open(out) as im:
+        w, h = im.size
+    assert w == 1600, '폭은 가장 넓은 쪽에 맞춘다'
+    assert h > 400 + 900 * 1600 / 1200 - 5, '두 장이 다 들어가야 한다'
+    assert _stack(tmp_path, 'k', [str(a)]) == str(a), '한 장이면 그대로 쓴다'
+    assert _stack(tmp_path, 'k', []) is None
+
+
+def test_cut1_carries_the_index_cards_and_the_heatmap():
+    """차니 ①: 코스피·코스닥 차트 카드를 히트맵 **위에** 넣는다."""
+    from social.shots import CUT_SHOT, DUO
+    keys = CUT_SHOT['heat'][0]
+    assert keys[0] == 'ix_duo' and 'heatmap' in keys, keys
+    assert DUO == ('ix_kr', 'ix_kq')
+
+
+def test_page2_is_breadth_then_weekly_highs_korea_only():
+    """차니 ②: 2페이지 위에 상승 종목 비율, 아래에 주간 52주 신고가·신저가(한국만)."""
+    from social.shots import CUT_SHOT
+    assert CUT_SHOT['breadth'][0] == ('trend', 'week52_kr')
+
+
+def test_the_eight_boxes_are_split_into_two_2x2_pages():
+    """차니 ④: 8칸을 2×4 한 장에 담으면 세로가 폭의 두 배라 글자가 작아진다 → 2×2 두 장."""
+    from social.shots import CUT_SHOT
+    assert CUT_SHOT['hilo'][0] == ('today_a',) and CUT_SHOT['leaders'][0] == ('today_b',)
+
+
+def test_subtitle_box_is_pushed_to_the_bottom():
+    """차니 ⑤: 자막 상자를 최대한 아래로 — 그림이 쓸 공간이 그만큼 늘어난다."""
+    from social import card9 as C9
+    assert '.foot{flex:0 0 auto;margin-top:auto' in C9.CSS

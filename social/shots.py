@@ -15,22 +15,53 @@
 import os
 from pathlib import Path
 
-# 쇼츠 컷 키 → (shot.py 의 캡처 키, 화면에 적을 캡션)
-#   사이트 종합 탭의 어느 자리인지 **그 이름 그대로** 적는다 — 보는 사람이 찾아갈 수 있게.
+# 쇼츠 컷 → 사이트 캡처. **여러 장이면 세로로 쌓는다**(9:16 은 세로가 길다).
+#   2026-12-02 차니:
+#     ① 코스피·코스닥 차트 카드 + 업종 히트맵(크게)
+#     ② 한국 상승 종목 비율 + 주간 52주 신고가·신저가(한국만)
+#     ③④ '오늘의 시장' 8칸을 **2×2 두 장**으로 (`.hm-two` 는 570px 이상이면 자동 2열)
+#        → 8칸을 한 장(2×4)에 담으면 세로가 폭의 두 배라 9:16 에서 글자가 작아진다.
 CUT_SHOT = {
-    'hook':    ('global',  '사이트 · 글로벌 마켓'),
-    'heat':    ('heatmap', '사이트 · 업종 히트맵'),
-    'breadth': ('today',   '사이트 · 오늘의 시장'),
-    'hilo':    ('week52',  '사이트 · 주간 52주 신고가·신저가'),
-    'leaders': ('theme',   '사이트 · 강세 업종·테마'),
-    'rule':    ('rule',    '사이트 · 이번 주 시장 신호'),
+    'hook':    (('ix_duo', 'heatmap'), '사이트 · 지수와 업종 히트맵'),
+    'heat':    (('ix_duo', 'heatmap'), '사이트 · 지수와 업종 히트맵'),
+    'breadth': (('trend', 'week52_kr'), '사이트 · 상승 종목 비율과 주간 신고가·신저가'),
+    'hilo':    (('today_a',), '사이트 · 오늘의 시장'),
+    'leaders': (('today_b',), '사이트 · 돈이 간 곳'),
+    'rule':    (('rule',), '사이트 · 이번 주 시장 신호'),
 }
+# `ix_duo` 는 캡처 키가 아니라 **합성물**이다 — 코스피·코스닥 카드를 나란히 붙인다.
+DUO = ('ix_kr', 'ix_kq')
+
+
+def _duo(out_dir: Path, got: dict):
+    """코스피·코스닥 카드 두 장을 **나란히** 한 장으로 (차니: 히트맵 위에 이쁘게)."""
+    a, b = got.get('ix_kr'), got.get('ix_kq')
+    if not (a and b):
+        return a or b
+    try:
+        from PIL import Image
+        with Image.open(a) as ia, Image.open(b) as ib:
+            h = max(ia.height, ib.height)
+            ia2 = ia.resize((int(ia.width * h / ia.height), h))
+            ib2 = ib.resize((int(ib.width * h / ib.height), h))
+            gap = int(h * 0.05)
+            im = Image.new('RGB', (ia2.width + gap + ib2.width, h), '#ffffff')
+            im.paste(ia2, (0, 0))
+            im.paste(ib2, (ia2.width + gap, 0))
+            out = Path(out_dir) / 'card_m_ix_duo.png'
+            im.save(out)
+            return str(out)
+    except Exception as e:
+        print(f'::warning::지수 카드 합성 실패: {type(e).__name__}: {e}', flush=True)
+        return a
 
 
 # 폰 폭(430 CSS px)으로 찍으면 세로로 길어져 9:16 카드에서 폭을 다 못 쓴다.
 #   **가로로 퍼지는 그림**(히트맵 같은 트리맵)은 조금 넓게 찍는다 — 비율이 카드에 맞는다.
 #   2026-12-01 #43: 430px 히트맵이 1290×1700 이라 카드 폭의 69%만 썼다.
-WIDE = {'heatmap': 760}
+WIDE = {'heatmap': 760,          # 트리맵은 폭이 좁으면 세로로 길어진다
+        'today_a': 700, 'today_b': 700,   # `.hm-two` 가 570px 이상에서 2열이 된다
+        'week52_kr': 700}                 # 막대 차트도 가로로 퍼져야 읽힌다
 
 
 def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
@@ -41,17 +72,19 @@ def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
     """
     if os.environ.get('SHORTS_NOSHOT'):
         return {}
-    want = {}
+    need = {}                       # 캡처 키 → 그 키를 쓰는 쇼츠 컷들
     for k in keys:
-        if k in CUT_SHOT:
-            want[CUT_SHOT[k][0]] = k
-    if not want:
+        if k not in CUT_SHOT:
+            continue
+        for sk in CUT_SHOT[k][0]:
+            for real in (DUO if sk == 'ix_duo' else (sk,)):
+                need.setdefault(real, set()).add(k)
+    if not need:
         return {}
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = {}
-    groups = {}
-    for shot_key in want:
+    raw, groups = {}, {}
+    for shot_key in need:
         groups.setdefault(WIDE.get(shot_key), []).append(shot_key)
     for width, ks in groups.items():
         try:
@@ -64,13 +97,56 @@ def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
                   f'{type(e).__name__}: {str(e)[:200]}', flush=True)
             continue
         for k, v in (got or {}).items():
-            if k in want and v and Path(v).exists():
-                out[want[k]] = v
-    missing = [k for k in want.values() if k not in out]
+            if k in need and v and Path(v).exists():
+                raw[k] = str(v)
+    duo = _duo(out_dir, raw)
+    if duo:
+        raw['ix_duo'] = duo
+    out = {}
+    for k in {c for cs in need.values() for c in cs}:
+        got_paths = [raw[sk] for sk in CUT_SHOT[k][0] if sk in raw]
+        if got_paths:
+            one = _stack(out_dir, k, got_paths)     # 여러 장이면 미리 한 장으로 합친다
+            if one:
+                out[k] = one
+    missing = sorted({c for cs in need.values() for c in cs} - set(out))
     if missing:
         print(f'::warning::캡처를 못 가져온 컷 {missing} — 그 컷만 직접 그린다', flush=True)
-    print(f'  사이트 캡처 {len(out)}/{len(want)}장: {sorted(out)}', flush=True)
+    print(f'  사이트 캡처 {len(raw)}장 → 컷 {len(out)}개: {sorted(out)}', flush=True)
     return out
+
+
+def _stack(out_dir: Path, key: str, paths: list):
+    """여러 캡처를 **한 장으로 세로로 합친다** (2026-12-02).
+
+    왜 CSS 로 안 쌓나
+      `.shots img{width:100%;object-fit:contain}` 으로 쌓았더니, 높이가 줄어들 때
+      object-fit 이 **이미지 상자 안에서** 레터박스를 만들어 폭의 70%만 쓰였다.
+      미리 합쳐 한 장으로 만들면 `_shot_fit`(자르기)과 `width:100%` 가 그대로 듣는다.
+      지수 카드 두 장을 나란히 붙이는 `_duo` 와 같은 수법이다.
+    """
+    ps = [x for x in paths if x and Path(x).exists()]
+    if len(ps) < 2:
+        return ps[0] if ps else None
+    try:
+        from PIL import Image
+        ims = [Image.open(x).convert('RGB') for x in ps]
+        w = max(i.width for i in ims)
+        rs = [i.resize((w, int(i.height * w / i.width))) for i in ims]
+        gap = int(w * 0.018)
+        out = Image.new('RGB', (w, sum(i.height for i in rs) + gap * (len(rs) - 1)), '#ffffff')
+        y = 0
+        for i in rs:
+            out.paste(i, (0, y))
+            y += i.height + gap
+        f = Path(out_dir) / f'stack_{key}.png'
+        out.save(f)
+        for i in ims:
+            i.close()
+        return str(f)
+    except Exception as e:
+        print(f'::warning::캡처 합치기 실패({key}): {type(e).__name__}: {e}', flush=True)
+        return ps[0]
 
 
 def apply(cuts: list, shots: dict) -> int:
@@ -84,10 +160,10 @@ def apply(cuts: list, shots: dict) -> int:
         key = c.get('key')
         # 컷① 은 글로벌 마켓이 아니라 **히트맵**을 쓴다(차니: 위에 지수, 밑에 히트맵)
         k = 'heat' if key == 'hook' else key
-        p = shots.get(k)
-        if not p:
+        pth = shots.get(k)
+        if not pth:
             continue
         c['viz_drawn'] = c.get('viz')
-        c['viz'] = dict(type='shot', path=str(p), caption=CUT_SHOT[k][1])
+        c['viz'] = dict(type='shot', path=str(pth), caption=CUT_SHOT[k][1])
         n += 1
     return n
