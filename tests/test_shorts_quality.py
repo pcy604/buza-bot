@@ -658,3 +658,21 @@ def test_v2_fallback_is_off_by_default():
     i = src.index('쇼츠 v3 실패')
     seg = src[i:i + 700]
     assert "os.environ.get('SHORTS_FALLBACK')" in seg and 'raise' in seg, seg[:300]
+
+
+def test_capture_cuts_do_not_repeat_the_number_in_a_hero():
+    """캡처 안에 이미 그 숫자가 있다 — 헤더가 자리를 먹으면 캡처가 폭의 1/3로 쪼그라든다.
+
+    2026-12-01 실측: 큰 숫자를 그대로 두니 1290px 캡처가 333px 로 들어갔다.
+    컷①만 예외 — 차니 요청대로 코스피·코스닥을 위에 나란히 두고 그 밑에 히트맵을 깐다.
+    """
+    from social import card9 as C9
+    shot = dict(type='shot', path='/tmp/x.png', caption='사이트 · 오늘의 시장')
+    h2 = C9.html(dict(key='breadth', title='시장 폭', say='짧은 자막.', big='81%',
+                      big_label='1,258종목 중', viz=shot), 2, 5, '2026-12-01')
+    assert "class='num" not in h2 and '81%' not in h2, '캡처 컷에 큰 숫자가 또 있다'
+    assert "class='shot" in h2 and 'body class="shot' in h2
+    h1 = C9.html(dict(key='hook', title='오늘의 시장', say='짧은 자막.', big='+1.1%',
+                      big_label='코스피 5,277', duo=dict(lab='코스닥', big='+0.7%', sub='735'),
+                      viz=shot), 1, 5, '2026-12-01')
+    assert '+1.1%' in h1 and '+0.7%' in h1, '컷① 은 두 지수를 위에 둔다'

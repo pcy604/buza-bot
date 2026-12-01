@@ -159,6 +159,9 @@ body{font-family:%(family)s;color:var(--ink);-webkit-font-smoothing:antialiased}
 .dots i.on{background:var(--gold)}
 h1{font-size:76px;font-weight:900;letter-spacing:-.03em;line-height:1.14;margin-top:34px;flex:0 0 auto}
 body.wide h1{font-size:64px;margin-top:24px}
+body.shot h1{font-size:60px;margin-top:20px}
+body.shot .viz{margin-top:20px}
+body.shot .foot{margin-top:18px}
 body.wide .hero{margin-top:18px}
 body.wide .lab{font-size:34px;margin-top:8px}
 body.wide .viz{margin-top:22px}
@@ -884,6 +887,11 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
           or vz in ('heat', 'leaders') else '')
     dots = ''.join(f"<i class='{'on' if i < idx else ''}'></i>" for i in range(total))
     duo = cut.get('duo') or None
+    # 사이트 캡처를 쓰는 컷은 **큰 숫자를 겹쳐 쓰지 않는다** (2026-12-01).
+    #   캡처 안에 이미 그 숫자가 있다. 헤더가 자리를 먹으면 캡처가 폭의 1/3로 쪼그라든다.
+    #   컷①만 예외 — 차니 요청대로 코스피·코스닥을 위에 나란히 두고 그 밑에 히트맵을 깐다.
+    if vz == 'shot' and cut.get('key') != 'hook':
+        big = ''
     if big and duo and duo.get('big'):
         # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥).
         #   한 지수만 크게 띄우면 "코스닥은 왜 언급 없는데?" 가 된다.
@@ -898,7 +906,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
         hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
                 f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
-<style>{CSS % dict(family=FAMILY)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{'wide' if vz in ('heat', 'leaders') else ''}">
+<style>{CSS % dict(family=FAMILY)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '')}">
 <div class="stage">
   <div class="top"><span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
     <span class="dots">{dots}</span></div>
