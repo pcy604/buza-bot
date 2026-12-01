@@ -16,18 +16,20 @@ import os
 from pathlib import Path
 
 # 쇼츠 컷 → 사이트 캡처. **여러 장이면 세로로 쌓는다**(9:16 은 세로가 길다).
-#   2026-12-02 차니:
-#     ① 코스피·코스닥 차트 카드 + 업종 히트맵(크게)
-#     ② 한국 상승 종목 비율 + 주간 52주 신고가·신저가(한국만)
-#     ③④ '오늘의 시장' 8칸을 **2×2 두 장**으로 (`.hm-two` 는 570px 이상이면 자동 2열)
-#        → 8칸을 한 장(2×4)에 담으면 세로가 폭의 두 배라 9:16 에서 글자가 작아진다.
+#   값은 '이 컷에 쓸 카드 후보' 를 **중요한 순서대로** 적은 것이다. 실제로 몇 장을 쌓을지는
+#   `_stack` 이 **그림 자리가 찰 때까지** 정한다 — 카드 높이는 그날 내용에 따라 달라지므로
+#   장수를 여기 고정하면 어떤 날은 넘치고 어떤 날은 절반이 빈다.
+#   2026-12-02 #48 실물: '오늘의 시장' 8칸을 2×2 로 넓게 찍었더니 가로:세로가 1.5:1 이라
+#   9:16 그림 자리(0.73:1)에 넣으면 **위아래가 절반 넘게 비었다.** 차니: "캡쳐본이 너무
+#   작아 화면에 꽉 채워줘". 폰 폭 카드 2~3장을 쌓으면 비율이 그림 자리와 거의 같아진다.
 CUT_SHOT = {
     'hook':    (('ix_duo', 'heatmap'), '지수와 업종 히트맵'),
     'heat':    (('ix_duo', 'heatmap'), '지수와 업종 히트맵'),
-    'breadth': (('trend_kr', 'week52_kr'), '상승 종목 비율과 주간 신고가·신저가'),
-    'hilo':    (('today_a',), '오늘의 시장'),
-    'leaders': (('today_b',), '돈이 간 곳'),
-    'rule':    (('rule',), '이번 주 시장 신호'),
+    # 뒤쪽은 **짧은 날 채우는 예비** 다 — 카드가 짧게 나온 날에도 화면이 비지 않게.
+    'breadth': (('trend_kr', 'week52_kr', 'newhigh', 'breadth'), '상승 종목 비율과 주간 신고가·신저가'),
+    'hilo':    (('flow', 'sector_strong', 'sector_weak', 'breadth'), '수급과 업종'),
+    'leaders': (('theme', 'bigcap', 'featured', 'newhigh'), '돈이 간 곳'),
+    'rule':    (('rule', 'breadth'), '이번 주 시장 신호'),
 }
 # `ix_duo` 는 캡처 키가 아니라 **합성물**이다 — 코스피·코스닥 카드를 나란히 붙인다.
 DUO = ('ix_kr', 'ix_kq')
@@ -36,10 +38,8 @@ DUO = ('ix_kr', 'ix_kq')
 # 지수 카드에서 **차트까지만** 쓴다. 아래 3줄(5일·1개월·고점)은 쇼츠에서 뺀다 —
 #   그 세 줄이 카드 높이의 1/3을 먹고, 그만큼 히트맵이 잘렸다(2026-12-02 #46 실물).
 #   차니의 1순위는 "히트맵 훨씬 더 크게" 다.
-DUO_KEEP = 0.68
-# 컷에서 **맨 위 그림이 차지할 폭의 비율**. 1.0 이면 아래 그림과 같은 폭.
-#   컷① 은 히트맵이 주인공이라 지수 카드를 조금 좁게 둔다.
-SHARE = {'hook': 0.82, 'heat': 0.82}
+DUO_KEEP = 0.60
+
 
 
 def _duo(out_dir: Path, got: dict):
@@ -70,13 +70,21 @@ def _duo(out_dir: Path, got: dict):
         return a
 
 
-# 폰 폭(430 CSS px)으로 찍으면 세로로 길어져 9:16 카드에서 폭을 다 못 쓴다.
-#   **가로로 퍼지는 그림**(히트맵 같은 트리맵)은 조금 넓게 찍는다 — 비율이 카드에 맞는다.
-#   2026-12-01 #43: 430px 히트맵이 1290×1700 이라 카드 폭의 69%만 썼다.
-# 2026-12-02 차니 1-2: 히트맵은 **폰 폭 그대로**(길쭉하게). 캡션·워터마크를 빼고 여백을
-#   줄여 그림 자리가 1240px 이 됐으므로 세로로 긴 히트맵이 통째로 들어간다.
-WIDE = {'today_a': 700, 'today_b': 700,   # `.hm-two` 가 570px 이상에서 2열이 된다
-        'week52_kr': 700, 'trend_kr': 700}  # 막대 차트는 가로로 퍼져야 읽힌다
+# 전부 **폰 폭(430 CSS px · dsf 3)** 으로 찍는다.
+#   한때 "가로로 퍼지는 그림은 넓게" 로 갔는데(#43), 570px 을 넘으면 `.hm-two` 와
+#   `st.columns` 가 2열이 되면서 ① 글자 사이를 자르는 클립이 높이 2px 로 무너지고
+#   ② 비율이 1.5:1 이 되어 9:16 그림 자리의 절반이 비었다(#48 실물 2·3·4페이지).
+#   폰 폭이면 카드가 세로로 접혀 쌓기만 하면 그림 자리와 비율이 맞는다.
+WIDE: dict = {}      # 전부 폰 폭. 넓게 찍으면 2열이 되어 클립도 비율도 다 깨진다(#48).
+
+# 그림 자리의 세로/가로 (card9.SHOT_H / SHOT_W). 쌓은 그림을 여기에 맞춘다.
+TARGET = 1240 / 900
+MIN_N = {'hook': 2, 'heat': 2}        # 이 컷은 지수 카드와 히트맵을 **둘 다** 넣는다
+LEAD_MAX = {'hook': 0.82, 'heat': 0.82}   # 맨 위 그림이 가질 수 있는 최대 폭 비율
+# 맨 위 그림을 줄일 수 있는 **하한**. 컷①은 지수 카드가 더 줄면 숫자를 못 읽으므로
+#   줄이지 않고(=LEAD_MAX 와 같게) 히트맵 아래를 조금 자르는 쪽을 택한다.
+LEAD_MIN = {'hook': 0.82, 'heat': 0.82}
+LEAD_MIN_DEF = 0.42
 
 
 def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
@@ -132,40 +140,67 @@ def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
 
 
 def _stack(out_dir: Path, key: str, paths: list):
-    """여러 캡처를 **한 장으로 세로로 합친다** (2026-12-02).
+    """캡처 여러 장을 **그림 자리가 찰 만큼만** 세로로 합친다 (2026-12-02 #48).
+
+    왜 장수를 고정하지 않나
+      카드 높이는 그날 내용(업종 몇 개, 테마 몇 줄)에 따라 달라진다. 장수를 고정하면
+      어떤 날은 넘쳐 잘리고 어떤 날은 절반이 빈다. 그래서 **넘치기 직전까지** 담는다.
+
+    왜 맨 위만 줄이나
+      컷①의 주인공은 히트맵이고 지수 카드는 머리글이다. 넘칠 때 주인공을 자르는 대신
+      머리글을 줄인다. #46 에서 히트맵이 62%만 보였던 게 이 반대로 했기 때문이다.
 
     왜 CSS 로 안 쌓나
-      `.shots img{width:100%;object-fit:contain}` 으로 쌓았더니, 높이가 줄어들 때
-      object-fit 이 **이미지 상자 안에서** 레터박스를 만들어 폭의 70%만 쓰였다.
-      미리 합쳐 한 장으로 만들면 `_shot_fit`(자르기)과 `width:100%` 가 그대로 듣는다.
-      지수 카드 두 장을 나란히 붙이는 `_duo` 와 같은 수법이다.
+      `object-fit:contain` 은 **이미지 상자 안에서** 레터박스를 만들어 폭의 70%만 쓴다.
+      미리 한 장으로 합치면 `_shot_fit`(자르기)과 `width:100%` 가 그대로 듣는다.
     """
     ps = [x for x in paths if x and Path(x).exists()]
     if len(ps) < 2:
         return ps[0] if ps else None
+    ims = []
     try:
         from PIL import Image
         ims = [Image.open(x).convert('RGB') for x in ps]
-        w = max(i.width for i in ims)
-        # 위에 오는 것(지수 카드)은 **조금 좁게** 둔다 — 아래 주인공(히트맵)과 같은 폭으로
-        #   늘리면 세로를 그만큼 더 먹어 주인공이 잘린다(2026-12-02 #46: 히트맵 62%만 보였다).
-        share = [SHARE.get(key, 1.0)] + [1.0] * (len(ims) - 1)
-        rs = [i.resize((int(w * sh), int(i.height * w * sh / i.width)))
-              for i, sh in zip(ims, share)]
-        gap = int(w * 0.018)
-        out = Image.new('RGB', (w, sum(i.height for i in rs) + gap * (len(rs) - 1)), '#ffffff')
+        W = max(i.width for i in ims)
+        hs = [i.height * W / i.width for i in ims]      # 전폭으로 놓았을 때의 높이
+        gap = W * 0.018
+        room = TARGET * W
+
+        lo = LEAD_MIN.get(key, LEAD_MIN_DEF)
+        # ① **맨 위를 최대로 줄여서도 들어갈 수 있을 때까지** 담는다.
+        #   `<= room` 으로 보수적으로 끊었더니 한 장 덜 담겨 높이의 30%가 비었다(#48 4페이지).
+        n = min(len(ims), max(1, MIN_N.get(key, 1)))
+        while n < len(ims) and sum(hs[1:n + 1]) + gap * n + hs[0] * lo <= room:
+            n += 1
+        hs, use = hs[:n], ims[:n]
+
+        lead = min(1.0, LEAD_MAX.get(key, 1.0))         # ② 넘치면 맨 위를 줄여 맞춘다
+        rest = sum(hs[1:]) + gap * (n - 1)
+        if hs[0] * lead + rest > room:
+            lead = max(lo, min(lead, (room - rest) / hs[0]))
+
+        share = [lead] + [1.0] * (n - 1)
+        rs = [i.resize((max(1, int(W * sh)), max(1, int(h * sh))))
+              for i, h, sh in zip(use, hs, share)]
+        out = Image.new('RGB', (W, int(sum(i.height for i in rs) + gap * (n - 1))), '#ffffff')
         y = 0
         for i in rs:
-            out.paste(i, ((w - i.width) // 2, y))        # 좁은 것은 가운데로
+            out.paste(i, ((W - i.width) // 2, int(y)))  # 좁은 것은 가운데로
             y += i.height + gap
         f = Path(out_dir) / f'stack_{key}.png'
         out.save(f)
-        for i in ims:
-            i.close()
+        print(f'    {key}: 카드 {n}/{len(ps)}장 · 비율 {out.height / out.width:.2f}'
+              f'(자리 {TARGET:.2f})' + (f' · 맨 위 {lead:.2f}배' if lead < 1 else ''), flush=True)
         return str(f)
     except Exception as e:
         print(f'::warning::캡처 합치기 실패({key}): {type(e).__name__}: {e}', flush=True)
         return ps[0]
+    finally:
+        for i in ims:
+            try:
+                i.close()
+            except Exception:
+                pass
 
 
 def apply(cuts: list, shots: dict) -> int:

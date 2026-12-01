@@ -142,11 +142,17 @@ def test_lint_catches_missing_cta():
 
 
 @pytest.mark.parametrize('name', list(CASES))
-def test_hook_is_a_question_from_second_zero(name):
-    """0초부터 질문 — 인사·인트로 컷 없음(2026-11-30 차니)."""
+def test_hook_opens_with_a_fact_not_a_question(name):
+    """0초부터 **사실** — 인사·인트로 없음, 질문형·구어체 없음(2026-12-02 차니).
+
+    "내 계좌는 왜 파랄까요?" 에 이어 "지금 사도 될까요?" 도 빼라는 지시를 받았다.
+    대시보드 공개 문구 규칙(규칙 명세 문체 · 질문형 금지)과 같은 기준으로 간다.
+    """
     cuts = SC.build(CASES[name]).cuts
-    assert cuts[0].key == 'hook' and cuts[0].say.count('?') == 1, cuts[0].say
-    assert '사도 될까요' in cuts[0].say or '팔아야 할까요' in cuts[0].say, cuts[0].say
+    say = cuts[0].say
+    assert cuts[0].key == 'hook' and '?' not in say, say
+    assert not any(w in say for w in ('될까요', '할까요', '파랄까요', '하나요', '겠죠')), say
+    assert '%' in say, f'첫 문장이 오늘 숫자를 말하지 않는다: {say}'
     assert cuts[0].viz['type'] == 'heat', '훅 화면이 히트맵이 아니다'
 
 
@@ -183,7 +189,7 @@ def test_regime_wording_actually_differs():
     up = SC.build(CASES['급등·부분허용'])
     dn = SC.build(CASES['급락·매수중지'])
     assert up.cuts[0].say != dn.cuts[0].say
-    assert '급등했는데' in up.cuts[0].say and '급락했는데' in dn.cuts[0].say
+    assert '급등했습니다' in up.cuts[0].say and '급락했습니다' in dn.cuts[0].say
     assert up.cuts[3].say != dn.cuts[3].say                          # 주도 업종 서술이 다르다
     # 상승장 대본에 하락 서술이 섞이면 안 된다
     joined = ' '.join(c.say for c in up.cuts)

@@ -728,17 +728,25 @@ def test_tall_capture_is_cropped_so_it_can_fill_the_width(tmp_path):
     assert 0 < SHOT_CROP < 0.5 and SHOT_W > 0 and SHOT_H > 0
 
 
-def test_grid_cards_are_captured_wide_and_the_heatmap_stays_tall():
-    """#43 에선 히트맵을 넓게 찍었지만, 2026-12-02 차니 1-2: **길쭉하게**(폰 폭 그대로).
+def test_everything_is_captured_at_phone_width():
+    """#48 실물 — 넓게(700px) 찍은 세 컷이 **전부** 깨졌다.
 
-    캡션·워터마크를 빼고 여백을 줄여 그림 자리가 1240px 이 됐으므로 전체가 들어간다.
-    8칸·막대 차트는 `.hm-two` 가 570px 이상에서 2열이 되므로 넓게 찍는다.
+    570px 을 넘으면 `.hm-two` 와 `st.columns` 가 2열이 된다. 그래서
+      ① 글자 사이를 자르는 클립이 높이 2px 로 무너져 2페이지가 백지로 나갔고
+      ② 2×2 격자가 1.5:1 이 되어 9:16 그림 자리의 절반이 비었다.
+    폰 폭이면 카드가 세로로 접혀 쌓기만 하면 비율이 맞는다.
     """
     from social.shots import CUT_SHOT, WIDE
-    assert 'heatmap' not in WIDE, '히트맵은 폰 폭 그대로 — 길쭉해야 전체가 들어간다'
+    assert not WIDE, f'폰 폭이 아닌 캡처가 남아 있다: {WIDE}'
     assert 'heatmap' in CUT_SHOT['heat'][0]
-    for k in ('today_a', 'today_b', 'week52_kr', 'trend_kr'):
-        assert WIDE.get(k, 0) >= 570, f'{k} 는 넓게 찍어야 2열이 된다: {WIDE}'
+
+
+def test_flat_clips_are_rejected_rather_than_shipped():
+    """#48 2페이지가 백지였던 직접 원인 — 위/아래 글자가 2열로 나란히 놓여 높이 2px."""
+    import inspect
+    from social import shot as SH
+    src = inspect.getsource(SH._clip_between)
+    assert 'width * 0.12' in src and 'raise' in src, '납작한 구역을 걸러내지 않는다'
 
 
 def test_capture_is_cropped_by_a_known_amount_not_by_css(tmp_path):
@@ -797,13 +805,44 @@ def test_cut1_carries_the_index_cards_and_the_heatmap():
 def test_page2_is_breadth_then_weekly_highs_korea_only():
     """차니 ②: 2페이지 위에 상승 종목 비율, 아래에 주간 52주 신고가·신저가(한국만)."""
     from social.shots import CUT_SHOT
-    assert CUT_SHOT['breadth'][0] == ('trend_kr', 'week52_kr')
+    ks = CUT_SHOT['breadth'][0]
+    assert ks[:2] == ('trend_kr', 'week52_kr'), ks
 
 
-def test_the_eight_boxes_are_split_into_two_2x2_pages():
-    """차니 ④: 8칸을 2×4 한 장에 담으면 세로가 폭의 두 배라 글자가 작아진다 → 2×2 두 장."""
-    from social.shots import CUT_SHOT
-    assert CUT_SHOT['hilo'][0] == ('today_a',) and CUT_SHOT['leaders'][0] == ('today_b',)
+def test_every_cut_stacks_site_cards_until_the_frame_is_full():
+    """차니 3-2 "캡쳐본이 너무 작아 화면에 꽉 채워줘" — #48 은 높이의 30~50%가 비었다.
+
+    장수를 고정하면 카드 높이가 그날 내용에 따라 달라져 어떤 날은 넘치고 어떤 날은 빈다.
+    `_stack` 이 **그림 자리가 찰 때까지** 담는지, 실측에 가까운 크기로 확인한다.
+    """
+    from PIL import Image
+    from social import shots as S
+    import tempfile
+    from pathlib import Path
+    d = Path(tempfile.mkdtemp())
+
+    def mk(n, h, w=1290):
+        f = d / f'{n}.png'
+        Image.new('RGB', (w, h), 'white').save(f)
+        return str(f)
+
+    # 폰 폭 카드 높이는 그날 내용에 따라 움직인다 — 짧은 날과 긴 날을 둘 다 본다
+    for scale in (0.75, 1.0, 1.35):
+        cases = {
+            'breadth': [mk('t', int(560 * scale)), mk('w', int(640 * scale)),
+                        mk('n', int(560 * scale)), mk('m', int(520 * scale))],
+            'hilo':    [mk('f', int(520 * scale)), mk('s', int(620 * scale)),
+                        mk('k', int(600 * scale)), mk('j', int(520 * scale))],
+            'leaders': [mk('h', int(700 * scale)), mk('b', int(560 * scale)),
+                        mk('c', int(560 * scale)), mk('d', int(560 * scale))],
+        }
+        for k, ps in cases.items():
+            with Image.open(S._stack(d, k, ps)) as im:
+                r = im.height / im.width
+            fill = min(1.0, r / S.TARGET)       # 세로를 얼마나 쓰나
+            crop = max(0.0, 1 - S.TARGET / r)   # 아래가 얼마나 잘리나
+            assert fill >= 0.85, f'{k}(x{scale}) 가 그림 자리의 {fill:.0%} 만 쓴다'
+            assert crop <= 0.12, f'{k}(x{scale}) 아래가 {crop:.0%} 잘린다'
 
 
 def test_subtitle_box_is_pushed_to_the_bottom():
@@ -815,13 +854,13 @@ def test_subtitle_box_is_pushed_to_the_bottom():
 def test_stacked_hero_image_does_not_crowd_out_the_main_one(tmp_path):
     """#46 실물: 지수 카드가 세로를 먹어 **히트맵이 62%만** 보였다.
 
-    위에 오는 것은 ① 차트까지만 쓰고(DUO_KEEP) ② 조금 좁게 둔다(SHARE).
+    위에 오는 것은 ① 차트까지만 쓰고(DUO_KEEP) ② 조금 좁게 둔다(LEAD_MAX).
     둘 다 '주인공은 히트맵' 이라는 차니의 1순위를 지키려는 장치다.
     """
     from PIL import Image
     from social.card9 import _shot_fit
-    from social.shots import DUO_KEEP, SHARE, _duo, _stack
-    assert 0.5 < DUO_KEEP < 0.85 and 0.7 <= SHARE['heat'] < 1.0
+    from social.shots import DUO_KEEP, LEAD_MAX, _duo, _stack
+    assert 0.5 < DUO_KEEP < 0.85 and 0.7 <= LEAD_MAX['heat'] < 1.0
     for k in ('ix_kr', 'ix_kq'):
         Image.new('RGB', (760, 760), 'white').save(tmp_path / f'{k}.png')
     Image.new('RGB', (1520, 1250), 'white').save(tmp_path / 'heat.png')
@@ -835,6 +874,6 @@ def test_stacked_hero_image_does_not_crowd_out_the_main_one(tmp_path):
         sw, sh = im.size
     with Image.open(_shot_fit(st)) as im:
         fh = im.size[1]
-    head = int(dh * sw * SHARE['heat'] / dw) + int(sw * 0.018)
+    head = int(dh * sw * LEAD_MAX['heat'] / dw) + int(sw * 0.018)
     shown = (fh - head) / (1250 * sw / 1520)
     assert shown >= 0.75, f'히트맵이 {shown:.0%} 밖에 안 보인다'
