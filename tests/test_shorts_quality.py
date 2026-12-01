@@ -230,3 +230,35 @@ def test_spark_caption_explains_its_colour():
     v2 = _spark_viz(dict(spark=[100, 101, 99, 98, 97, 108]))
     assert v2['dir'] == 'up' and '+8.0%' in v2['caption']
     assert _spark_viz(dict(spark=[]))['caption'] == '최근 60거래일 종가'
+
+
+# ── 세기 낱말이 컷마다 같은가 (#34 실물) ───────────────────────────────────
+def _fa(d1):
+    from social.sources import regime_of
+    reg, mag = regime_of(d1)
+    return dict(lead=dict(name='코스피', d1=d1, close=5277), second=dict(name='코스닥', d1=-0.7),
+                regime=reg, mag=mag, breadth={}, heatmap=[], intraday={},
+                hilo_weekly=[('2026-11-27', 13, 367)], hilo={})
+
+
+def test_cut3_does_not_call_a_11_percent_day_a_surge():
+    """#34 실물: 오늘 +1.1% 인데 컷③ 이 '급등했는데도' 라고 했다.
+
+    regime 'up' 은 +0.7%(FLAT_BAND)부터, '급등' 은 +2.0%(BIG_MOVE)부터다.
+    컷① 은 같은 날을 '올랐는데' 라고 불렀다 — 한 영상이 같은 사실을 두 세기로 말했다.
+    """
+    from social.script import cut_hilo, cut_hook
+    fa = _fa(1.1)
+    assert fa['mag'] == '상승'
+    assert '급등' not in cut_hilo(fa).say, cut_hilo(fa).say
+    assert '올랐는데도' in cut_hilo(fa).say
+    assert '올랐는데' in cut_hook(fa).say
+
+
+def test_cut1_and_cut3_always_agree_on_the_strength_word():
+    """어느 등락률에서도 두 컷이 같은 낱말을 쓴다."""
+    from social.script import cut_hilo, cut_hook
+    for d1, word in ((4.9, '급등'), (1.1, '올랐'), (0.8, '올랐')):
+        fa = _fa(d1)
+        h1, h3 = cut_hook(fa).say, cut_hilo(fa).say
+        assert word in h1 and word in h3, f'{d1:+.1f}%: 컷①«{h1[:24]}» 컷③«{h3[:24]}»'
