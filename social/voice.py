@@ -67,7 +67,14 @@ def tts(text: str, out: Path):
             speech_config=types.SpeechConfig(
                 voice_config=types.VoiceConfig(
                     prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=VOICE)))))
-    pcm = r.candidates[0].content.parts[0].inline_data.data
+    # 2026-12-01 — 응답에 오디오가 없을 때 `'NoneType' object has no attribute 'parts'` 로 터졌다.
+    #   무엇이 비었는지 보이게 한다(한도·안전필터·빈 응답이 구분된다).
+    cand = (getattr(r, 'candidates', None) or [None])[0]
+    parts = getattr(getattr(cand, 'content', None), 'parts', None)
+    if not parts or not getattr(parts[0], 'inline_data', None):
+        raise RuntimeError(f'Gemini TTS 응답에 오디오가 없다(finish={getattr(cand, "finish_reason", None)} · '
+                           f'prompt_feedback={getattr(r, "prompt_feedback", None)})')
+    pcm = parts[0].inline_data.data
     with wave.open(str(out), 'wb') as w:
         w.setnchannels(1)
         w.setsampwidth(2)

@@ -73,29 +73,70 @@ def _trim(w: Path, FF: str) -> Path:
 
 
 def narrate(cuts: list, out_dir: Path, FF: str, tts: bool = True) -> list:
-    """컷마다 wav 를 만들고 [(wav, 초)] 를 돌려준다. 실패하면 예상 길이의 무음으로 이어 간다."""
+    """컷마다 wav 를 만든다. **영상 하나는 목소리 하나** — 엔진이 섞이면 전부 다시 만든다.
+
+    2026-12-01 사고 ①(목소리 섞임)
+      컷1 만 Gemini(저음)로 나오고 컷2 에서 응답이 비어 edge 로 넘어가면서 컷2~5 목소리가
+      바뀌었다. `report_shorts.tts` 가 **컷 단위로** 폴백했기 때문이다. 이제 엔진은
+      여기서 **영상 단위로** 정한다:
+        ① gemini 로 전 컷 → 한 컷이라도 실패하면
+        ② 만든 것을 **전부 지우고** edge 로 전 컷 → 그래도 안 되면 무음
+
+    2026-12-01 사고 ②(거짓 로그)
+      첫 판은 쓰지도 않은 엔진 이름을 찍었다 — `--no-tts` 인데 '[edge]', 앞선 판의 wav 가
+      남아 있으면 아무것도 안 돌고 '[gemini]'. 워크플로의 거짓 '영상 발송' 과 같은 병이다.
+      이제 **그 wav 를 실제로 만든 것**을 적는다(gemini · edge · 무음).
+
+    남은 wav 를 다시 쓰지 않는 이유
+      앞선 판이 gemini 로 만든 wav 가 남아 있는데 이번 판이 edge 로 떨어지면, 다시
+      목소리가 섞인다. 운영에서 out_dir 은 매번 새 임시 폴더라 캐시는 얻을 게 없다.
+    """
     from .voice import wav_sec
     vo = out_dir / 'vo'
     vo.mkdir(parents=True, exist_ok=True)
-    out = []
-    for i, c in enumerate(cuts, 1):
-        w = vo / f'c{i:02d}.wav'
-        spoken = c['spoken']
-        if w.exists():
-            pass
-        elif not tts:
-            _silence(SP.est_sec(spoken), w, FF)
-        else:
-            try:
+
+    def _wipe():
+        for f in vo.glob('c*.wav'):
+            f.unlink(missing_ok=True)
+
+    def _try(engine):
+        """전 컷을 한 엔진으로. 하나라도 실패하면 만든 것을 지우고 None."""
+        _wipe()
+        made = []
+        try:
+            for i, c in enumerate(cuts, 1):
+                w = vo / f'c{i:02d}.wav'
                 import report_shorts as RS
-                RS.tts(spoken, w, FF)
-                w = _trim(w, FF)
-            except Exception as e:
-                print(f'  [{i}] 음성 실패 → 무음으로 대체: {type(e).__name__}: {str(e)[:160]}', flush=True)
-                _silence(SP.est_sec(spoken), w, FF)
-        sec = wav_sec(w) + 0.25         # 말 끝나고 반 박자
+                RS.tts(c['spoken'], w, FF, engine=engine)
+                made.append(_trim(w, FF))
+            return made
+        except Exception as e:
+            print(f'  음성({engine}) 실패 → 전 컷 다시 만든다: '
+                  f'{type(e).__name__}: {str(e)[:160]}', flush=True)
+            _wipe()
+            return None
+
+    wavs, used = None, None
+    if tts:
+        for engine in (os.environ.get('SHORTS_TTS', 'gemini'), 'edge'):
+            wavs = _try(engine)
+            if wavs:
+                used = engine
+                break
+    if not wavs:
+        # 음성이 없어도 영상은 낸다 — 길이는 대본 기준. 발행이 멈추는 것보다 낫다.
+        if tts:
+            print('::warning::음성 생성 실패 — 무음으로 만든다', flush=True)
+        _wipe()
+        wavs = [_silence(SP.est_sec(c['spoken']), vo / f'c{i:02d}.wav', FF)
+                for i, c in enumerate(cuts, 1)]
+        used = '무음'
+    out = []
+    for i, w in enumerate(wavs, 1):
+        sec = wav_sec(w) + 0.25       # 말 끝나고 반 박자
         out.append((w, sec))
-        print(f'  컷 {i}: {sec:4.1f}초  {spoken[:34]}…', flush=True)
+        print(f'  컷 {i}: {sec:4.1f}초  [{used}] {cuts[i - 1]["spoken"][:30]}…', flush=True)
+    print(f'  음성 = {used} · 전 컷 동일', flush=True)
     return out
 
 

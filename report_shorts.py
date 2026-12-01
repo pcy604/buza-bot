@@ -114,10 +114,20 @@ def frame(title, big, big_label, sub, photo, idx, total) -> Image.Image:
 _ENGINE = {"name": None}
 
 
-def tts(text: str, w: Path, FF: str):
-    """Gemini TTS(차니 노트북에서 쓰던 목소리) → 실패하면 edge-tts(무료·키 없음, ko-KR-InJoonNeural).
-    2026-11-26 Actions 에서 Gemini TTS 가 400(speechConfig 거부) — 모델·SDK 가 바뀌면 영상이 통째로 멈추지 않게."""
-    if _ENGINE["name"] != "edge":
+def tts(text: str, w: Path, FF: str, engine: str = None):
+    """한 문장 → wav. `engine` 을 주면 **그 엔진만** 쓰고, 실패하면 올려 보낸다(폴백 없음).
+
+    ⚠️ 2026-12-01 — 폴백을 이 안에서 하면 **한 영상에 목소리가 섞인다.**
+    실제 사고: 컷1 만 Gemini(저음)로 나오고 컷2 에서 `'NoneType' object has no attribute 'parts'`
+    가 터지면서 컷2~5 가 edge 로 바뀌었다. 이미 만든 컷1 은 그대로 남아 영상 중간에 사람이 바뀐다.
+    → 엔진 선택은 **부르는 쪽**(social/render.narrate)이 한다. 거기서 바뀌면 전 컷을 다시 만든다.
+    engine=None 은 옛 동작(자동 폴백) — 옛 경로(report_shorts.build)가 쓴다.
+    """
+    if engine == 'gemini':
+        VO.tts(text, w)
+        _ENGINE["name"] = "gemini"
+        return
+    if engine != 'edge' and _ENGINE["name"] != "edge":
         for attempt in range(4):        # Gemini TTS 무료 = 분당 3건
             try:
                 VO.tts(text, w)
@@ -132,6 +142,7 @@ def tts(text: str, w: Path, FF: str):
                 print(f"  Gemini TTS 실패 → edge-tts: {str(e)[:400]}")
                 break
         _ENGINE["name"] = "edge"
+    _ENGINE["name"] = "edge"
     import asyncio
     try:
         import edge_tts

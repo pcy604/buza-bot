@@ -165,13 +165,19 @@ body.wide .viz{margin-top:22px}
 .zero{position:absolute;top:-10px;bottom:-10px;width:3px;background:var(--line)}
 .spark{width:100%%;flex:1 1 auto;min-height:240px;max-height:420px;display:block}
 .vcap{font-size:34px;color:var(--ink3);margin-bottom:-6px}
-.gauge{font-size:34px;color:var(--ink3);margin-top:-8px}
+.jg{display:block;font-size:26px;font-weight:700;font-style:normal;margin-top:4px;
+    padding:2px 10px;border-radius:7px;width:fit-content}
+.jg.ok{background:rgba(22,112,74,.13);color:var(--up)}
+.jg.no{background:rgba(163,44,44,.12);color:var(--dn)}
+.gauge{font-size:30px;color:var(--ink3);margin-top:-8px;line-height:1.3}
 /* ── 업종 히트맵 — 면적=시총 · 색=등락 (사이트 '업종 히트맵') ── */
 .heat{position:relative;width:100%%;flex:1 1 auto;min-height:260px;border-radius:14px;overflow:hidden;
       background:var(--card);animation:pop .45s cubic-bezier(.2,.9,.25,1) .06s both}
-.heat i{position:absolute;border-radius:5px;display:flex;flex-direction:column;justify-content:center;
+.heat i{font-style:normal;   /* 칸이 <i> 다 — 없으면 종목명이 기울어 나온다(2026-12-01) */
+        position:absolute;border-radius:5px;display:flex;flex-direction:column;justify-content:center;
         align-items:center;overflow:hidden;color:#fff;line-height:1.08;text-align:center;padding:2px}
 .heat i b{font-weight:800;letter-spacing:-.03em;white-space:nowrap;max-width:100%%;overflow:hidden}
+.heat i b.w{white-space:normal;word-break:keep-all;line-height:1.05}   /* 두 줄 라벨 */
 .heat i s{font-weight:700;text-decoration:none;opacity:.95;white-space:nowrap;max-width:100%%;overflow:hidden}
 /* ── 30거래일 상승 비율 ── */
 .b30wrap{width:100%%}
@@ -214,7 +220,13 @@ body.wide .viz{margin-top:22px}
 .foot{flex:0 0 auto;margin-top:46px}
 .note{font-size:34px;color:var(--ink3);margin-bottom:18px;line-height:1.35}
 .sub{background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:24px 28px}
-.sub p{font-size:46px;font-weight:800;line-height:1.34;letter-spacing:-.02em;color:var(--ink)}
+/* 자막 줄바꿈 (2026-12-01) — keep-all 이 없으면 브라우저가 '올랐' / '는데' 로 음절을 쪼갠다.
+   문장은 `<p>` 로 하나씩 나눠, 줄바꿈이 **문장 경계**에서 먼저 일어나게 한다.
+   `nobr` 는 숫자+단위+동사 묶음('1.1%% 올랐는데') 처럼 떨어지면 뜻이 흐려지는 덩어리다. */
+.sub p{font-size:46px;font-weight:800;line-height:1.34;letter-spacing:-.02em;color:var(--ink);
+       word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+.sub p + p{margin-top:4px}   /* 8px 은 긴 업종명 판에서 자막이 3px 커져 컷④ 그림이 잘렸다 */
+.sub nobr{white-space:nowrap}
 /* ── 등장 모션 (전체 0.6초) ───────────────────────────────────────── */
 @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
@@ -282,19 +294,27 @@ def _bars(items: list, unit: str = '%') -> str:
 
 
 def _gauge(rows: list, lbl: str = '5주선') -> str:
+    """오늘 종가와 주봉 기준선 거리 + **확정 판정**.
+
+    2026-12-01 #31: 제목은 '부분 허용'인데 막대는 둘 다 초록이었다. 막대는 *오늘* 거리이고
+    판정은 *지난 금요일 종가* 로 내려 둘이 갈릴 수 있는데, 화면에 판정이 없으니
+    보는 사람에겐 그냥 모순이다. → 행마다 판정 칩을 달고 제목에 무엇이 무엇인지 적는다.
+    """
     rs = [r for r in (rows or []) if r.get('gap') is not None]
     if not rs:
         return ''
     mx = max(abs(r['gap']) for r in rs) or 1
-    out = [f"<div class='gauge'>오늘 종가와 주봉 {_esc(lbl)} 거리</div>"]
+    out = [f"<div class='gauge'>막대 = 오늘 종가와 주봉 {_esc(lbl)} 거리 · 칩 = 금요일 종가 확정 판정</div>"]
     for i, r in enumerate(rs):
         g = float(r['gap'])
         cls = 'up' if g >= 0 else 'dn'
         wpct = max(3.0, abs(g) / mx * 46)
         side = (f"left:50%;width:{wpct:.1f}%" if g >= 0 else f"right:50%;width:{wpct:.1f}%")
         org = 'left center' if g >= 0 else 'right center'
+        ok = bool(r.get('ok'))
+        chip = f"<em class='jg {'ok' if ok else 'no'}'>{'매수 가능' if ok else '매수 중지'}</em>"
         out.append(f"<div class='row {cls}' data-fit='gauge' style='animation-delay:{0.05 * i + .08:.2f}s'>"
-                   f"<div class='nm'>{_esc(r.get('lab'))}</div>"
+                   f"<div class='nm'>{_esc(r.get('lab'))}{chip}</div>"
                    f"<div class='track'><span class='zero' style='left:50%'></span>"
                    f"<i style='{side};--org:{org};animation-delay:{0.05 * i + .12:.2f}s'></i></div>"
                    f"<div class='vl'>{g:+.1f}%</div></div>")
@@ -400,35 +420,81 @@ def _heat_color(ret: float) -> str:
     return f'rgb({r},{g},{b})'
 
 
+# 히트맵에 그리는 칸 수 — **읽히는 칸이 되도록 적게** (2026-12-01).
+#   옛 판은 120칸이었다. 864×700 에 120칸이면 평균 한 칸이 76×76 이고, 그 안에 든 글자는
+#   1080 폭 영상이 휴대폰에서 약 2.8배 줄어들며 6px 가 된다 — #31 영상의 '깨알같이 겹친 글자'다.
+#   40칸이면 평균 147×147, 큰 칸은 300px 가 넘어 대표 종목 이름이 크게 읽힌다.
+HEAT_N = 40
+# 라벨 최소 글꼴 — 1080 폭 영상이 휴대폰(≈390pt)에서 2.77배 줄어든다. 32px → 화면 11.5px.
+#   이 밑으로는 넣지 않는다. **못 읽는 글자는 정보가 아니라 얼룩이다**(차니 2026-12-01).
+HEAT_FS_MIN = 32
+
+
+# 긴 이름은 **줄여 쓴다** — 줄여서 끼워 넣는 쪽보다, 통용되는 짧은 이름이 더 읽힌다.
+#   (화면에만 쓴다. 음성·자막은 정식 이름 그대로다.)
+HEAT_SHORT = {'LG에너지솔루션': 'LG엔솔', '삼성바이오로직스': '삼성바이오', 'POSCO홀딩스': 'POSCO',
+              '삼성SDI': '삼성SDI', '현대모비스': '모비스', '한국전력': '한전', 'KB금융': 'KB',
+              '신한지주': '신한', '하나금융지주': '하나금융', '메리츠금융지주': '메리츠',
+              'HD한국조선해양': 'HD조선', '한화에어로스페이스': '한화에어로', 'LG화학': 'LG화학',
+              '삼성생명': '삼성생명', 'SK스퀘어': 'SK스퀘어', '두산에너빌리티': '두산에너빌',
+              'HMM': 'HMM', '카카오뱅크': '카뱅', '크래프톤': '크래프톤', 'SK이노베이션': 'SK이노'}
+
+
+def _heat_em(nm: str) -> float:
+    """이름의 가로 폭(em). 한글은 글자 폭이 거의 1em 이다 — 0.6em 으로 잡아 칸이 넘쳤다(2026-11-30)."""
+    return sum(0.98 if '가' <= ch <= '힣' else 0.56 for ch in nm) or 1.0
+
+
+def _heat_fit(nm: str, cw: float, ch: float) -> tuple:
+    """칸(cw×ch)에 이름을 넣을 글꼴과 줄 수. 못 넣으면 (0, 0) — **색 블록으로만 둔다**.
+
+    한 줄로 재고, 작으면 두 줄로 다시 잰다. 두 줄이면 가로 폭은 절반이지만 높이가 두 배다.
+    둘 다 HEAT_FS_MIN 밑이면 라벨을 포기한다(2026-12-01 #31 — 못 읽는 글자는 얼룩이다).
+    """
+    em = _heat_em(nm)
+    best = (0, 0)
+    for lines in (1, 2):
+        if lines == 2 and len(nm) < 4:
+            break                                   # 세 글자 이하를 두 줄로 쪼개면 더 안 읽힌다
+        per = em / lines
+        fs = int(min(54, ch * 0.34 / (1 if lines == 1 else 1.8), (cw - 14) / per))
+        if fs >= HEAT_FS_MIN and ch > fs * (1.35 if lines == 1 else 2.5) and fs > best[0]:
+            best = (fs, lines)
+    return best
+
+
 def _heatmap(rows: list, w: int = 864, h: int = 700) -> str:
-    """시총 상위 종목 업종 히트맵 — 면적=시총, 색=등락률. 사이트 '업종 히트맵' 과 같은 뜻."""
-    rows = sorted([r for r in (rows or []) if (r.get('mc') or 0) > 0], key=lambda r: -r['mc'])[:120]
+    """시총 상위 종목 업종 히트맵 — 면적=시총, 색=등락률. 사이트 '업종 히트맵' 과 같은 뜻.
+
+    글자 규칙(2026-12-01 #31 수정)
+      · 칸 수를 HEAT_N 으로 줄여 큰 칸이 실제로 크게 나오게 한다.
+      · 라벨은 **HEAT_FS_MIN 이상으로 들어가는 칸에만** 넣는다. 나머지는 색 블록이다.
+      · 이름이 길어 줄어들 칸은 넣지 않는다 — 줄여서 끼워 넣는 쪽이 더 안 읽힌다.
+      · 등락률 둘째 줄은 이름이 다 들어간 **충분히 큰 칸에만**.
+    """
+    rows = sorted([r for r in (rows or []) if (r.get('mc') or 0) > 0], key=lambda r: -r['mc'])[:HEAT_N]
     if not rows:
         return ''
     cells = _squarify([dict(v=r['mc'], d=r) for r in rows], 0, 0, w, h)
     out = []
+    labeled = 0
     for c in cells:
         d = c['d']
-        # 글자 수를 추측해 자르면 칸을 넘는다(2026-11-30 실측: 'LG에너지' 가 옆 칸까지 번짐).
-        #   **칸 폭에 맞춰 글꼴을 줄이고, 17px 밑으로 내려가면 아예 넣지 않는다** — 못 읽는 글자는 얼룩이다.
-        nm = d['name']
-        # 한글은 글자 폭이 거의 1em 이다 — 0.6em 으로 잡아 몇 칸이 넘쳤다(2026-11-30 실측)
-        em = sum(0.98 if '가' <= ch <= '힣' else 0.56 for ch in nm) or 1
-        fs_h = c['h'] * 0.30
-        fs_w = (c['w'] - 12) / em
-        fs = int(min(30, fs_h, fs_w))
+        nm = HEAT_SHORT.get(d['name'], d['name'])
+        fs, lines = _heat_fit(nm, c['w'], c['h'])
         txt = ''
-        if fs >= 17 and c['h'] > 38:
-            room_pct = c['h'] > fs * 2.3                     # 이름 밑에 등락률 한 줄이 더 들어가나
-            txt = f"<b style='font-size:{fs}px'>{_esc(nm)}</b>"
-            if room_pct:
-                txt += f"<s style='font-size:{max(fs - 4, 15)}px'>{d['ret']:+.1f}%</s>"
+        if fs:
+            cls = " class='w'" if lines > 1 else ''
+            txt = f"<b{cls} style='font-size:{fs}px'>{_esc(nm)}</b>"
+            if c['h'] > fs * (lines + 1.5):             # 이름 밑에 등락률 한 줄이 더 들어가나
+                txt += f"<s style='font-size:{max(int(fs * 0.72), 24)}px'>{d['ret']:+.1f}%</s>"
+            labeled += 1
         bg = _heat_color(d['ret'])
         ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.78)'    # 연한 칸엔 어두운 글자
         out.append(f"<i style='left:{c['x'] / w * 100:.2f}%;top:{c['y'] / h * 100:.2f}%;"
                    f"width:{max(c['w'] - 3, 1) / w * 100:.2f}%;height:{max(c['h'] - 3, 1) / h * 100:.2f}%;"
                    f"background:{bg};color:{ink}'>{txt}</i>")
-    return f"<div class='heat' data-fit='heat'>{''.join(out)}</div>"
+    return f"<div class='heat' data-fit='heat' data-labeled='{labeled}'>{''.join(out)}</div>"
 
 
 def _bars30(rows: list) -> str:
@@ -451,6 +517,22 @@ def _bars30(rows: list) -> str:
     return (f"<div class='b30wrap' data-fit='b30'><div class='b30'>{bars}{mid}</div>"
             f"<div class='b30lab'><span>{_esc(str(pts[0][0])[5:])}</span>"
             f"<span class='mid'>50% 선</span><span>오늘 {pts[-1][1]:.0f}%</span></div></div>")
+
+
+def _week_lab(wk) -> str:
+    """주 라벨 — 주의 **금요일** 날짜다. 진행 중인 주는 그게 미래 날짜라 그대로 찍으면 안 된다.
+
+    2026-12-01 #31: X축 끝에 `12-04` 가 찍혔다(그날은 12-01 화요일). 아직 오지 않은 날이다.
+    오늘보다 뒤면 '이번 주' 로 바꾼다 — 거짓 날짜보다 정확하고, 뜻도 그게 맞다.
+    """
+    import datetime as _dt
+    t = str(wk or '')
+    try:
+        if _dt.date.fromisoformat(t[:10]) > _dt.date.today():
+            return '이번 주'
+    except ValueError:
+        pass
+    return t[5:10]
 
 
 def _hilo(rows: list) -> str:
@@ -477,8 +559,15 @@ def _hilo(rows: list) -> str:
             f"<div class='hl-up' style='height:{H}px'>{up}</div>"
             f"<div class='hl-mid'></div>"
             f"<div class='hl-dn' style='height:{H}px'>{dn}</div>"
-            f"<div class='hl-x'><span>{_esc(str(rows[0][0])[5:])}</span><span>{_esc(str(last[0])[5:])}</span></div>"
+            f"<div class='hl-x'><span>{_esc(_week_lab(rows[0][0]))}</span>"
+            f"<span>{_esc(_week_lab(last[0]))}</span></div>"
             f"</div>")
+
+
+# 컷④ 에 **실제로 그리는** 개수 — `script.cut_leaders` 의 보조줄이 이 값을 센다.
+#   2026-12-01 #31: 보조줄은 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다.
+#   세는 곳과 그리는 곳이 달라서다. 한 곳(여기)에서만 정한다.
+LEAD_N = dict(sectors=3, themes=3, stocks=4)   # stocks=5 는 긴 업종명이 겹칠 때 3px 넘쳤다(테스트가 잡았다)
 
 
 def _leaders(themes: list, sectors: list, stocks: list) -> str:
@@ -490,16 +579,39 @@ def _leaders(themes: list, sectors: list, stocks: list) -> str:
     blocks = []
     if sectors:
         blocks.append(f"<div class='lgrp'><em>강세 업종</em><div class='chips'>"
-                      f"{chips([dict(name=n, ret=v) for n, v in sectors[:3]])}</div></div>")
+                      f"{chips([dict(name=n, ret=v) for n, v in sectors[:LEAD_N['sectors']]])}</div></div>")
     if themes:
-        blocks.append(f"<div class='lgrp'><em>강세 테마</em><div class='chips'>{chips(themes[:2])}</div></div>")
+        blocks.append(f"<div class='lgrp'><em>강세 테마</em><div class='chips'>"
+                      f"{chips(themes[:LEAD_N['themes']])}</div></div>")
     if stocks:
         rows = ''.join(f"<div class='lrow'><span>{_esc(s['name'])}</span>"
                        f"<em>{_esc(s.get('tag') or '')}</em>"
                        f"<b class='{'up' if (s.get('ret') or 0) >= 0 else 'dn'}'>{s['ret']:+.1f}%</b></div>"
-                       for s in stocks[:3] if s.get('ret') is not None)
+                       for s in stocks[:LEAD_N['stocks']] if s.get('ret') is not None)
         blocks.append(f"<div class='lgrp'><em>특징주</em>{rows}</div>")
     return f"<div class='leaders' data-fit='leaders'>{''.join(blocks)}</div>" if blocks else ''
+
+
+# 숫자 + 단위 + 바로 뒤 동사까지 한 덩어리 — 줄 끝에서 '0.3%' / '내렸습니다' 로 갈리면 읽기 나쁘다
+_CHUNK = re.compile(r'([-−+]?\d[\d,.]*\s*(?:%p|%|퍼센트포인트|퍼센트|조원|조|억원|억|원|배|종목|종|개)?'
+                    r'(?:\s*(?:올랐\S*|내렸\S*|상승\S*|하락\S*|급등\S*|급락\S*|넘었\S*|밀렸\S*))?)')
+
+
+def _subtitle(say: str) -> str:
+    """자막 HTML — **문장마다 한 줄**, 숫자 덩어리는 쪼개지 않는다 (2026-12-01).
+
+    옛 판은 `<p>문장 전체</p>` 하나였다. 브라우저가 가장 좋은 자리를 못 찾아
+    "코스피 1.1%" 와 "올랐는데," 가 갈리거나, keep-all 이 없어 '올랐/는데' 로 음절이
+    쪼개졌다. 지금은 ① 문장 경계에서 끊고 ② 숫자 덩어리는 `<nobr>` 로 묶는다.
+    """
+    sens = [x.strip() for x in re.split(r'(?<=[.?!])\s+', str(say or '')) if x.strip()]
+    out = []
+    for sen in sens or ['']:
+        # **먼저 escape 하고** 그 위에 <nobr> 를 얹는다. 순서를 바꾸면 덩어리 밖의
+        # '<' 가 그대로 HTML 로 나간다(2026-12-01 첫 구현의 버그).
+        html = _CHUNK.sub(lambda m: f'<nobr>{m.group(1)}</nobr>', _esc(sen))
+        out.append(f'<p>{html}</p>')
+    return ''.join(out)
 
 
 def _viz(v: dict) -> str:
@@ -552,7 +664,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
   <div class="foot">
     <div class="wm" data-fit="wm"><b>STOCK STUDIAN</b><span>{_esc(SITE)}</span></div>
     {f'<div class="note" data-fit="note">{_esc(cut.get("note"))}</div>' if cut.get('note') else ''}
-    <div class="sub" data-fit="sub"><p>{_esc(cut.get('say'))}</p></div>
+    <div class="sub" data-fit="sub">{_subtitle(cut.get('say'))}</div>
   </div>
 </div></body></html>"""
 

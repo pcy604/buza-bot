@@ -22,6 +22,8 @@
 import re
 from dataclasses import dataclass, field, asdict
 
+from .card9 import HEAT_N as _HEAT_N
+from . import josa as J
 from . import sources as SRC
 from . import speech as SP
 
@@ -74,6 +76,7 @@ class Script:
     date: str
     regime: str
     cuts: list
+    xcheck: list = field(default_factory=list)   # 캡션↔쇼츠 숫자 대조(sources.cross_check)
     title: str = ''
     desc: str = ''
 
@@ -127,24 +130,17 @@ def _note(parts: list, limit: int = 46) -> str:
 
 
 def _and(ws: list) -> str:
-    """['기관','개인'] → '기관과 개인'."""
-    if not ws:
-        return ''
-    out = ws[0]
-    for x, y in zip(ws, ws[1:]):
-        out += ('과 ' if _josa(x, '이', '가') == '이' else '와 ') + y
-    return out
+    """['기관','개인'] → '기관과 개인'. (조사 판정은 `social/josa.py`)"""
+    return J.and_list(ws)
 
 
 def _josa(w: str, a: str, b: str) -> str:
-    """받침 여부로 조사 — '전선이' / '반도체가'.
+    """받침 있으면 a, 없으면 b. **새 코드는 `josa.eun/i/eul/also` 를 쓴다.**
 
-    영문·숫자로 끝나는 이름은 **읽는 소리**로 판정한다('S&P500' → '에스앤피 오백' → 받침 있음 → 이).
-    2026-11-30: 자막에 'S&P500가' 가 찍혔다.
+    여기 남겨 둔 이유: `social/sihwang.py` 가 이걸 import 해서 '이다/다' 같은
+    조사 아닌 쌍에도 쓴다(`{head}이다`). 받침 판정 자체는 josa 와 한 곳이다.
     """
-    w = SP.read(str(w)) if re.search(r'[A-Za-z0-9]$', str(w).strip()) else str(w)
-    ch = (w.strip() or 'a')[-1]
-    return a if ('가' <= ch <= '힣' and (ord(ch) - 0xAC00) % 28) else b
+    return J._pick(w, a, b)
 
 
 # ── 컷 ①  훅 — 질문 + 업종 히트맵 ──────────────────────────────────────────
@@ -171,17 +167,35 @@ def cut_hook(fa: dict) -> Cut:
         ex.append(f"장중 {_ab(itr['pct'])}%까지 올랐다가 결국 밀렸습니다.")
     sec2 = fa.get('second') or {}
     if sec2.get('d1') is not None:
-        ex.append(f"{sec2.get('name')}도 {_ab(sec2['d1'])}% "
+        # ⚠️ 조사를 박아 넣지 말 것(2026-12-01 #31) — 코스피가 올랐는데 코스닥이 내렸으면
+        #    '코스닥도' 가 아니라 '코스닥은' 이다. 첨가(도) / 대조(은는) 를 방향으로 고른다.
+        same = (sec2['d1'] >= 0) == ((d1 or 0) >= 0)
+        nm2 = sec2.get('name') or ''
+        ex.append(f"{nm2}{J.also(nm2, same)} {_ab(sec2['d1'])}% "
                   f"{'올랐습니다' if sec2['d1'] >= 0 else '내렸습니다'}.")
     hm = fa.get('heatmap') or []
     return Cut('hook', '오늘의 시장', _fit(p, ex),
                big=_pct(d1), big_label=f"{nm} {lead.get('close'):,.0f}" if lead.get('close') else nm,
-               note=_note([f"시총 상위 {len(hm)}종 업종 히트맵 · {fa.get('basis_label') or '오늘'} 기준" if hm else '',
+               note=_note([(f"시총 상위 {min(len(hm), _HEAT_N)}종 · {fa.get('basis_label') or '오늘'} 등락"
+                            if hm else ''),
                            f"거래대금 {fa['breadth']['turnover']}" if (fa['breadth'] or {}).get('turnover') else '']),
-               viz=(dict(type='heat', rows=hm, h=660) if hm else
-                    dict(type='spark', points=[x for x in (lead.get('spark') or []) if x is not None][-60:],
-                         caption='최근 60거래일 종가',
-                         dir='up' if (lead.get('spark') or [0, 0])[-1] >= (lead.get('spark') or [0, 0])[0] else 'down')))
+               viz=(dict(type='heat', rows=hm, h=660) if hm else _spark_viz(lead)))
+
+
+def _spark_viz(lead: dict) -> dict:
+    """히트맵이 없을 때의 대체 그림 — 60거래일 종가 선.
+
+    ⚠️ 선 색은 **60거래일 방향**이고 큰 숫자는 **오늘 등락**이다. 둘이 갈리는 날
+    (2026-11-27 미국판: 오늘 +1.6% 인데 선은 빨강) 설명이 없으면 색이 숫자를 뒤집는다.
+    그래서 캡션에 기간 등락을 같이 적는다(2026-12-01).
+    """
+    pts = [x for x in (lead.get('spark') or []) if x is not None][-60:]
+    cap = '최근 60거래일 종가'
+    if len(pts) >= 5 and pts[0]:
+        chg = (pts[-1] / pts[0] - 1) * 100
+        cap = f'최근 {len(pts)}거래일 종가 · 기간 {chg:+.1f}%'
+    return dict(type='spark', points=pts, caption=cap,
+                dir='up' if len(pts) >= 2 and pts[-1] >= pts[0] else 'down')
 
 
 # ── 컷 ②  시장 폭 — 최근 30거래일 상승 비율 막대 ────────────────────────────
@@ -238,7 +252,7 @@ def cut_megacaps(fa: dict) -> Cut | None:
         p = '대형주는 전부 내렸습니다.'
     else:
         p = f"대형주는 {up_n}종이 올랐습니다."
-    ex = [f"{top['name']}{_josa(top['name'], '이', '가')} {_ab(top['d1'])}% "
+    ex = [f"{top['name']}{J.i(top['name'])} {_ab(top['d1'])}% "
           f"{'올랐습니다' if (top.get('d1') or 0) >= 0 else '내렸습니다'}."]
     return Cut('breadth', '대형주', _fit(p, ex),
                big=_pct(top.get('d1')), big_label=top['name'],
@@ -292,17 +306,24 @@ def cut_leaders(fa: dict) -> Cut | None:
         secs = us[:3]
     feat = fa.get('featured') or fa.get('leaders') or []
     lead_s = secs[0]
-    p = (f"업종은 {lead_s[0]}{_josa(lead_s[0], '이', '가')} {_ab(lead_s[1], 0)}% "
+    p = (f"업종은 {lead_s[0]}{J.i(lead_s[0])} {_ab(lead_s[1], 0)}% "
          f"{'올라' if lead_s[1] >= 0 else '내려'} 가장 컸습니다.")
     ex = []
     if th:
-        ex.append(f"테마는 {th[0]['name'].split('/')[0]}{_josa(th[0]['name'].split('/')[0], '이', '가')} 앞섰습니다.")
+        ex.append(f"테마는 {th[0]['name'].split('/')[0]}{J.i(th[0]['name'].split('/')[0])} 앞섰습니다.")
     elif len(secs) > 1:
-        ex.append(f"{secs[1][0]}도 뒤를 이었습니다.")
+        same = (secs[1][1] >= 0) == (lead_s[1] >= 0)
+        ex.append(f"{secs[1][0]}도 뒤를 이었습니다." if same
+                  else f"{secs[1][0]}{J.eun(secs[1][0])} 반대로 움직였습니다.")
+    # 보조줄은 **화면에 그려지는 수**를 센다 — 원본 목록 길이를 세면 어긋난다(2026-12-01 #31:
+    #   보조줄 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3). 정본은 card9.LEAD_N.
+    from .card9 import LEAD_N
+    n_sec, n_th = min(len(secs), LEAD_N['sectors']), min(len(th), LEAD_N['themes'])
+    n_ft = len([x for x in feat[:LEAD_N['stocks']] if x.get('ret') is not None])
     return Cut('leaders', '주도 테마', _fit(p, ex),
                big=_pct(lead_s[1]), big_label=lead_s[0],
-               note=_note([f"강세 업종 {len(secs)}" + (f" · 테마 {len(th)}" if th else ''),
-                           f"특징주 {len(feat)}종은 화면에서" if feat else '']),
+               note=_note([f"강세 업종 {n_sec}" + (f" · 테마 {n_th}" if n_th else ''),
+                           f"특징주 {n_ft}종" if n_ft else '']),
                viz=dict(type='leaders', themes=th, sectors=secs, stocks=feat))
 
 
@@ -363,21 +384,52 @@ def build(fa: dict | None = None, kind: str = 'kr', **kw) -> Script:
     mk = '한국' if fa['kind'] == 'kr' else '미국'
     title = (f"{mk} 증시 {str(fa['date'])[5:].replace('-', '/')} — "
              f"{lead.get('name')} {_pct(lead.get('d1'))}, {fa['mag']}")
-    return Script(kind=fa['kind'], date=fa['date'], regime=fa['regime'], cuts=cuts, title=title,
+    return Script(kind=fa['kind'], date=fa['date'], regime=fa['regime'], cuts=cuts, xcheck=fa.get('xcheck') or [], title=title,
                   desc=f"{fa['date']} {mk} 장 마감 · 규칙 상태 {fa['gate']['head']}")
 
 
 # ── 린트 ────────────────────────────────────────────────────────────────────
+# ── 조사 검사 (2026-12-01 #31) ──────────────────────────────────────────────
+# `X도 내렸습니다` 가 '올랐습니다' 뒤에 오면 틀린 문장이다(첨가 조사로 대조를 말했다).
+_UP = re.compile(r'올랐|상승|급등|플러스|앞섰|올라|떴')
+_DN = re.compile(r'내렸|하락|급락|마이너스|밀렸|내려|빠졌')
+_ALSO = re.compile(r'([가-힣A-Za-z0-9&]+)도\s')
+
+
+def _dir_of(sen: str) -> int:
+    """문장의 방향 — +1 상승 · -1 하락 · 0 알 수 없음. 마지막에 나온 쪽이 그 문장의 결론이다."""
+    u = max((m.start() for m in _UP.finditer(sen)), default=-1)
+    d = max((m.start() for m in _DN.finditer(sen)), default=-1)
+    return 0 if u == d else (1 if u > d else -1)
+
+
+def josa_problems(say: str) -> list:
+    """한 컷 자막의 조사 문제. 빈 목록이면 통과."""
+    out = []
+    sens = [x for x in re.split(r'(?<=[.?!])\s+', say) if x.strip()]
+    prev = 0
+    for sen in sens:
+        cur = _dir_of(sen)
+        m = _ALSO.search(sen)
+        if m and prev and cur and prev != cur:
+            w = m.group(1)
+            out.append(f"'{w}도' 가 대조인데 첨가 조사다 → '{w}{J.eun(w)}': {sen}")
+        if cur:
+            prev = cur
+    return out
+
+
 def lint(s: Script) -> list:
     """발행 전 검사 — 빈 목록이면 통과. 하나라도 나오면 사람이 보기 전에 고친다."""
     bad = []
     if not (4 <= len(s.cuts) <= 5):
         bad.append(f'컷 {len(s.cuts)}개 — 4~5컷이어야 한다')
-    keys = [c.key for c in s.cuts]
-    if keys[-1] != 'rule':
-        bad.append('마지막 컷이 내 규칙이 아니다 — 결론과 유입이 거기 있다')
-    if not re.search(r'대시보드|사이트', s.cuts[-1].say):
-        bad.append('마지막 컷에 사이트 안내가 없다 — 쇼츠만 보고 끝난다(유입 0)')
+    # 컷이 없으면 아래 검사는 전부 마지막 컷을 본다 — 그냥 터지지 말고 문제로 적는다(2026-12-01)
+    if s.cuts:
+        if s.cuts[-1].key != 'rule':
+            bad.append('마지막 컷이 내 규칙이 아니다 — 결론과 유입이 거기 있다')
+        if not re.search(r'대시보드|사이트', s.cuts[-1].say):
+            bad.append('마지막 컷에 사이트 안내가 없다 — 쇼츠만 보고 끝난다(유입 0)')
     for i, c in enumerate(s.cuts, 1):
         tag = f'컷{i}({c.key})'
         n = len(c.say)
@@ -388,6 +440,7 @@ def lint(s: Script) -> list:
             bad.append(f'{tag} 매수·매도 권유 표현: {BAN.search(c.say).group(0)}')
         if WRITTEN.search(c.say):
             bad.append(f'{tag} 글 문체가 섞였다(기계 치환 흔적): {WRITTEN.search(c.say).group(0)}')
+        bad += [f'{tag} 조사 — {x}' for x in josa_problems(c.say)]
         for sen in [x for x in re.split(r'(?<=[.?!])\s+', c.say) if x.strip()]:
             k = len(_NUM.findall(_TERM.sub('△', sen)))
             if k > 1:
@@ -397,6 +450,12 @@ def lint(s: Script) -> list:
         if len(_NUM.findall(c.big)) > 1:
             bad.append(f'{tag} 큰 숫자가 2개 이상: {c.big}')
         bad += [f'{tag} 음성 — {x}' for x in SP.lint(c.spoken)]
+    # 같은 묶음으로 나가는 카드뉴스 캡션과 숫자가 갈리면 막는다(2026-12-01 #31).
+    #   반올림 차이('(경고)')는 막지 않고 적기만 한다 — 그걸로 발행을 멈추면 매일 멈춘다.
+    bad += [f'숫자 대조 — {x}' for x in (s.xcheck or []) if '(경고)' not in x]
+    for x in (s.xcheck or []):
+        if '(경고)' in x:
+            print(f'::warning::쇼츠 숫자 대조 — {x}')
     if not (TOTAL_LO <= s.sec <= TOTAL_HI):
         bad.append(f'전체 {s.sec:.1f}초 — {TOTAL_LO:.0f}~{TOTAL_HI:.0f}초를 벗어났다')
     return bad

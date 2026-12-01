@@ -49,10 +49,17 @@ def test_long_names_and_big_numbers_still_fit():
 
 
 def test_html_shows_the_same_sentence_as_the_voice():
-    """자막 = 음성 문장. 무음으로 보는 사람이 많다."""
+    """자막 = 음성 문장. 무음으로 보는 사람이 많다.
+
+    2026-12-01 자막이 **문장마다 <p>** 가 되고 숫자 덩어리에 <nobr> 가 붙었다(줄바꿈 품질).
+    글자는 그대로여야 하므로 태그만 걷어 내고 비교한다 — 단언을 느슨하게 한 게 아니라
+    같은 것을 같은 엄격함으로 비교하는 것이다.
+    """
     cs = cuts_of(CASES['급등·부분허용'])
     h = C9.html(cs[0], 1, len(cs), '2026-11-30')
-    assert cs[0]['say'].replace('&', '&amp;') in h
+    sub = re.search(r'<div class="sub"[^>]*>(.*?)</div>', h, re.S).group(1)
+    txt = re.sub(r'</?(?:nobr|p)>', '', re.sub(r'</p>\s*<p>', ' ', sub)).strip()
+    assert txt == cs[0]['say'].replace('&', '&amp;'), f'{txt!r} != {cs[0]["say"]!r}'
     assert 'animation' in h and '1080px' in h
 
 

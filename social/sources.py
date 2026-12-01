@@ -232,6 +232,45 @@ def gate(plan: dict, rec_facts: dict) -> dict:
                 lbl=next((((plan or {}).get('index') or {}).get('KR') or {}).get('lbl', '5주선') for _ in [0]))
 
 
+# 카드뉴스 캡션(`narrative.summary`)의 첫 구절 — "코스피 +1.2%(5,285), 코스닥 -0.7%."
+_SUM_IX = re.compile(r'([가-힣A-Za-z&]+)\s*([-−+]?\d+(?:\.\d+)?)%(?:\s*\(([\d,]+)\))?')
+
+
+def cross_check(f: dict, lead: dict, second: dict, heads: tuple) -> list:
+    """같은 묶음에서 나가는 **카드뉴스 캡션**과 **쇼츠**가 같은 숫자를 말하는지.
+
+    왜 필요한가 (2026-12-01, album-preview #31 로그)
+      캡션:  "코스피 +1.2%(5,285), 코스닥 -0.7%."
+      쇼츠 컷①: "오늘 코스피 1.1% 올랐는데…"
+      같은 날 같은 지수인데 숫자가 둘이다. 보는 사람에겐 둘 중 하나가 거짓말이다.
+      원인은 `indices[].d1` 이 소수 둘째 자리로 **이미 반올림된 값**이고 캡션은 원값으로
+      문장을 만들기 때문이다(1.154 → d1 1.15 → 쇼츠 1.1 / 캡션 1.2).
+
+    돌려주는 값은 문제 문장 목록이다. 0.15%p 를 넘게 갈리면 **데이터가 다른 것**이라
+    `script.lint` 가 발행을 막고, 그 안이면 반올림 차이라 경고만 남긴다.
+    """
+    out = []
+    txt = str(((f.get('narrative') or {}).get('summary') or ''))
+    if not txt:
+        return out
+    seen = {m.group(1): m for m in _SUM_IX.finditer(txt[:200])}
+    for nm, ix in ((heads[0], lead), (heads[1], second)):
+        m, d1 = seen.get(nm), ix.get('d1')
+        if not m or d1 is None:
+            continue
+        cap = float(m.group(2).replace('−', '-'))
+        if abs(cap - round(float(d1), 1)) > 1e-9:
+            gap = abs(cap - float(d1))
+            kind_ = '데이터가 다르다' if gap > 0.15 else '반올림이 갈린다'
+            out.append(f'{nm} 캡션 {cap:+.1f}% vs 쇼츠 {float(d1):+.1f}% — {kind_}'
+                       + ('' if gap > 0.15 else ' (경고)'))
+        if m.group(3) and ix.get('close') is not None:
+            lv = float(m.group(3).replace(',', ''))
+            if abs(lv - float(ix['close'])) > 1.0:
+                out.append(f'{nm} 지수 캡션 {lv:,.0f} vs 쇼츠 {float(ix["close"]):,.0f} — 데이터가 다르다')
+    return out
+
+
 def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -> dict:
     """원천 → 대본·카드가 쓰는 평평한 사전. 모든 숫자는 구조화 필드에서 온다."""
     raw = raw or load_raw(kind, base)
@@ -274,6 +313,7 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
     return dict(
         kind=kind, date=date, regime=reg, mag=mag,
         lead=lead, second=second,
+        xcheck=cross_check(f, lead, second, heads),
         intraday=_intraday(n.get('summary')),
         breadth=dict(up=up, down=dn, flat=fl, universe=uni,
                      rate=round(up / uni * 100, 1) if uni else None,
