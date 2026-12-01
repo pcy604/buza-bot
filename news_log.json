@@ -1,22 +1,5 @@
 [
  {
-  "at": "2026-11-22T21:03:44+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-11-23T07:12:57+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 143.1,
-  "why": "이미 보고된 스티어링 휠·페달 없는 Model Y 개발 소식 외에 비즈니스 관련 새로운 소식이 없습니다."
- },
- {
   "at": "2026-11-23T07:12:57+00:00",
   "ticker": "TSLA",
   "stage": "skip",
@@ -1844,5 +1827,22 @@
   "ticker": "PFE",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-01T05:43:29+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 17,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 34.5,
+  "why": "이미 알려진 중국 ESS 법인 설립 및 폴란드 ESS 양산 관련 재보도와 단순 주가·사회공헌 기사 외에 투자 관련 새 주요 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-01T05:43:30+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 17
  }
 ]

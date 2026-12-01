@@ -70,9 +70,9 @@
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "WDAY": {
-  "last_try": "2026-11-10T02:09:38.748996+00:00",
+  "last_try": "2026-12-01T05:57:51.541936+00:00",
   "fails": 0,
-  "last_ok": "2026-11-10T02:09:38.749005+00:00"
+  "last_ok": "2026-12-01T05:57:51.541943+00:00"
  },
  "FSLY": {
   "last_try": "2026-11-11T05:59:13.482507+00:00",
