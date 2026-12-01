@@ -1,53 +1,5 @@
 [
  {
-  "at": "2026-11-23T11:10:54+00:00",
-  "ticker": "089970.KQ",
-  "events": 6,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 78.0
- },
- {
-  "at": "2026-11-23T11:18:52+00:00",
-  "ticker": "PFE",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 477.7
- },
- {
-  "at": "2026-11-23T19:01:15+00:00",
-  "ticker": "AXTI",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 31.9
- },
- {
-  "at": "2026-11-23T19:02:13+00:00",
-  "ticker": "TSLA",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 57.4
- },
- {
-  "at": "2026-11-23T19:03:10+00:00",
-  "ticker": "031980.KQ",
-  "events": 2,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 56.4
- },
- {
-  "at": "2026-11-23T19:05:16+00:00",
-  "ticker": "036930.KQ",
-  "events": 2,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 125.5
- },
- {
   "at": "2026-11-23T19:07:34+00:00",
   "ticker": "373220.KS",
   "lang": "ko",
@@ -1860,5 +1812,68 @@
   "ticker": "036930.KQ",
   "stage": "skip",
   "events": 7
+ },
+ {
+  "at": "2026-12-01T11:00:47+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 11,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.8-flash",
+  "sec": 17.2,
+  "why": ""
+ },
+ {
+  "at": "2026-12-01T11:00:49+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 8,
+  "digest": 2,
+  "links_shown": 6,
+  "chars": 3015,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-01T11:02:24+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 3,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 94.3,
+  "why": ""
+ },
+ {
+  "at": "2026-12-01T11:02:25+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 2,
+  "digest": 1,
+  "links_shown": 2,
+  "chars": 1462,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-01T11:02:34+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 8.3,
+  "why": "경영진의 외부 리더 선정 기사 외에 투자 판단에 영향을 줄 만한 주요 기업 이벤트가 없습니다."
+ },
+ {
+  "at": "2026-12-01T11:02:34+00:00",
+  "ticker": "LLY",
+  "stage": "skip",
+  "events": 1
  }
 ]
