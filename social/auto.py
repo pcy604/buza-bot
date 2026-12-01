@@ -55,12 +55,16 @@ def _shorts(rec, photos_fn):
         return out['mp4']
     except Exception as e:
         detail = ' | '.join(getattr(e, 'problems', [])[:4]) or str(e)[:300]
-        print(f'  쇼츠 v3 실패 → v2: {type(e).__name__}: {detail}')
+        # ⚠️ ::error:: 다 — v2·v1 은 **다른 상품**이다(옛 가로 캡처 · 150초 · 6컷).
+        #   2026-12-01 #35: 대본 린트 한 줄('LS ELECTRIC')에 v3 가 막혀 v2 가 나갔고,
+        #   로그만 보면 '쇼츠 v2 150초' 라 성공처럼 보였다. 조용히 다른 걸 내보내면 안 된다.
+        print(f'::error::쇼츠 v3 실패 → **옛 v2 로 떨어진다**(다른 상품이다): '
+              f'{type(e).__name__}: {detail}', flush=True)
     try:
         import shorts_v2
         return shorts_v2.build(rec, Path(tempfile.mkdtemp()))
     except Exception as e:
-        print('  쇼츠 v2 실패 → v1:', str(e)[:300])
+        print('::error::쇼츠 v2 실패 → v1(가장 오래된 판):', str(e)[:300], flush=True)
         import report_shorts as RS
         return RS.build(rec, photos_fn(), Path(tempfile.mkdtemp()))
 

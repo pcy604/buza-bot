@@ -414,3 +414,46 @@ def test_money_cut_names_a_real_stock_not_just_a_sector():
                          featured=[], new_high_names=[], us_sectors=[], leaders=[]))
     assert '가온전선이' in c.say and '15.6%' in c.say, c.say
     assert '돈은 전선으로' in c.say
+
+
+# ── 읽을 수 없는 이름이 대본을 죽이지 않는가 (#35) ──────────────────────────
+def test_unreadable_name_is_dropped_from_speech_not_the_whole_script():
+    """#35: 대장주가 'LS ELECTRIC' 이라 음성 린트가 걸려 쇼츠가 옛 v2(150초·6컷)로 떨어졌다.
+
+    종목 이름은 끝이 없다 — 사전에 없는 이름 하나로 상품이 통째로 바뀌면 안 된다.
+    이름은 화면에 남고 음성에서만 빠진다('나머지는 사이트에서' 가 이 제품의 설계다).
+    """
+    from social import speech as SP
+    from social.script import cut_leaders
+    fa = dict(regime='up', sectors_up=[('전력기기', 8.3)], sectors_dn=[], themes_full=[],
+              sector_leads=[dict(sector='전력기기', ret=8.3, lead='XYZ Corp', lead_ret=8.1, n=18)],
+              featured=[dict(name='XYZ Corp', ret=8.1, tag='거래대금 1위')],
+              new_high_names=[], us_sectors=[], leaders=[])
+    c = cut_leaders(fa)
+    assert SP.lint(c.spoken) == [], c.spoken
+    assert 'XYZ' not in c.say
+    assert 'XYZ Corp' in str(c.viz), '화면에서까지 빼면 안 된다'
+
+
+def test_common_korean_tickers_with_english_names_are_speakable():
+    """'LS ELECTRIC'·'POSCO홀딩스' 같은 흔한 이름은 사전에 있어야 한다 — 매번 빠지면 손해다."""
+    from social import speech as SP
+    for n in ('LS ELECTRIC', 'POSCO홀딩스', 'SK스퀘어', 'NAVER', 'HMM', 'KT&G', 'CJ제일제당'):
+        assert SP.readable(n), f'{n} → {SP.read(n)}'
+
+
+def test_leaders_cut_passes_speech_lint_with_that_days_real_name():
+    from social import speech as SP
+    from social.script import cut_leaders
+    c = cut_leaders(dict(regime='up', sectors_up=[('전력기기', 8.3)], sectors_dn=[], themes_full=[],
+                         sector_leads=[dict(sector='전력기기', ret=8.3, lead='LS ELECTRIC',
+                                            lead_ret=8.1, n=18)],
+                         featured=[], new_high_names=[], us_sectors=[], leaders=[]))
+    assert 'LS ELECTRIC' in c.say and SP.lint(c.spoken) == [], (c.say, SP.lint(c.spoken))
+
+
+def test_v3_failure_is_an_error_not_a_quiet_downgrade():
+    """v2·v1 은 다른 상품이다(가로 캡처 · 150초 · 6컷). 조용히 떨어지면 아무도 모른다."""
+    src = (ROOT / 'social/auto.py').read_text(encoding='utf-8')
+    i = src.index('쇼츠 v3 실패')
+    assert '::error::' in src[max(0, i - 200):i + 80], '경고 수준이 너무 낮다'

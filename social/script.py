@@ -367,13 +367,19 @@ def cut_leaders(fa: dict) -> Cut | None:
     nhn = fa.get('new_high_names') or []
     lead_s = secs[0]
     nm_s = lead_s[0]
-    p = f"오늘 돈은 {nm_s}{J.ro(nm_s)} 갔습니다."
+    # 업종 이름조차 못 읽으면(영문 업종) 그 이름 없이 말한다 — 대본이 통째로 죽는 것보다 낫다
+    p = (f"오늘 돈은 {nm_s}{J.ro(nm_s)} 갔습니다." if SP.readable(nm_s)
+         else '오늘 돈이 몰린 업종이 뚜렷했습니다.')
     # 그 업종의 **대장주 이름** 하나 — 업종 이름 열보다 구체적이고, 내일 찾아볼 것이 생긴다.
     #   문장은 둘까지다. 셋이 되면 컷이 9초를 넘고 종목을 줄줄이 읽는 꼴이 된다(2026-11-30 차니).
-    top = next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None), None)
+    #   ⚠️ **읽을 수 없는 이름은 음성에 넣지 않는다**(2026-12-01 #35). 그날 대장주가
+    #      'LS ELECTRIC' 이라 음성 린트가 걸렸고, 쇼츠가 통째로 옛 v2(150초·6컷)로 떨어졌다.
+    #      이름은 화면에 남는다 — '나머지는 사이트에서' 가 이 제품의 설계다.
+    top = next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None
+                and SP.readable(x.get('lead'))), None)
     if top:
         ex = [f"{top['lead']}{J.i(top['lead'])} {_ab(top['lead_ret'])}% 올랐습니다."]
-    elif th:
+    elif th and SP.readable(th[0]['name'].split('/')[0]):
         t0 = th[0]['name'].split('/')[0]
         ex = [f"테마는 {t0}{J.i(t0)} {_ab(th[0]['ret'])}% 앞섰습니다."]
     else:
