@@ -788,3 +788,31 @@ def test_subtitle_box_is_pushed_to_the_bottom():
     """차니 ⑤: 자막 상자를 최대한 아래로 — 그림이 쓸 공간이 그만큼 늘어난다."""
     from social import card9 as C9
     assert '.foot{flex:0 0 auto;margin-top:auto' in C9.CSS
+
+
+def test_stacked_hero_image_does_not_crowd_out_the_main_one(tmp_path):
+    """#46 실물: 지수 카드가 세로를 먹어 **히트맵이 62%만** 보였다.
+
+    위에 오는 것은 ① 차트까지만 쓰고(DUO_KEEP) ② 조금 좁게 둔다(SHARE).
+    둘 다 '주인공은 히트맵' 이라는 차니의 1순위를 지키려는 장치다.
+    """
+    from PIL import Image
+    from social.card9 import _shot_fit
+    from social.shots import DUO_KEEP, SHARE, _duo, _stack
+    assert 0.5 < DUO_KEEP < 0.85 and 0.7 <= SHARE['heat'] < 1.0
+    for k in ('ix_kr', 'ix_kq'):
+        Image.new('RGB', (760, 760), 'white').save(tmp_path / f'{k}.png')
+    Image.new('RGB', (1520, 1250), 'white').save(tmp_path / 'heat.png')
+    duo = _duo(tmp_path, {'ix_kr': str(tmp_path / 'ix_kr.png'),
+                          'ix_kq': str(tmp_path / 'ix_kq.png')})
+    with Image.open(duo) as im:
+        dw, dh = im.size
+    assert dh < 760 * 0.9, '지수 카드는 차트까지만 쓴다(5일·1개월·고점 줄은 뺀다)'
+    st = _stack(tmp_path, 'heat', [duo, str(tmp_path / 'heat.png')])
+    with Image.open(st) as im:
+        sw, sh = im.size
+    with Image.open(_shot_fit(st)) as im:
+        fh = im.size[1]
+    head = int(dh * sw * SHARE['heat'] / dw) + int(sw * 0.018)
+    shown = (fh - head) / (1250 * sw / 1520)
+    assert shown >= 0.75, f'히트맵이 {shown:.0%} 밖에 안 보인다'

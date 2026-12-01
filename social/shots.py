@@ -33,14 +33,28 @@ CUT_SHOT = {
 DUO = ('ix_kr', 'ix_kq')
 
 
+# 지수 카드에서 **차트까지만** 쓴다. 아래 3줄(5일·1개월·고점)은 쇼츠에서 뺀다 —
+#   그 세 줄이 카드 높이의 1/3을 먹고, 그만큼 히트맵이 잘렸다(2026-12-02 #46 실물).
+#   차니의 1순위는 "히트맵 훨씬 더 크게" 다.
+DUO_KEEP = 0.68
+# 컷에서 **맨 위 그림이 차지할 폭의 비율**. 1.0 이면 아래 그림과 같은 폭.
+#   컷① 은 히트맵이 주인공이라 지수 카드를 조금 좁게 둔다.
+SHARE = {'hook': 0.82, 'heat': 0.82}
+
+
 def _duo(out_dir: Path, got: dict):
-    """코스피·코스닥 카드 두 장을 **나란히** 한 장으로 (차니: 히트맵 위에 이쁘게)."""
+    """코스피·코스닥 카드 두 장을 **나란히** 한 장으로 (차니: 히트맵 위에 이쁘게).
+
+    각 카드는 위에서 DUO_KEEP 만큼만 쓴다 — 이름·지수·등락률·차트까지.
+    """
     a, b = got.get('ix_kr'), got.get('ix_kq')
     if not (a and b):
         return a or b
     try:
         from PIL import Image
-        with Image.open(a) as ia, Image.open(b) as ib:
+        with Image.open(a) as ia0, Image.open(b) as ib0:
+            ia = ia0.crop((0, 0, ia0.width, int(ia0.height * DUO_KEEP)))
+            ib = ib0.crop((0, 0, ib0.width, int(ib0.height * DUO_KEEP)))
             h = max(ia.height, ib.height)
             ia2 = ia.resize((int(ia.width * h / ia.height), h))
             ib2 = ib.resize((int(ib.width * h / ib.height), h))
@@ -132,12 +146,16 @@ def _stack(out_dir: Path, key: str, paths: list):
         from PIL import Image
         ims = [Image.open(x).convert('RGB') for x in ps]
         w = max(i.width for i in ims)
-        rs = [i.resize((w, int(i.height * w / i.width))) for i in ims]
+        # 위에 오는 것(지수 카드)은 **조금 좁게** 둔다 — 아래 주인공(히트맵)과 같은 폭으로
+        #   늘리면 세로를 그만큼 더 먹어 주인공이 잘린다(2026-12-02 #46: 히트맵 62%만 보였다).
+        share = [SHARE.get(key, 1.0)] + [1.0] * (len(ims) - 1)
+        rs = [i.resize((int(w * sh), int(i.height * w * sh / i.width)))
+              for i, sh in zip(ims, share)]
         gap = int(w * 0.018)
         out = Image.new('RGB', (w, sum(i.height for i in rs) + gap * (len(rs) - 1)), '#ffffff')
         y = 0
         for i in rs:
-            out.paste(i, (0, y))
+            out.paste(i, ((w - i.width) // 2, y))        # 좁은 것은 가운데로
             y += i.height + gap
         f = Path(out_dir) / f'stack_{key}.png'
         out.save(f)
