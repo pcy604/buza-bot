@@ -169,10 +169,13 @@ def test_leaders_cut_speaks_only_one_or_two_names():
     assert n <= 2, f'문장이 3개 이상이다({n}): {c.say}'
 
 
-def test_hilo_cut_states_the_reversal():
-    """오늘 급등했어도 신저가가 더 많으면 그 말을 해야 한다 — 한 방향만 보여 주면 과장이다."""
-    c = next(x for x in SC.build(CASES['급등·부분허용']).cuts if x.key == 'hilo')
-    assert '신저가' in c.say and ('급등했는데도' in c.say or '더 많' in c.say), c.say
+def test_weekly_highs_are_stated_in_the_breadth_cut():
+    """오늘 급등했어도 신저가가 더 많으면 그 말을 해야 한다 — 한 방향만 보여 주면 과장이다.
+
+    2026-12-02: 그 말은 컷②('시장 폭')로 옮겼다 — 그 컷의 화면이 상승 비율 + 주간 신고/신저다.
+    """
+    c = next(x for x in SC.build(CASES['급등·부분허용']).cuts if x.key == 'breadth')
+    assert '신저가' in c.say and '종입니다' in c.say, c.say
 
 
 def test_regime_wording_actually_differs():

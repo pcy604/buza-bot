@@ -201,13 +201,16 @@ def test_overflowing_leaders_is_shrunk_not_a_build_failure():
 
 
 def test_limit_up_count_is_on_screen():
-    """'상한가 21종 · 하한가 0종' — 하루를 한 줄로 말하는 가장 센 숫자."""
-    from social.script import cut_breadth
-    c = cut_breadth(dict(kind='kr', regime='up', limit_up=dict(up=21, down=0),
-                         breadth=dict(rate=81.0, up=1024, down=201, flat=33, universe=1258),
-                         breadth_hist=[dict(date=f'd{i}', up=50, down=50, flat=0) for i in range(30)],
-                         flow_today={'외국인': [28857.0, '+2.9조']}))
-    assert '상한가 21종' in c.note and '하한가 0종' in c.note, c.note
+    """'상한가 21종 · 하한가 0종' — 하루를 한 줄로 말하는 가장 센 숫자.
+
+    2026-12-02: 수급·상한가는 컷③('수급과 업종')으로 옮겼다 — 그 컷의 캡처가 그 자리다.
+    """
+    from social.script import cut_hilo
+    c = cut_hilo(dict(kind='kr', regime='up', limit_up=dict(up=21, down=0),
+                      sectors_up=[('전선', 10.0)], sectors_dn=[('의료용품', -2.4)],
+                      flow_today={'외국인': [28857.0, '+2.9조'], '기관': [-10342.0, '-1.0조']}))
+    assert c.big == '21종' and '상한가' in c.big_label, (c.big, c.big_label)
+    assert '하한가 0종' in c.note and '외국인 +2.9조' in c.note, c.note
 
 
 def test_gauge_shows_a_verdict_per_row():
@@ -342,32 +345,42 @@ def test_spark_caption_explains_its_colour():
 def _fa(d1):
     from social.sources import regime_of
     reg, mag = regime_of(d1)
-    return dict(lead=dict(name='코스피', d1=d1, close=5277), second=dict(name='코스닥', d1=-0.7),
-                regime=reg, mag=mag, breadth={}, heatmap=[], intraday={},
-                hilo_weekly=[('2026-11-27', 13, 367)], hilo={})
+    return dict(kind='kr', sectors_up=[('전선', 10.0)], sectors_dn=[('의료용품', -2.4)],
+                flow_today={'외국인': [28857.0, '+2.9조']}, limit_up=dict(up=21, down=0),
+                date='2026-12-02', lead=dict(name='코스피', d1=d1, close=5277), second=dict(name='코스닥', d1=-0.7),
+                regime=reg, mag=mag, heatmap=[], intraday={},
+                breadth=dict(rate=44.0, up=440, down=560, flat=0, universe=1000),
+                breadth_hist=[dict(date=f'd{i}', up=50, down=50, flat=0) for i in range(30)],
+                themes_full=[], sector_leads=[], featured=[], gainers=[], new_high_names=[],
+                us_sectors=[], leaders=[], plan={}, rule_checks=[],
+                gate=dict(state='partial', head='부분 허용', lbl='5주선', basis='2026-11-27',
+                          rows=[dict(lab='코스피', rule_ok=False, live_gap=1.9, live_on=True),
+                                dict(lab='코스닥', rule_ok=True, live_gap=7.0, live_on=True)]),
+                hilo_weekly=[('2026-11-27', 13, 367)],
+                hilo=dict(nh=13, nl=367, nl_over_nh_weeks=7))
 
 
-def test_cut3_does_not_call_a_11_percent_day_a_surge():
+def test_cut2_does_not_call_a_11_percent_day_a_surge():
     """#34 실물: 오늘 +1.1% 인데 컷③ 이 '급등했는데도' 라고 했다.
 
     regime 'up' 은 +0.7%(FLAT_BAND)부터, '급등' 은 +2.0%(BIG_MOVE)부터다.
     컷① 은 같은 날을 '올랐는데' 라고 불렀다 — 한 영상이 같은 사실을 두 세기로 말했다.
     """
-    from social.script import cut_hilo, cut_hook
+    from social.script import cut_breadth, cut_hook
     fa = _fa(1.1)
     assert fa['mag'] == '상승'
-    assert '급등' not in cut_hilo(fa).say, cut_hilo(fa).say
-    assert '올랐는데도' in cut_hilo(fa).say
-    assert '올랐는데' in cut_hook(fa).say
+    assert '급등' not in cut_breadth(fa).say, cut_breadth(fa).say
+    assert '올랐습니다' in cut_hook(fa).say and '급등' not in cut_hook(fa).say
 
 
-def test_cut1_and_cut3_always_agree_on_the_strength_word():
-    """어느 등락률에서도 두 컷이 같은 낱말을 쓴다."""
-    from social.script import cut_hilo, cut_hook
-    for d1, word in ((4.9, '급등'), (1.1, '올랐'), (0.8, '올랐')):
+def test_no_cut_overstates_the_day():
+    """어느 컷도 그날보다 센 낱말을 쓰지 않는다(+1.1% 를 '급등' 이라 하지 않는다)."""
+    from social.script import build
+    for d1 in (4.9, 1.1, 0.8):
         fa = _fa(d1)
-        h1, h3 = cut_hook(fa).say, cut_hilo(fa).say
-        assert word in h1 and word in h3, f'{d1:+.1f}%: 컷①«{h1[:24]}» 컷③«{h3[:24]}»'
+        says = ' '.join(c.say for c in build(fa, kind='kr').cuts)
+        if fa['mag'] != '급등':
+            assert '급등' not in says, f'{d1:+.1f}%: {says}'
 
 
 # ── 한·미 판정이 그 시장 것인가 (2026-12-01) ────────────────────────────────
@@ -435,20 +448,25 @@ def test_hook_uses_global_only_when_our_index_is_quiet():
     assert '나스닥' in say and '제자리' in say, say
 
 
-def test_breadth_cut_links_flow_to_market_width():
-    """수급과 시장 폭을 **접속어로** 잇는다 — 방향이 갈리면 '그런데'."""
+def test_breadth_cut_matches_its_capture_topic():
+    """컷② 의 화면은 **상승 종목 비율 + 주간 신고가·신저가**다 — 말도 같은 주제여야 한다.
+
+    2026-12-02 까지 화면은 신고가인데 말은 수급이었다(차니 ②).
+    """
     from social.script import cut_breadth
     bh = [dict(date=f'd{i}', up=50, down=50, flat=0) for i in range(30)]       # 평균 50%
-    weak = cut_breadth(dict(kind='kr', regime='up', breadth=dict(rate=44.0, up=440, down=560,
-                                                                flat=0, universe=1000),
-                            breadth_hist=bh, flow_today={'외국인': [28857.0, '+2.9조'],
-                                                         '기관': [-10342.0, '-1.0조']}))
-    assert '외국인' in weak.say and '그런데' in weak.say and '밑돕니다' in weak.say, weak.say
-    assert '외국인 +2.9조' in weak.note and '기관 -1.0조' in weak.note
-    strong = cut_breadth(dict(kind='kr', regime='up', breadth=dict(rate=81.0, up=810, down=190,
-                                                                  flat=0, universe=1000),
-                              breadth_hist=bh, flow_today={'외국인': [28857.0, '+2.9조']}))
-    assert '그리고' in strong.say and '웃돕니다' in strong.say, strong.say
+    fa = dict(kind='kr', regime='up', breadth=dict(rate=44.0, up=440, down=560,
+                                                   flat=0, universe=1000),
+              breadth_hist=bh, hilo_weekly=[('2026-11-27', 13, 367)],
+              hilo=dict(nh=13, nl=367, nl_over_nh_weeks=7),
+              flow_today={'외국인': [28857.0, '+2.9조']})
+    c = cut_breadth(fa)
+    assert '44%' in c.say and '밑돕니다' in c.say, c.say
+    assert '신저가' in c.say and '367' in c.say, c.say
+    assert '외국인' not in c.say, '수급은 컷③ 이 말한다'
+    strong = cut_breadth(dict(fa, breadth=dict(rate=81.0, up=810, down=190, flat=0,
+                                               universe=1000)))
+    assert '웃돕니다' in strong.say, strong.say
 
 
 def test_money_cut_names_a_real_stock_not_just_a_sector():
@@ -527,6 +545,8 @@ def test_every_cut_has_a_site_capture_mapped():
     from social import shot as SH
     from social.shots import CUT_SHOT
     from social.script import build
+    import os
+    os.environ.setdefault('SCREENER_DIR', '../stock-dashboard')
     keys = [c.key for c in build(kind='kr').cuts]
     for k in keys:
         assert k in CUT_SHOT or k == 'hook', f'컷 {k} 에 대응하는 사이트 캡처가 없다'
@@ -535,7 +555,7 @@ def test_every_cut_has_a_site_capture_mapped():
     for cut, (shot_keys, cap) in CUT_SHOT.items():
         for sk in shot_keys:
             assert sk in known, f'{cut} → {sk} 는 shot.py 에 없는 키다'
-        assert cap.startswith('사이트 · '), f'{cut} 캡션이 어느 자리인지 안 알려 준다: {cap}'
+        assert cap and not cap.startswith('사이트'), f'{cut} 캡션: {cap}'
     for sk in DUO:
         assert sk in SH.REGION_TEXT, f'{sk} 를 찍을 자리가 없다'
 
@@ -547,7 +567,7 @@ def test_capture_replaces_the_drawn_viz_and_keeps_it_as_fallback():
     n = apply(cuts, {'heat': '/tmp/a.png'})
     assert n == 1
     assert cuts[0]['viz'] == dict(type='shot', path='/tmp/a.png',
-                                  caption='사이트 · 지수와 업종 히트맵')
+                                  caption='지수와 업종 히트맵')
     assert cuts[0]['viz_drawn']['type'] == 'heat', '직접 그린 그림은 되돌아갈 자리로 남겨 둔다'
     assert cuts[1]['viz']['type'] == 'hilo', '캡처가 없는 컷은 그대로 직접 그린다'
 
@@ -570,8 +590,10 @@ def test_capture_image_is_shown_whole_within_its_slot():
     """폭은 꽉 쓰고 세로는 자리를 넘지 않는다. 자르기는 이미지 단계에서 이미 끝났다."""
     from social import card9 as C9
     assert '.shot img{width:100%%;max-height:100%%' in C9.CSS
-    html = C9._viz(dict(type='shot', path='/tmp/x.png', caption='사이트 · 업종 히트맵'))
-    assert '/tmp/x.png' in html and '사이트 · 업종 히트맵' in html
+    html = C9._viz(dict(type='shot', path='/tmp/x.png', caption='업종 히트맵'))
+    assert '/tmp/x.png' in html
+    # 2026-12-02 차니: 회색 '사이트 · …' 캡션은 화면에서 뺀다 — 자리만 먹는다
+    assert 'vcap' not in html and '업종 히트맵' not in html
 
 
 # ── 어떤 날이 와도 대본이 린트를 통과하는가 (2026-12-01 #41) ────────────────
@@ -699,23 +721,23 @@ def test_tall_capture_is_cropped_so_it_can_fill_the_width(tmp_path):
             return im.size
 
     assert after(1290, 1000) == (1290, 1000), '비율이 맞으면 건드리지 않는다'
-    w, h = after(1290, 1700)
-    assert h < 1700 and h / w < 1700 / 1290, '세로로 긴 것은 잘라서 카드에 맞춘다'
-    assert h >= 1700 * (1 - SHOT_CROP) - 1, f'{1 - h / 1700:.0%} 나 잘랐다'
+    tall = int(1290 * SHOT_H / SHOT_W) + 400        # 자리보다 확실히 긴 것
+    w, h = after(1290, tall)
+    assert h < tall, '세로로 긴 것은 잘라서 카드에 맞춘다'
+    assert h >= tall * (1 - SHOT_CROP) - 1, f'{1 - h / tall:.0%} 나 잘랐다'
     assert 0 < SHOT_CROP < 0.5 and SHOT_W > 0 and SHOT_H > 0
 
 
-def test_wide_charts_are_captured_at_a_wider_viewport():
-    """#43: 히트맵을 폰 폭(430px)으로 찍어 1290×1700 이 됐고 카드 폭의 69%만 썼다.
+def test_grid_cards_are_captured_wide_and_the_heatmap_stays_tall():
+    """#43 에선 히트맵을 넓게 찍었지만, 2026-12-02 차니 1-2: **길쭉하게**(폰 폭 그대로).
 
-    가로로 퍼지는 그림은 조금 넓게 찍어야 9:16 카드에 비율이 맞는다.
+    캡션·워터마크를 빼고 여백을 줄여 그림 자리가 1240px 이 됐으므로 전체가 들어간다.
+    8칸·막대 차트는 `.hm-two` 가 570px 이상에서 2열이 되므로 넓게 찍는다.
     """
-    from social.shots import WIDE, CUT_SHOT
-    assert WIDE.get('heatmap'), '히트맵은 넓게 찍어야 한다'
-    assert 600 <= WIDE['heatmap'] <= 900, WIDE
+    from social.shots import CUT_SHOT, WIDE
+    assert 'heatmap' not in WIDE, '히트맵은 폰 폭 그대로 — 길쭉해야 전체가 들어간다'
     assert 'heatmap' in CUT_SHOT['heat'][0]
-    # 2×2 로 담는 8칸·막대 차트도 넓게 — `.hm-two` 는 570px 이상에서 2열이 된다
-    for k in ('today_a', 'today_b', 'week52_kr'):
+    for k in ('today_a', 'today_b', 'week52_kr', 'trend_kr'):
         assert WIDE.get(k, 0) >= 570, f'{k} 는 넓게 찍어야 2열이 된다: {WIDE}'
 
 
@@ -775,7 +797,7 @@ def test_cut1_carries_the_index_cards_and_the_heatmap():
 def test_page2_is_breadth_then_weekly_highs_korea_only():
     """차니 ②: 2페이지 위에 상승 종목 비율, 아래에 주간 52주 신고가·신저가(한국만)."""
     from social.shots import CUT_SHOT
-    assert CUT_SHOT['breadth'][0] == ('trend', 'week52_kr')
+    assert CUT_SHOT['breadth'][0] == ('trend_kr', 'week52_kr')
 
 
 def test_the_eight_boxes_are_split_into_two_2x2_pages():

@@ -160,10 +160,14 @@ def _heat_note(hm: list, basis: str) -> str:
         if (r.get('mc') or 0) > 0 and r.get('ret') is not None:
             secs.setdefault(str(r.get('sec') or '기타'), []).append(r)
     if len(secs) < 2:                                  # 업종 정보가 없는 판 — 종목만 그린다
-        return f"시총 상위 {min(len(hm), HEAT_N)}종 · {basis} 등락"
+        return f"시총 상위 {min(len(hm), HEAT_N)}종" + (
+            '' if str(basis).startswith('오늘') else f' · {basis}')
     big = sorted(secs.items(), key=lambda kv: -sum(x['mc'] for x in kv[1]))[:HEAT_SECTORS]
     n = sum(min(len(v), 12) for _, v in big)
-    return f"시총 상위 {n}종 · 업종 {len(big)}묶음 · {basis} 등락"
+    # 2026-12-02 차니 1-3: '오늘 등락' 은 뺀다 — 히트맵이 색으로 이미 말한다.
+    #   다만 기준이 오늘이 아니면(미국 = 최근 1주) 그건 남긴다. 없으면 거짓이 된다.
+    bs = '' if str(basis).startswith('오늘') else f' · {basis}'
+    return f"시총 상위 {n}종 · 업종 {len(big)}묶음{bs}"
 
 
 # ── 컷 ①  훅 — 질문 + 업종 히트맵 ──────────────────────────────────────────
@@ -275,10 +279,10 @@ def _flow_line(fa: dict) -> tuple:
 
 
 def cut_breadth(fa: dict) -> Cut | None:
-    """② 시장 체력 — **수급 + 시장 폭**을 한 컷에서 맞붙인다 (2026-12-01 차니).
+    """② 시장 폭 — **상승 종목 비율 + 주간 52주 신고가·신저가** (2026-12-02 차니 ②).
 
-    훅에서 "지수와 체감이 다르다" 고 물었으면, 여기서 그 체력을 숫자로 답한다.
-    외국인이 사도 상승 종목이 평균을 밑돌면 장세는 좋지 않다 — 그 인과가 이 컷의 일이다.
+    화면은 사이트의 그 두 카드다(한국만). 대본도 같은 주제여야 한다 —
+    *오늘 몇 %가 올랐나* → *그게 추세인가*. 전에는 화면은 신고가인데 말은 수급이었다.
 
     ⚠️ 분모를 섞지 않는다(2026-11-23 ui_home 사고). breadth_hist 와 breadth_all 은 같은 계열이다.
     """
@@ -287,39 +291,35 @@ def cut_breadth(fa: dict) -> Cut | None:
     if b.get('rate') is None:
         return cut_megacaps(fa)
     rate = b['rate']
-    flow_say, flow_screen = _flow_line(fa)
-    # 상한가·하한가 — 사이트 '시장 폭' 카드의 그 줄. 하루를 한 줄로 말하는 가장 센 숫자다.
-    lu = fa.get('limit_up') or {}
-    lim = (f"상한가 {lu['up']}종 · 하한가 {lu['down']}종"
-           if lu.get('up') is not None and (lu.get('up') or lu.get('down')) else '')
-    # ⚠️ 막대가 1~2개뿐인데 '최근 30거래일' 이라 적으면 거짓이다(미국은 로그를 2026-12-01 에 시작했다).
     avg = (sum(r['up'] / max(r['up'] + r['down'] + r['flat'], 1) for r in bh) / len(bh) * 100
            if len(bh) >= 10 else None)
-    if flow_say:
-        p = flow_say                                   # 돈이 누구 손에서 움직였나 — 한 문장 한 숫자
-        if avg is not None:
-            # 수급과 체력을 **접속어로** 잇는다. 같은 방향이면 '그리고', 갈리면 '그런데'.
-            #   평균값(45%)은 말하지 않는다 — 한 문장 한 숫자이고, '밑돈다' 로 뜻은 다 전해진다.
-            bull = rate >= avg
-            ex = [f"{'그리고' if bull else '그런데'} 오른 종목은 {rate:.0f}%로 "
-                  f"{len(bh)}거래일 평균을 {'웃돕니다' if bull else '밑돕니다'}."]
-        else:
-            ex = [f"오른 종목은 {rate:.0f}%입니다."]
-    else:                                              # 수급이 없는 판(미국) — 시장 폭만
-        p = (f"시총 상위 중 {rate:.0f}%가 올랐습니다." if reg == 'up' else
-             f"시총 상위 중 오른 건 {rate:.0f}%뿐입니다." if reg == 'down' else
-             f"오른 종목은 {rate:.0f}%로 반반이었습니다.")
-        ex = [f"최근 {len(bh)}거래일 평균은 {avg:.0f}%였습니다."] if avg is not None else []
-        if b.get('turnover'):
-            ex.append(f"거래대금은 {b['turnover']}원이었습니다.")
+    if avg is not None:
+        bull = rate >= avg
+        p = (f"오른 종목은 {rate:.0f}%로 {len(bh)}거래일 평균을 "
+             f"{'웃돕니다' if bull else '밑돕니다'}.")
+    else:
+        p = f"오른 종목은 {rate:.0f}%입니다."
+    rows = fa.get('hilo_weekly') or []
+    hl = fa.get('hilo') or {}
+    nh, nl = (rows[-1][1], rows[-1][2]) if rows else (hl.get('nh'), hl.get('nl'))
+    ex = []
+    if nh is not None and nl is not None:
+        ex.append(f"주간 52주 신저가는 {nl}종입니다." if nl > nh
+                  else f"주간 52주 신고가는 {nh}종입니다.")
+        wk = hl.get('nl_over_nh_weeks')
+        ex.append(f"신저가가 더 많은 주가 {wk}주째입니다." if (nl > nh and wk)
+                  else f"신고가는 {nh}종입니다.")
+    else:                       # 주간 자료가 없는 판 — 그래도 30자는 채운다(린트가 막는다)
+        ex.append(f"내린 종목은 {b['down']:,}종입니다." if b.get('down') else
+                  f"{b.get('universe', 0):,}종목을 셌습니다.")
     bl = fa.get('basis_label') or '오늘'
     return Cut('breadth', '시장 폭', _fit(p, ex),
                big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                big_tone='up' if rate >= 50 else 'down',
-               note=_note([lim, flow_screen or f"{b.get('basis_txt') or bl} 수익률 기준",
-                           (f'{b.get("basis_txt") or bl} · 최근 {len(bh)}거래일 상승 비율' if len(bh) >= 10
-                            else (f'{b.get("basis_txt") or bl} · 상승 비율 기록 {len(bh)}일째' if bh
-                                  else f'{b.get("basis_txt") or bl} 분포'))], limit=48),
+               note=_note([f"{b.get('basis_txt') or bl} 기준",
+                           (f'최근 {len(bh)}거래일 상승 비율' if len(bh) >= 10
+                            else (f'상승 비율 기록 {len(bh)}일째' if bh else '오늘 분포')),
+                           f"신고가 {nh} · 신저가 {nl}" if nh is not None else ''], limit=52),
                viz=(dict(type='b30', rows=bh) if len(bh) >= 10 else
                     dict(type='stack', up=b['up'], flat=b.get('flat') or 0, down=b['down'])))
 
@@ -349,32 +349,34 @@ def cut_megacaps(fa: dict) -> Cut | None:
 
 # ── 컷 ③  추세 반전 — 주간 52주 신고가·신저가 ───────────────────────────────
 def cut_hilo(fa: dict) -> Cut | None:
-    """사이트 '주간 52주 신고가·신저가' 차트.
+    """③ 수급과 업종 — 사이트 '오늘의 시장' 8칸의 **앞 네 칸**(시장 폭·수급·강세/약세 업종).
 
-    이 컷의 일은 **반전**이다. 오늘 급등했어도 신저가가 더 많으면 그 말을 해야 한다.
-    한 방향만 보여 주면 과장이 된다(2026-11-30 차니: 수치 대비 반전 1줄 필수).
+    컷 키는 `hilo` 그대로다(캡처 매핑·테스트가 이 키를 쓴다). 내용은 화면과 맞췄다 —
+    2026-12-02 까지 화면은 수급·업종인데 말은 주간 신고가였다.
     """
-    rows = fa.get('hilo_weekly') or []
-    hl = fa.get('hilo') or {}
-    nh, nl = (rows[-1][1], rows[-1][2]) if rows else (hl.get('nh'), hl.get('nl'))
-    if nh is None or nl is None:
+    say, screen = _flow_line(fa)
+    secs = (fa['sectors_dn'] if fa['regime'] == 'down' else fa['sectors_up']) \
+        or fa['sectors_up'] or fa['sectors_dn'] \
+        or sorted(fa.get('us_sectors') or [], key=lambda x: -x[1])[:3]
+    lu = fa.get('limit_up') or {}
+    if not say and not secs:
         return None
-    reg = fa['regime']
-    wk = hl.get('nl_over_nh_weeks')
-    if nl > nh:
-        # 앞 컷(시장 체력)의 결론을 '그래서' 로 받는다 — 컷이 따로 놀면 서사가 아니다.
-        p = (f"오늘 {_YIELD.get(fa['mag'], '올랐는데도')} 주간 신저가는 {nl}종입니다."
-             if reg == 'up' else f"그래서 주간 신저가가 {nl}종입니다.")
-        ex = [f"신저가가 더 많은 주가 {wk}주째입니다." if wk else f"신고가는 {nh}종뿐입니다."]
-    else:
-        p = f"그래도 주간 신고가가 {nh}종으로 더 많습니다."
-        ex = [f"신저가는 {nl}종입니다."]
-    return Cut('hilo', '추세는 아직', _fit(p, ex),
-               big=f"{nl}종" if nl > nh else f"{nh}종",
-               big_label='이번 주 52주 신저가' if nl > nh else '이번 주 52주 신고가',
-               big_tone='down' if nl > nh else 'up',
-               note=_note([f"신고가 {nh} · 신저가 {nl}", '주간 · 최근 10주'], limit=34),
-               viz=dict(type='hilo', rows=rows))
+    p = say or '오늘 돈이 몰린 업종이 뚜렷했습니다.'
+    ex = []
+    if secs and SP.readable(secs[0][0]):
+        nm = secs[0][0]
+        ex.append(f"업종은 {nm}{J.i(nm)} 가장 셌습니다.")
+    dn = fa['sectors_dn'] if fa['regime'] != 'down' else fa['sectors_up']
+    if dn and SP.readable(dn[0][0]):
+        ex.append(f"반대로 {dn[0][0]}{J.eun(dn[0][0])} 밀렸습니다.")
+    big = (f"{lu['up']}종" if lu.get('up') else
+           (f"{secs[0][1]:+.1f}%" if secs else ''))
+    lab = ('오늘 상한가' if lu.get('up') else (secs[0][0] if secs else ''))
+    return Cut('hilo', '수급과 업종', _fit(p, ex),
+               big=big or '-', big_label=lab, big_tone='up' if lu.get('up') else 'auto',
+               note=_note([screen, f"하한가 {lu['down']}종" if lu.get('down') is not None else ''],
+                          limit=46),
+               viz=dict(type='hilo', rows=fa.get('hilo_weekly') or []))
 
 
 # ── 컷 ④  주도 테마·종목 ────────────────────────────────────────────────────
@@ -403,18 +405,20 @@ def cut_leaders(fa: dict) -> Cut | None:
     by_n = {x['sector']: x.get('n') for x in sl}
     secs3 = [(n, v, by_n.get(n)) for n, v in secs]
     # 업종 이름조차 못 읽으면(영문 업종) 그 이름 없이 말한다 — 대본이 통째로 죽는 것보다 낫다
-    p = (f"오늘 돈은 {nm_s}{J.ro(nm_s)} 갔습니다." if SP.readable(nm_s)
-         else '오늘 돈이 몰린 업종이 뚜렷했습니다.')
+    # 업종 강약은 **컷③ 이 말했다** — 여기는 테마와 오늘 가장 많이 오른 종목이다(2026-12-02).
+    t0 = th[0]['name'].split('/')[0] if th else ''
+    if t0 and SP.readable(t0):
+        p = f"테마는 {t0}{J.i(t0)} 앞섰습니다."
+    elif SP.readable(nm_s):
+        p = f"오늘 돈은 {nm_s}{J.ro(nm_s)} 갔습니다."
+    else:
+        p = '오늘 돈이 몰린 곳이 뚜렷했습니다.'
     #   ⚠️ **읽을 수 없는 이름은 음성에 넣지 않는다**(2026-12-01 #35) — 이름은 화면에 남는다.
-    top = next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None
-                and SP.readable(x.get('lead'))), None)
-    if top:
-        ex = [f"{top['lead']}{J.i(top['lead'])} {_ab(top['lead_ret'])}% 올랐습니다."]
-    elif gn and SP.readable(gn[0]['name']):
+    if gn and SP.readable(gn[0]['name']):
         ex = [f"{gn[0]['name']}{J.eun(gn[0]['name'])} {_ab(gn[0]['ret'])}% 올랐습니다."]
-    elif th and SP.readable(th[0]['name'].split('/')[0]):
-        t0 = th[0]['name'].split('/')[0]
-        ex = [f"테마는 {t0}{J.i(t0)} {_ab(th[0]['ret'])}% 앞섰습니다."]
+    elif (top := next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None
+                       and SP.readable(x.get('lead'))), None)):
+        ex = [f"{top['lead']}{J.i(top['lead'])} {_ab(top['lead_ret'])}% 올랐습니다."]
     else:
         ex = [f"업종 전체가 {_ab(lead_s[1], 0)}% "
               f"{'올랐습니다' if lead_s[1] >= 0 else '내렸습니다'}."]

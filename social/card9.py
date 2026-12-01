@@ -64,7 +64,8 @@ SITE = _site()
 #   2026-12-01: 자막을 10~12자씩 끊으면서 글상자가 한두 줄 길어져 그림이 눌렸다(감사기가 잡았다).
 #   1504 는 416px 을 비워 두는 값이라 과했다 — 유튜브 쇼츠 UI 는 대개 230px 안쪽이다.
 #   2026-12-01: 캡처가 들어오면서 자막 아래 420px 이 통째로 비었다 → 1680(아래 240px).
-SAFE = dict(left=40, right=940, top=130, bottom=1680)
+#   2026-12-02 차니: 위아래 흰 공백을 더 줄여 그림 자리를 키운다 → 76 ~ 1772.
+SAFE = dict(left=40, right=940, top=76, bottom=1772)
 FPS = 30
 ANIM_MS = 600                                             # 등장 모션 전체 길이
 
@@ -149,7 +150,9 @@ CSS = """
 html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
 body{font-family:%(family)s;color:var(--ink);-webkit-font-smoothing:antialiased}
 /* 오른쪽 144px 은 좋아요·댓글 버튼 자리 — 글자가 들어가면 손가락에 가린다 */
-.stage{position:absolute;inset:0;padding:140px 144px 420px var(--pad);display:flex;flex-direction:column;overflow:hidden}
+/* 2026-12-02 차니 1-1: 위아래 흰 공백을 줄여 그림 자리를 키운다(140/420 → 76/148).
+   아래 148px 은 쇼츠 UI(설명·버튼)에 비워 둔다. */
+.stage{position:absolute;inset:0;padding:76px 144px 148px var(--pad);display:flex;flex-direction:column;overflow:hidden}
 .stage::after{ /* 오른쪽 버튼 영역 — 글자가 침범하지 않게 눈으로도 보이게 하지 않는다(투명) */
   content:'';position:absolute;top:0;right:0;width:144px;height:100%%}
 .top{display:flex;align-items:center;gap:20px;height:52px;flex:0 0 auto}
@@ -158,11 +161,11 @@ body{font-family:%(family)s;color:var(--ink);-webkit-font-smoothing:antialiased}
 .dots{margin-left:auto;display:flex;gap:10px}
 .dots i{width:26px;height:8px;border-radius:4px;background:var(--line)}
 .dots i.on{background:var(--gold)}
-h1{font-size:76px;font-weight:900;letter-spacing:-.03em;line-height:1.14;margin-top:34px;flex:0 0 auto}
+h1{font-size:76px;font-weight:900;letter-spacing:-.03em;line-height:1.14;margin-top:18px;flex:0 0 auto}
 body.wide h1{font-size:64px;margin-top:24px}
-body.shot h1{font-size:60px;margin-top:20px}
-body.shot .viz{margin-top:20px}
-body.shot .foot{margin-top:18px}
+body.shot h1{font-size:58px;margin-top:10px}
+body.shot .viz{margin-top:14px}
+body.shot .foot{margin-top:auto;padding-top:14px}
 body.wide .hero{margin-top:18px}
 body.wide .lab{font-size:34px;margin-top:8px}
 body.wide .viz{margin-top:22px}
@@ -828,7 +831,7 @@ def _subtitle(say: str) -> str:
 
 
 # 캡처가 들어갈 자리(px). 세로는 컷마다 조금 다르지만 이 비율에 맞춰 이미지를 **직접 자른다**.
-SHOT_W, SHOT_H = 900, 870   # 자막을 바닥으로 내린 뒤 실측한 그림 자리(2026-12-02)
+SHOT_W, SHOT_H = 900, 1240   # 캡션·워터마크를 빼고 여백을 줄인 뒤의 그림 자리(2026-12-02)
 SHOT_CROP = 0.30        # 원본 세로의 이만큼까지만 버린다. 더 버려야 하면 그냥 작게 넣는다.
 
 
@@ -872,10 +875,8 @@ def _shots(paths, caption: str = '') -> str:
         return ''
     if len(ps) == 1:
         return _shot(ps[0], caption)
-    cap = f"<div class='vcap'>{_esc(caption)}</div>" if caption else ''
-    # 여러 장이면 각각이 자리의 일부만 쓴다 — 비율대로 나눠 갖게 두고 넘치지 않게만 한다
     imgs = ''.join(f"<img src='{Path(x).resolve().as_uri()}' alt=''>" for x in ps)
-    return f"{cap}<div class='shots'>{imgs}</div>"
+    return f"<div class='shots'>{imgs}</div>"
 
 
 def _shot(path, caption: str = '', fit: str = '') -> str:
@@ -890,8 +891,8 @@ def _shot(path, caption: str = '', fit: str = '') -> str:
     if not path:
         return ''
     src = _shot_fit(path).resolve().as_uri()
-    cap = f"<div class='vcap'>{_esc(caption)}</div>" if caption else ''
-    return f"{cap}<div class='shot {fit or 'contain'}'><img src='{src}' alt=''></div>"
+    # 2026-12-02 차니: 회색 '사이트 · …' 캡션은 뺀다 — 자리만 먹고 아무것도 안 알려 준다.
+    return f"<div class='shot {fit or 'contain'}'><img src='{src}' alt=''></div>"
 
 
 def _viz(v: dict) -> str:
@@ -974,7 +975,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
   {hero}
   <div class="viz">{_viz(cut.get('viz'))}</div>
   <div class="foot">
-    <div class="wm" data-fit="wm"><b>STOCK STUDIAN</b><span>{_esc(SITE)}</span></div>
+    {'' if vz == 'shot' else f'<div class="wm" data-fit="wm"><b>STOCK STUDIAN</b><span>{_esc(SITE)}</span></div>'}
     {f'<div class="note" data-fit="note">{_esc(_note_of(cut))}</div>' if _note_of(cut) else ''}
     <div class="sub" data-fit="sub">{_subtitle(cut.get('say'))}</div>
   </div>
