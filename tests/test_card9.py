@@ -94,11 +94,24 @@ def test_shoot_captures_the_entrance_motion(tmp_path):
 
 
 def test_overflow_is_raised_not_swallowed(tmp_path):
-    """넘치면 영상을 만들지 않고 멈춘다 — 조용히 잘린 영상이 나가는 것보다 낫다."""
+    """넘치면 **줄여서 다시 그리고**, 그래도 안 되면 멈춘다 (2026-12-01).
+
+    옛 계약은 '넘치면 바로 멈춘다' 였다. 그 때문에 5px 넘친 컷 하나로 영상이 통째로
+    옛 v2 로 떨어졌다(#36·#39). 이제 `_fit_page` 가 재고 줄인다 — 줄여도 안 될 때만 멈춘다.
+    조용히 잘린 영상이 나가지 않는다는 점은 그대로다.
+    """
     cs = cuts_of(CASES['급등·부분허용'])[:1]
-    cs[0]['say'] = '아주 긴 자막을 억지로 넣어 본다. ' * 12
+    cs[0]['say'] = '아주 긴 자막을 억지로 넣어 본다. ' * 40      # 줄여도 못 담을 양
     with pytest.raises(C9.Overflow):
         C9.shoot(cs, tmp_path, '2026-11-30', frames=False)
+
+
+def test_a_small_overflow_is_shrunk_instead_of_failing(tmp_path):
+    """#36: 컷④ 가 16px 넘쳐 영상이 통째로 다른 상품이 됐다. 그 정도는 줄여서 담는다."""
+    cs = cuts_of(CASES['급등·부분허용'])[:1]
+    cs[0]['say'] = '조금 긴 자막을 넣어 본다. ' * 5
+    made = C9.shoot(cs, tmp_path, '2026-11-30', frames=False)      # 예외 없이 그려져야 한다
+    assert made
 
 
 # ── 사이트와 같은 화면인가 (2026-11-30 "대시보드 모바일 버전처럼 통일") ──────────

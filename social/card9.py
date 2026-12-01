@@ -165,6 +165,10 @@ body.wide .viz{margin-top:22px}
 .hero{margin-top:30px;flex:0 0 auto}
 /* line-height 를 1 밑으로 두면 큰 글자가 줄상자를 넘는다(2026-11-30 208>196) */
 .num{font-size:180px;font-weight:900;line-height:1.08;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.hero.duo{display:flex;gap:26px;align-items:flex-start}
+.hero.duo .ix{flex:1 1 0;min-width:0}
+.num.duo{font-size:104px;letter-spacing:-.035em;line-height:1.06}
+.hero.duo .lab{font-size:34px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .num.sm{font-size:112px;letter-spacing:-.03em;line-height:1.06}
 .num.up{color:var(--up)} .num.dn{color:var(--dn)} .num.flat{color:var(--ink)}
 .lab{font-size:40px;color:var(--ink2);margin-top:14px;font-weight:700}
@@ -181,6 +185,11 @@ body.wide .viz{margin-top:22px}
 .row.dn .track i,.row.dn .vl{color:var(--dn)} .row.dn .track i{background:var(--dn)}
 .zero{position:absolute;top:-10px;bottom:-10px;width:3px;background:var(--line)}
 .spark{width:100%%;flex:1 1 auto;min-height:240px;max-height:420px;display:block}
+/* 사이트 캡처 — 비율 그대로, 남는 쪽을 비운다(잘라 내면 숫자가 사라진다) */
+.shot{flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+.shot img{max-width:100%%;max-height:100%%;width:auto;height:auto;display:block;
+          border-radius:14px;box-shadow:0 2px 14px rgba(22,24,29,.07)}
+.shot.cover img{width:100%%;height:100%%;object-fit:cover;object-position:top center}
 .vcap{font-size:34px;color:var(--ink3);margin-bottom:-6px}
 .jg{display:block;font-size:26px;font-weight:700;font-style:normal;margin-top:4px;
     padding:2px 10px;border-radius:7px;width:fit-content}
@@ -733,10 +742,14 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
 
 
 
-# 자막 한 줄 길이 (2026-12-01 차니) — **모바일 한 줄 10~12자**.
-#   브라우저 자동 줄바꿈은 글상자 폭에 맞춰 18자쯤에서 끊는다. 휴대폰에서 보면 눈이 가로로
-#   길게 움직여 읽는 속도가 영상 속도를 못 따라간다. 그래서 줄을 **여기서 직접 나눈다.**
-SUB_MIN, SUB_MAX = 10, 12
+# 자막 한 줄 길이. 줄은 브라우저가 아니라 여기서 나눈다(낱말 가운데를 안 자르려고).
+#   2026-12-01 1차: 10~12자. → 차니 "오른쪽에 왤캐 공간이 비는거야".
+#   글상자 실폭은 838px(SAFE 900 − padding 52 − border 10)이고 한글은 글꼴 크기만큼 먹는다.
+#   글꼴은 **가장 긴 줄에서 거꾸로 계산**한다(`SUB_W / maxlen`) — 줄 길이와 글꼴을 따로
+#   고르면 어느 한쪽이 늘 어긋난다. 그래서 한 줄 상한을 19자까지 열어 둬도 안 넘친다.
+SUB_W = 838            # 글상자 실폭(px). SAFE 900 − padding 52 − border 10
+SUB_H = 400            # 글상자가 쓸 수 있는 세로(px) — 이보다 커지면 그림을 밀어낸다
+SUB_MIN, SUB_MAX = 13, 19
 # 숫자 + 단위 + 바로 뒤 동사는 한 덩어리 — 줄 끝에서 '0.3%' / '내렸습니다' 로 갈리면 읽기 나쁘다
 _CHUNK = re.compile(r'^[-−+]?\d[\d,.]*\s*(?:%p|%|퍼센트포인트|퍼센트|조원|조|억원|억|원|배|종목|종|개)?$')
 
@@ -772,7 +785,9 @@ def _wrap(sen: str, lo: int = SUB_MIN, hi: int = SUB_MAX) -> list:
             if tail is None:
                 continue
             over = max(len(line) - hi, 0)
-            cost = (hi - len(line)) ** 2 + over * 60 + (12 if len(line) < 4 else 0)
+            # 마지막 줄이 아닌데 반쪽도 안 차면 크게 벌준다 — '오늘 코스피(6자)' 같은 줄이 생긴다
+            cost = ((hi - len(line)) ** 2 + over * 60
+                    + (40 if (j < n and len(line) < hi * 0.6) else 0))
             if j == n:
                 cost *= 0.35                       # 마지막 줄이 짧은 건 자연스럽다
             if best[i] is None or cost + tail[0] < best[i][0]:
@@ -793,10 +808,30 @@ def _subtitle(say: str) -> str:
         ls = _wrap(_esc(sen))
         n += len(ls)
         out.append('<p>' + ''.join(f'<i>{l}</i>' for l in ls) + '</p>')
-    # 줄이 적으면 크게, 많으면 조금 작게 — 글상자가 그림을 밀어내지 않도록. 쇼츠 자막이 원래 그렇다.
-    #   10~12자 규칙을 지키면 46자 대본이 5~6줄이 된다. 46px 고정이면 글상자만 370px 을 먹는다.
-    fs = 52 if n <= 3 else 47 if n == 4 else 42 if n == 5 else 38
+    # 글꼴은 **가장 긴 줄**과 **줄 수**에서 거꾸로 계산한다 — 둘을 따로 고르면 늘 어긋난다.
+    #   한글 한 글자는 글꼴 크기만큼 먹는다(가로), 줄 높이는 1.34배(세로).
+    longest = max((len(l) for p_ in out for l in re.findall(r'<i>(.*?)</i>', p_)), default=1)
+    fs = int(min(52, SUB_W / max(longest, 1), SUB_H / max(n * 1.34, 1)))
+    fs = max(fs, 30)
     return f"<div class='subin' style='font-size:{fs}px'>{''.join(out)}</div>"
+
+
+def _shot(path, caption: str = '', fit: str = 'contain') -> str:
+    """그림 자리에 **사이트 화면 캡처** 그대로 (2026-12-01 차니).
+
+    왜 직접 그리기를 그만뒀나
+      2026-11-30 첫 지적은 "width=1300 가로 캡처를 9:16 에 우겨넣어 글자가 작다" 였다.
+      거기서 '캡처가 틀렸으니 처음부터 다시 그리자' 로 갔는데, 옳은 답은 **폰 폭으로 캡처**였다.
+      대시보드는 반응형이라 430px 로 열면 차니가 보내 준 그 폰 화면이 그대로 나온다.
+      직접 그리는 바람에 넘침·줄바꿈·라벨 크기 같은 **애초에 없었어야 할 버그**를 열 번 고쳤고,
+      무엇보다 사이트와 **다른 그림**이 나가 유입된 사람이 같은 화면을 못 알아봤다.
+      (`social/shot.py` 에 캡처 설비가 다 있었다 — REGION_CLIP 주석에 차니가 전에 한 같은 말이 있다.)
+    """
+    if not path:
+        return ''
+    src = Path(path).resolve().as_uri()
+    cap = f"<div class='vcap'>{_esc(caption)}</div>" if caption else ''
+    return f"{cap}<div class='shot {fit}'><img src='{src}' alt=''></div>"
 
 
 def _viz(v: dict) -> str:
@@ -815,6 +850,8 @@ def _viz(v: dict) -> str:
         return _bars30(v.get('rows'))
     if t == 'hilo':
         return _hilo(v.get('rows'))
+    if t == 'shot':
+        return _shot(v.get('path'), v.get('caption') or '', v.get('fit') or 'contain')
     if t == 'leaders':
         return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [],
                         v.get('gainers') or [], int(v.get('drop') or 0))
@@ -846,8 +883,20 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
     sm = (' sm' if (not re.search(r'\d', big)) or len(re.sub(r'[^0-9A-Za-z가-힣]', '', big)) > 5
           or vz in ('heat', 'leaders') else '')
     dots = ''.join(f"<i class='{'on' if i < idx else ''}'></i>" for i in range(total))
-    hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
-            f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
+    duo = cut.get('duo') or None
+    if big and duo and duo.get('big'):
+        # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥).
+        #   한 지수만 크게 띄우면 "코스닥은 왜 언급 없는데?" 가 된다.
+        d2 = _tone(duo['big'], 'auto')
+        hero = (f"<div class='hero duo' data-fit='big'>"
+                f"<div class='ix'><div class='num duo {cls}'>{_esc(big)}</div>"
+                f"<div class='lab'>{_esc(cut.get('big_label'))}</div></div>"
+                f"<div class='ix'><div class='num duo {d2}'>{_esc(duo['big'])}</div>"
+                f"<div class='lab'>{_esc(duo.get('lab') or '')}"
+                f"{(' ' + duo['sub']) if duo.get('sub') else ''}</div></div></div>")
+    else:
+        hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
+                f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
 <style>{CSS % dict(family=FAMILY)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{'wide' if vz in ('heat', 'leaders') else ''}">
 <div class="stage">
@@ -926,7 +975,7 @@ def _fit_page(pg, c: dict, i: int, n: int, date: str, write) -> list:
          #39: 미국판 컷②가 445>440 으로 5px 넘쳤는데 축소가 컷④에만 있어 영상이 통째로
          옛 v2(6초·2컷)로 떨어졌다. **손잡이는 모든 컷에 있어야 한다.**
     """
-    is_lead = (c.get('viz') or {}).get('type') == 'leaders'
+    is_lead = (c.get('viz') or {}).get('type') == 'leaders'   # 캡처 컷은 덜어 낼 재료가 없다
     base = dict(c)
     for k in range(MAX_SHRINK + 1):
         cc = base
@@ -1025,7 +1074,7 @@ if __name__ == '__main__':
     out = Path(next((a for a in sys.argv[1:] if a.startswith('/') or a.startswith('.')), 'social/out/card9'))
     s = SC.build(kind=kind)
     cuts = [dict(key=c.key, title=c.title, say=c.say, big=c.big, big_label=c.big_label,
-                 big_tone=c.big_tone, note=c.note, viz=c.viz) for c in s.cuts]
+                 big_tone=c.big_tone, note=c.note, duo=c.duo, viz=c.viz) for c in s.cuts]
     made = shoot(cuts, out, s.date, frames='--frames' in sys.argv)
     print(f'{len(made)}장 → {out}')
     for p, _, i in made:

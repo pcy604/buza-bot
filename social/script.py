@@ -61,6 +61,7 @@ class Cut:
     big_label: str = ''
     big_tone: str = 'auto'        # auto(부호대로 색) | flat(등락이 아닌 값은 칠하지 않는다)
     note: str = ''               # 화면 보조 한 줄(출처·주도주)
+    duo: dict | None = None      # 큰 숫자를 둘 나란히(코스피·코스닥) — 사이트 글로벌 마켓처럼
     viz: dict = field(default_factory=dict)
 
     @property
@@ -194,11 +195,10 @@ def cut_hook(fa: dict) -> Cut:
             and ((d1 >= 0) != (rate >= 50)) and abs(d1) >= 0.4)
     ex = []
     if flip and d1 >= 0:
-        p = f"{nm}{J.eun(nm)} {_ab(d1)}% 올랐는데, 왜 내 계좌는 파랄까요?"
-        ex.append(f"오른 종목은 {rate:.0f}%뿐입니다.")
+        # 2026-12-01 차니: '왜 내 계좌는 파랄까요?' 는 뺀다 — 수사 말고 사실로 말한다.
+        p = f"{nm}{J.eun(nm)} {_ab(d1)}% 올랐지만, 오른 종목은 {rate:.0f}%뿐입니다."
     elif flip:
-        p = f"{nm}{J.eun(nm)} {_ab(d1)}% 내렸는데, 왜 내 계좌는 빨갈까요?"
-        ex.append(f"오른 종목이 {rate:.0f}%나 됩니다.")
+        p = f"{nm}{J.eun(nm)} {_ab(d1)}% 내렸지만, 오른 종목은 {rate:.0f}%입니다."
     elif (nd is not None and abs(nd) >= 1.5 and abs(d1 or 0) < 1.0
           and fa['kind'] == 'kr'):
         # ⚠️ '우리 지수가 조용한 날' 에만 쓴다. 이 조건이 없으면 급등일에도 나스닥 이야기로
@@ -211,18 +211,24 @@ def cut_hook(fa: dict) -> Cut:
     else:
         verb = _MOVE.get((reg, fa['mag']), '움직였는데')
         p = f"오늘 {nm} {_ab(d1)}% {verb}, 지금 사도 될까요?"
-        if rate is not None:
-            ex.append(f"종목 {rate:.0f}%가 같이 {'올랐습니다' if (d1 or 0) >= 0 else '내렸습니다'}.")
+        # 상승 비율은 **컷②가 할 말**이다 — 여기서 쓰면 둘째 지수가 길이에 밀린다
     sec2 = fa.get('second') or {}
-    if not ex and sec2.get('d1') is not None:
-        # ⚠️ 조사를 박아 넣지 말 것(2026-12-01 #31) — 방향이 갈리면 '도' 가 아니라 '은/는' 이다.
+    #   둘째 지수(코스닥·나스닥)는 **빠지면 안 된다**(2026-12-01 차니: "코스닥은 왜 언급 없는데?").
+    #   길이에 밀려 사라지지 않게 **맨 앞 후보**로 넣는다.
+    if sec2.get('d1') is not None:
+        # ⚠️ 조사를 박아 넣지 말 것(#31) — 방향이 갈리면 '도' 가 아니라 '은/는' 이다.
         same = (sec2['d1'] >= 0) == ((d1 or 0) >= 0)
         nm2 = sec2.get('name') or ''
+        #   글로벌 훅에서는 우리 지수 서술이 먼저다 — 그래서 뒤에 붙인다.
         ex.append(f"{nm2}{J.also(nm2, same)} {_ab(sec2['d1'])}% "
                   f"{'올랐습니다' if sec2['d1'] >= 0 else '내렸습니다'}.")
     hm = fa.get('heatmap') or []
     return Cut('hook', '오늘의 시장', _fit(p, ex),
                big=_pct(d1), big_label=f"{nm} {lead.get('close'):,.0f}" if lead.get('close') else nm,
+               # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥)
+               duo=(dict(lab=sec2.get('name'), big=_pct(sec2.get('d1')),
+                         sub=f"{sec2['close']:,.0f}" if sec2.get('close') else '')
+                    if sec2.get('d1') is not None else None),
                note=_note([_heat_note(hm, fa.get('basis_label') or '오늘') if hm else '',
                            f"거래대금 {b['turnover']}" if b.get('turnover') else '']),
                viz=(dict(type='heat', rows=hm, h=660) if hm else _spark_viz(lead)))
@@ -302,7 +308,7 @@ def cut_breadth(fa: dict) -> Cut | None:
         if b.get('turnover'):
             ex.append(f"거래대금은 {b['turnover']}원이었습니다.")
     bl = fa.get('basis_label') or '오늘'
-    return Cut('breadth', '시장 체력', _fit(p, ex),
+    return Cut('breadth', '시장 폭', _fit(p, ex),
                big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                big_tone='up' if rate >= 50 else 'down',
                note=_note([lim, flow_screen or f"{b.get('basis_txt') or bl} 수익률 기준",

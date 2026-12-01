@@ -33,6 +33,7 @@ from pathlib import Path
 
 from . import card9 as C9
 from . import script as SC
+from . import shots as SHOTS
 from . import speech as SP
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -188,6 +189,13 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
     (out_dir / 'script.json').write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding='utf-8')
 
     cuts = doc['cuts']
+    # ── 그림은 **사이트 화면 캡처**가 원칙이다 (2026-12-01 차니).
+    #   쇼츠가 히트맵·막대·칩을 다시 그리는 바람에 사이트와 다른 그림이 나갔고, 캡처였으면
+    #   없었을 버그(넘침·줄바꿈·라벨 크기)를 열 번 넘게 고쳤다. 캡처를 못 하면 그때만 직접 그린다.
+    shots = SHOTS.grab([c['key'] for c in cuts] + ['heat'], out_dir / 'shots',
+                       'US' if s.kind == 'daily' else 'KR')
+    n = SHOTS.apply(cuts, shots)
+    print(f'  그림: 사이트 캡처 {n}컷 · 직접 그린 것 {len(cuts) - n}컷', flush=True)
     frames = C9.shoot(cuts, out_dir, s.date, frames=not png_only)     # 넘치면 여기서 Overflow
     pngs = [p for p, _, _ in frames if re.fullmatch(r'cut\d\d\.png', p.name)]
     if png_only:

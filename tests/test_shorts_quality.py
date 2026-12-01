@@ -412,14 +412,16 @@ def test_kr_rule_cut_uses_the_korean_check_line():
 
 # ── 서사가 인과로 이어지는가 (2026-12-01 차니 ①) ───────────────────────────
 def test_hook_leads_with_the_reversal_when_index_and_breadth_disagree():
-    """"코스피는 +1.1%인데, 왜 내 계좌는 파랄까?" — 지수와 체감이 갈린 날의 훅."""
+    """지수와 체감이 갈린 날은 그 사실로 연다 — "코스피는 1.1% 올랐지만, 오른 종목은 44%뿐"."""
     from social.script import cut_hook
     fa = dict(kind='kr', regime='up', mag='상승', lead=dict(name='코스피', d1=1.1, close=5277),
               second=dict(name='코스닥', d1=-0.7), breadth=dict(rate=44.0), heatmap=[],
               overseas=dict(ndq=dict(d1=2.3)))
     say = cut_hook(fa).say
-    assert '왜 내 계좌는 파랄까요?' in say and '44%' in say, say
-    assert '나스닥' not in say, '반전이 있는 날에는 반전이 글로벌보다 세다'
+    # 2026-12-01 차니: '왜 내 계좌는 파랄까요?' 같은 수사는 뺀다 — 사실로 말한다.
+    assert '올랐지만' in say and '44%뿐입니다' in say, say
+    assert '파랄까요' not in say and '나스닥' not in say, say
+    assert '코스닥' in say, '둘째 지수는 빠지면 안 된다'
 
 
 def test_hook_uses_global_only_when_our_index_is_quiet():
@@ -514,3 +516,55 @@ def test_sectors_survive_every_drop_level():
     assert full['sectors'] == LEAD_N['sectors']
     for d in range(MAX_SHRINK + 1):
         assert _leaders_plan([], [('S0', 1.0, 4)], [], [], d)['sectors'] == 1
+
+
+# ── 그림은 사이트 캡처가 원칙 (2026-12-01 차니) ─────────────────────────────
+def test_every_cut_has_a_site_capture_mapped():
+    """쇼츠가 사이트 화면을 **다시 그리지 않고** 가져다 쓰는가.
+
+    2026-11-30 첫 지적은 "가로 캡처를 9:16 에 우겨넣어 글자가 작다" 였는데, 거기서
+    '처음부터 다시 그리자' 로 간 것이 모든 사달의 뿌리였다. 옳은 답은 **폰 폭으로 캡처**다.
+    """
+    from social import shot as SH
+    from social.shots import CUT_SHOT
+    from social.script import build
+    keys = [c.key for c in build(kind='kr').cuts]
+    for k in keys:
+        assert k in CUT_SHOT or k == 'hook', f'컷 {k} 에 대응하는 사이트 캡처가 없다'
+    known = set(SH.CARDS) | set(SH.REGIONS) | set(SH.REGION_TEXT) | set(SH.REGION_CLIP)
+    for cut, (shot_key, cap) in CUT_SHOT.items():
+        assert shot_key in known, f'{cut} → {shot_key} 는 shot.py 에 없는 키다'
+        assert cap.startswith('사이트 · '), f'{cut} 캡션이 어느 자리인지 안 알려 준다: {cap}'
+
+
+def test_capture_replaces_the_drawn_viz_and_keeps_it_as_fallback():
+    from social.shots import apply
+    cuts = [dict(key='hook', viz=dict(type='heat', rows=[])),
+            dict(key='hilo', viz=dict(type='hilo', rows=[]))]
+    n = apply(cuts, {'heat': '/tmp/a.png'})
+    assert n == 1
+    assert cuts[0]['viz'] == dict(type='shot', path='/tmp/a.png', caption='사이트 · 업종 히트맵')
+    assert cuts[0]['viz_drawn']['type'] == 'heat', '직접 그린 그림은 되돌아갈 자리로 남겨 둔다'
+    assert cuts[1]['viz']['type'] == 'hilo', '캡처가 없는 컷은 그대로 직접 그린다'
+
+
+def test_missing_capture_does_not_stop_the_build(monkeypatch, tmp_path, capsys):
+    """사이트에 못 닿아도 영상은 나간다 — 발행이 멈추는 것보다 낫다."""
+    from social import shots as S
+    monkeypatch.delenv('SHORTS_NOSHOT', raising=False)
+    monkeypatch.setattr(S, 'shot', None, raising=False)
+    import sys
+    import types
+    bad = types.ModuleType('social.shot')
+    bad.shot_cards = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('사이트에 못 닿는다'))
+    monkeypatch.setitem(sys.modules, 'social.shot', bad)
+    assert S.grab(['hook', 'hilo'], tmp_path) == {}
+    assert '::warning::' in capsys.readouterr().out
+
+
+def test_capture_image_keeps_its_aspect_ratio():
+    """잘라 내면 숫자가 사라진다 — 비율을 지키고 남는 쪽을 비운다."""
+    from social import card9 as C9
+    assert '.shot img{max-width:100%%;max-height:100%%' in C9.CSS
+    html = C9._viz(dict(type='shot', path='/tmp/x.png', caption='사이트 · 업종 히트맵'))
+    assert 'file:///tmp/x.png' in html and '사이트 · 업종 히트맵' in html
