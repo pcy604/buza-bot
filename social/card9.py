@@ -589,32 +589,82 @@ def _hilo(rows: list) -> str:
 # 컷④ 에 **실제로 그리는** 개수 — `script.cut_leaders` 의 보조줄이 이 값을 센다.
 #   2026-12-01 #31: 보조줄은 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다.
 #   세는 곳과 그리는 곳이 달라서다. 한 곳(여기)에서만 정한다.
-LEAD_N = dict(sectors=3, themes=3, stocks=3, highs=4)   # stocks=5 는 긴 업종명이 겹칠 때 3px 넘쳤다
+# 컷④ 에 그리는 개수의 **상한**. 실제로 몇 개를 그릴지는 `_leaders_plan` 이 높이를 보고 정한다.
+LEAD_N = dict(sectors=3, themes=3, stocks=3, highs=4)
+# 컷④ 는 묶음이 넷(업종·테마·특징주·52주 신고가)이고 높이가 그날 이름 길이에 따라 달라진다.
+#   px 로 예산을 **추정**하면 그것도 또 하나의 튜닝이다(2026-12-01 #36: 11-30 에 맞췄더니
+#   12-01 에 594>578 로 넘쳐 쇼츠가 통째로 옛 v2 로 떨어졌다).
+#   → 브라우저로 **재어 보고**, 넘치면 덜 중요한 묶음부터 줄여 다시 그린다(`shoot`·`audit`).
+#   우선순위: 업종 > 특징주 > 테마 > 52주 신고가.
+LEAD_DROP = ('highs', 'themes', 'stocks')
 
 
-def _leaders(themes: list, sectors: list, stocks: list, highs: list = ()) -> str:
-    """강세 업종·테마 + 특징주 — 음성은 1~2개만 읽고 **나머지는 화면에만**(지루하지 않게)."""
+def _leaders_plan(themes: list, sectors: list, stocks: list, highs: list,
+                  drop: int = 0) -> dict:
+    """컷④ 에 **실제로 그릴 개수**. `drop` 만큼 덜 중요한 묶음부터 한 개씩 덜어 낸다.
+
+    `_leaders`(그리기)와 `script.cut_leaders`(보조줄 세기)가 **같은 함수를 부르므로**
+    화면과 보조줄이 어긋날 수 없다(2026-12-01 #31 에서 그게 어긋나 있었다).
+    `drop` 은 `shoot`/`audit` 이 넘침을 재고 올려 준다 — 사람이 px 를 고르지 않는다.
+    """
+    n = dict(sectors=min(len(sectors or []), LEAD_N['sectors']),
+             themes=min(len(themes or []), LEAD_N['themes']),
+             stocks=min(len([x for x in (stocks or []) if x.get('ret') is not None]),
+                        LEAD_N['stocks']),
+             highs=min(len(highs or []), LEAD_N['highs']))
+    for _ in range(max(int(drop), 0)):
+        k = next((k for k in LEAD_DROP if n[k]), None)
+        if not k:
+            break
+        n[k] -= 1
+    return n
+
+
+def _leaders_note(themes: list, sectors: list, stocks: list, highs: list, drop: int = 0) -> str:
+    """컷④ 보조줄 — **그리는 곳에서 센다.**
+
+    2026-12-01 #31: 보조줄은 대본이, 그림은 카드가 따로 세어 '테마 3' 인데 화면엔 2 였다.
+    #36 뒤로는 넘치면 재료를 덜어 내므로(`drop`) 대본이 미리 셀 수가 없다.
+    → 숫자는 여기서만 만든다. 화면과 어긋날 길이 없다.
+    """
+    n = _leaders_plan(themes, sectors, stocks, highs, drop)
+    bits = [f'강세 업종 {n["sectors"]}' if n['sectors'] else '']
+    if n['themes']:
+        bits.append(f'테마 {n["themes"]}')
+    if n['stocks']:
+        bits.append(f'특징주 {n["stocks"]}')
+    if n['highs']:
+        bits.append(f'52주 신고가 {n["highs"]}')
+    return ' · '.join(x for x in bits if x)
+
+
+def _leaders(themes: list, sectors: list, stocks: list, highs: list = (), drop: int = 0) -> str:
+    """강세 업종·테마 + 특징주 + 52주 신고가 — 음성은 1~2개만, 나머지는 화면에만."""
+    stocks = [x for x in (stocks or []) if x.get('ret') is not None]
+    highs = list(highs or [])
+    n = _leaders_plan(themes, sectors, stocks, highs, drop)
+
     def chips(items, key='name'):
         return ''.join(
             f"<span class='chip {'up' if (x.get('ret') or 0) >= 0 else 'dn'}'>"
             f"{_esc(x[key])}<b>{x['ret']:+.1f}%</b></span>" for x in items if x.get('ret') is not None)
     blocks = []
-    if sectors:
+    if n['sectors']:
         blocks.append(f"<div class='lgrp'><em>강세 업종</em><div class='chips'>"
-                      f"{chips([dict(name=n, ret=v) for n, v in sectors[:LEAD_N['sectors']]])}</div></div>")
-    if themes:
+                      f"{chips([dict(name=x, ret=v) for x, v in sectors[:n['sectors']]])}</div></div>")
+    if n['themes']:
         blocks.append(f"<div class='lgrp'><em>강세 테마</em><div class='chips'>"
-                      f"{chips(themes[:LEAD_N['themes']])}</div></div>")
-    if stocks:
-        rows = ''.join(f"<div class='lrow'><span>{_esc(s['name'])}</span>"
-                       f"<em>{_esc(s.get('tag') or '')}</em>"
-                       f"<b class='{'up' if (s.get('ret') or 0) >= 0 else 'dn'}'>{s['ret']:+.1f}%</b></div>"
-                       for s in stocks[:LEAD_N['stocks']] if s.get('ret') is not None)
+                      f"{chips(themes[:n['themes']])}</div></div>")
+    if n['stocks']:
+        rows = ''.join(f"<div class='lrow'><span>{_esc(x['name'])}</span>"
+                       f"<em>{_esc(x.get('tag') or '')}</em>"
+                       f"<b class='{'up' if (x.get('ret') or 0) >= 0 else 'dn'}'>{x['ret']:+.1f}%</b></div>"
+                       for x in stocks[:n['stocks']])
         blocks.append(f"<div class='lgrp'><em>특징주</em>{rows}</div>")
-    if highs:
-        # 52주 신고가 — **이름만** 칩으로. 전부 보여 주면 사이트에 올 이유가 없다(2026-12-01 유입 설계).
-        more = max(len(highs) - LEAD_N['highs'], 0)
-        chip = ''.join(f"<span class='chip hi'>{_esc(x['name'])}</span>" for x in highs[:LEAD_N['highs']])
+    if n['highs']:
+        # 52주 신고가 — **이름만** 칩으로. 전부 보여 주면 사이트에 올 이유가 없다(유입 설계).
+        more = max(len(highs) - n['highs'], 0)
+        chip = ''.join(f"<span class='chip hi'>{_esc(x['name'])}</span>" for x in highs[:n['highs']])
         if more:
             chip += f"<span class='chip more'>+{more}종 사이트에</span>"
         blocks.append(f"<div class='lgrp'><em>52주 신고가</em><div class='chips'>{chip}</div></div>")
@@ -705,7 +755,7 @@ def _viz(v: dict) -> str:
         return _hilo(v.get('rows'))
     if t == 'leaders':
         return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [],
-                        v.get('highs') or [])
+                        v.get('highs') or [], int(v.get('drop') or 0))
     if t == 'stack':
         return _stack(v.get('up') or 0, v.get('flat') or 0, v.get('down') or 0)
     if t == 'flow':
@@ -714,6 +764,15 @@ def _viz(v: dict) -> str:
         return ("<div class='mark' data-fit='brand'>STOCK STUDIAN"
                 "<small>공개 규칙 · 공개 원장 · 매일 장 마감 기록</small></div>")
     return ''
+
+
+def _note_of(cut: dict) -> str:
+    """화면 보조줄. 컷④ 만은 **그림이 직접 센다**(재료를 덜어 내면 숫자가 달라지므로)."""
+    v = cut.get('viz') or {}
+    if v.get('type') == 'leaders':
+        return _leaders_note(v.get('themes') or [], v.get('sectors') or [],
+                             v.get('stocks') or [], v.get('highs') or [], int(v.get('drop') or 0))
+    return str(cut.get('note') or '')
 
 
 def html(cut: dict, idx: int, total: int, date: str) -> str:
@@ -737,7 +796,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
   <div class="viz">{_viz(cut.get('viz'))}</div>
   <div class="foot">
     <div class="wm" data-fit="wm"><b>STOCK STUDIAN</b><span>{_esc(SITE)}</span></div>
-    {f'<div class="note" data-fit="note">{_esc(cut.get("note"))}</div>' if cut.get('note') else ''}
+    {f'<div class="note" data-fit="note">{_esc(_note_of(cut))}</div>' if _note_of(cut) else ''}
     <div class="sub" data-fit="sub">{_subtitle(cut.get('say'))}</div>
   </div>
 </div></body></html>"""
@@ -790,6 +849,32 @@ def _launch(pw):
         return pw.chromium.launch(executable_path=ex, **kw)
 
 
+MAX_SHRINK = 6        # 이만큼 줄여도 안 되면 진짜 문제다 — 그때는 막는다
+
+
+def _fit_page(pg, c: dict, i: int, n: int, date: str, write) -> list:
+    """한 컷을 그리고 **넘치면 재료를 덜어 내고 다시** 그린다. 남은 문제를 돌려준다.
+
+    2026-12-01 #36: 높이를 px 로 맞춰 두면 그날 데이터에만 맞는다. 브라우저가 재는 값이
+    유일한 사실이므로, 재고 → 줄이고 → 다시 잰다. 줄일 수 있는 건 컷④ 의 묶음뿐이다.
+    """
+    for k in range(MAX_SHRINK + 1):
+        if k:
+            c = dict(c, viz=dict(c.get('viz') or {}, drop=k))
+        f = write(html(c, i, n, date))
+        pg.goto(f.resolve().as_uri(), wait_until='load')
+        pg.evaluate("() => document.fonts.ready")
+        pg.evaluate("() => { document.getAnimations().forEach(a => a.finish());"
+                    " return document.body.offsetHeight; }")      # 모션 끝난 화면에서 검사
+        bad = pg.evaluate(_AUDIT_JS % json.dumps(SAFE))
+        if not bad or (c.get('viz') or {}).get('type') != 'leaders':
+            return bad
+        if k == MAX_SHRINK:
+            return bad
+        print(f"  컷{i} 넘침 — 재료를 덜어 내고 다시 그린다({k + 1}/{MAX_SHRINK}): {bad[0]}", flush=True)
+    return []
+
+
 def shoot(cuts: list, out_dir: Path, date: str = '', frames: bool = True) -> list:
     """컷 목록 → [(png, 초, 컷번호)]. frames=True 면 등장 모션을 프레임으로 찍는다.
 
@@ -808,13 +893,10 @@ def shoot(cuts: list, out_dir: Path, date: str = '', frames: bool = True) -> lis
         for i, c in enumerate(cuts, 1):
             # set_content 는 about:blank 에 넣는 것이라 file:// 폰트가 막힌다(2026-11-30 실측:
             #   .fonts/ 만 있는 러너에서 한글이 통째로 두부가 된다). 파일로 쓰고 열어야 한다.
-            f = out_dir / f'cut{i:02d}.html'
-            f.write_text(html(c, i, n, date), encoding='utf-8')
-            pg.goto(f.resolve().as_uri(), wait_until='load')
-            pg.evaluate("() => document.fonts.ready")
-            pg.evaluate("() => { document.getAnimations().forEach(a => a.finish());"
-                        " return document.body.offsetHeight; }")      # 모션 끝난 화면에서 검사
-            bad = pg.evaluate(_AUDIT_JS % json.dumps(SAFE))
+            def _w(h, _f=out_dir / f'cut{i:02d}.html'):
+                _f.write_text(h, encoding='utf-8')
+                return _f
+            bad = _fit_page(pg, c, i, n, date, _w)
             problems += [f'컷{i}({c.get("key")}) {x}' for x in bad]
             pg.evaluate("() => document.documentElement.classList.add('freeze')")
             ts = [k * step for k in range(int(ANIM_MS / step) + 1)] if frames else []
@@ -853,13 +935,10 @@ def audit(cuts: list, date: str = '') -> list:
         b = _launch(pw)
         pg = b.new_page(viewport={'width': W, 'height': H}, device_scale_factor=1)
         for i, c in enumerate(cuts, 1):
-            f = tmp / f'a{i:02d}.html'
-            f.write_text(html(c, i, n, date), encoding='utf-8')
-            pg.goto(f.as_uri(), wait_until='load')
-            pg.evaluate("() => document.fonts.ready")
-            pg.evaluate("() => { document.getAnimations().forEach(a => a.finish());"
-                        " return document.body.offsetHeight; }")
-            out += [f'컷{i}({c.get("key")}) {x}' for x in pg.evaluate(_AUDIT_JS % json.dumps(SAFE))]
+            def _w(h, _f=tmp / f'a{i:02d}.html'):
+                _f.write_text(h, encoding='utf-8')
+                return _f
+            out += [f'컷{i}({c.get("key")}) {x}' for x in _fit_page(pg, c, i, n, date, _w)]
         b.close()
     return out
 

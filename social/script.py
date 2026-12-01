@@ -385,14 +385,10 @@ def cut_leaders(fa: dict) -> Cut | None:
     else:
         ex = [f"업종 전체가 {_ab(lead_s[1], 0)}% "
               f"{'올랐습니다' if lead_s[1] >= 0 else '내렸습니다'}."]
-    from .card9 import LEAD_N
-    n_sec, n_th = min(len(secs), LEAD_N['sectors']), min(len(th), LEAD_N['themes'])
-    n_ft = len([x for x in feat[:LEAD_N['stocks']] if x.get('ret') is not None])
-    n_nh = len(nhn[:LEAD_N['highs']])
+    # 보조줄(개수)은 **카드가 직접 센다**(`card9._leaders_note`). 넘치면 재료를 덜어 내므로
+    #   대본이 미리 셀 수가 없고, 따로 세면 또 어긋난다(2026-12-01 #31 의 병 · #36 에서 재발 위험).
     return Cut('leaders', '돈이 간 곳', _fit(p, ex),
-               big=_pct(lead_s[1]), big_label=nm_s,
-               note=_note([f"강세 업종 {n_sec}" + (f" · 테마 {n_th}" if n_th else ''),
-                           f"특징주 {n_ft}" + (f" · 52주 신고가 {n_nh}" if n_nh else '')], limit=52),
+               big=_pct(lead_s[1]), big_label=nm_s, note='',
                viz=dict(type='leaders', themes=th, sectors=secs, stocks=feat, highs=nhn))
 
 

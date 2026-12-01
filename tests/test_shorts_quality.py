@@ -129,40 +129,77 @@ FA_LEAD = dict(regime='up', themes_full=[dict(name=f'테마{i}', ret=10 - i) for
                us_sectors=[], leaders=[])
 
 
-def test_leaders_note_counts_what_is_actually_drawn():
-    """#31: 보조줄 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다.
+def test_leaders_note_is_counted_by_the_renderer_at_every_shrink_level():
+    """#31: 보조줄 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3.
 
-    2026-12-01 같은 병이 **52주 신고가에서 또 났다** — 보조줄엔 '52주 신고가 4' 인데
-    `_viz` 가 `highs` 를 `_leaders` 에 넘기지 않아 화면엔 아예 없었다. 묶음마다 센다.
+    #36 뒤로는 넘치면 재료를 덜어 내므로(`drop`) 대본이 미리 셀 수 없다.
+    숫자는 **그리는 곳에서만** 만든다 — 어느 단계에서도 화면과 보조줄이 같아야 한다.
     """
-    from social.card9 import LEAD_N, _viz
+    from social.card9 import _leaders, _leaders_note
     from social.script import cut_leaders
-    c = cut_leaders(FA_LEAD)
-    html = _viz(c.viz)
+    v = cut_leaders(FA_LEAD).viz
+    for drop in range(0, 7):
+        html = _leaders(v['themes'], v['sectors'], v['stocks'], v['highs'], drop)
+        note = _leaders_note(v['themes'], v['sectors'], v['stocks'], v['highs'], drop)
 
-    def chips(label, until):
-        body = html[html.index(label):]
-        return body.count("<span class='chip", 0, body.index(until))
+        def seen(label, until):
+            if label not in html:
+                return 0
+            body = html[html.index(label):]
+            end = body.index(until) if until in body else len(body)
+            return body.count("<span class='chip", 0, end)
 
-    n_sec = chips('강세 업종', '강세 테마')
-    n_th = chips('강세 테마', '특징주')
-    n_ft = html.count("<div class='lrow'>")
-    n_nh = chips('52주 신고가', '</div></div>') - 1          # '+N종 사이트에' 칩은 목록이 아니다
-    assert (n_sec, n_th, n_ft, n_nh) == (LEAD_N['sectors'], LEAD_N['themes'],
-                                         LEAD_N['stocks'], LEAD_N['highs'])
-    assert f'강세 업종 {n_sec}' in c.note and f'테마 {n_th}' in c.note
-    assert f'특징주 {n_ft}' in c.note and f'52주 신고가 {n_nh}' in c.note
+        got = dict(sectors=seen('강세 업종', '강세 테마') or seen('강세 업종', '특징주'),
+                   themes=seen('강세 테마', '특징주') or seen('강세 테마', '52주 신고가'),
+                   stocks=html.count("<div class='lrow'>"),
+                   highs=max(seen('52주 신고가', '</div></div>') - (1 if '사이트에' in html else 0), 0))
+        for k, want in (('강세 업종', got['sectors']), ('테마', got['themes']),
+                        ('특징주', got['stocks']), ('52주 신고가', got['highs'])):
+            if want:
+                assert f'{k} {want}' in note, f'drop={drop} · 화면 {k} {want} · 보조줄 «{note}»'
+            else:
+                assert f'{k} ' not in note.replace('강세 업종', '') or k == '테마', \
+                    f'drop={drop} · 화면에 없는 {k} 를 보조줄이 말한다: «{note}»'
 
 
 def test_leaders_shows_only_some_names_and_says_so():
     """유입 설계 — 전부 보여 주면 사이트에 올 이유가 없다(2026-12-01 차니 ③)."""
-    from social.card9 import LEAD_N, _viz
+    from social.card9 import _leaders_plan, _viz
     from social.script import cut_leaders
     html = _viz(cut_leaders(FA_LEAD).viz)
-    extra = len(FA_LEAD['new_high_names']) - LEAD_N['highs']
-    assert f'+{extra}종 사이트에' in html, '남은 종목이 있다고 알려야 누를 이유가 생긴다'
-    for x in FA_LEAD['new_high_names'][LEAD_N['highs']:]:
-        assert x['name'] not in html, '안 보여 주기로 한 종목이 화면에 있다'
+    plan = _leaders_plan(FA_LEAD['themes_full'], FA_LEAD['sectors_up'],
+                         FA_LEAD['featured'], FA_LEAD['new_high_names'])
+    extra = len(FA_LEAD['new_high_names']) - plan['highs']
+    if extra > 0:
+        assert f'+{extra}종 사이트에' in html, '남은 종목이 있다고 알려야 누를 이유가 생긴다'
+        for x in FA_LEAD['new_high_names'][plan['highs']:]:
+            assert x['name'] not in html, '안 보여 주기로 한 종목이 화면에 있다'
+
+
+def test_overflowing_leaders_is_shrunk_not_a_build_failure():
+    """#36: 컷④ 가 16px 넘쳐 쇼츠가 통째로 옛 v2(150초)로 떨어졌다.
+
+    재료는 덜어 낼 수 있다 — 한 컷의 한 묶음 때문에 다른 상품이 나가면 안 된다.
+    """
+    from social.card9 import LEAD_DROP, MAX_SHRINK, _leaders_plan
+    big = ([dict(name=f'테마{i}', ret=1.0) for i in range(6)],
+           [(f'업종{i}', 1.0) for i in range(6)],
+           [dict(name=f'종목{i}', ret=1.0, tag='거래대금 1위') for i in range(9)],
+           [dict(name=f'신고가{i}', ret=1.0) for i in range(9)])
+    prev = sum(_leaders_plan(*big, 0).values())
+    for d in range(1, MAX_SHRINK + 1):
+        cur = sum(_leaders_plan(*big, d).values())
+        assert cur < prev, f'drop={d} 인데 줄지 않았다'
+        prev = cur
+    # 업종은 가장 중요하다 — 끝까지 남는다
+    assert _leaders_plan(*big, MAX_SHRINK)['sectors'] >= 1
+    assert LEAD_DROP[0] == 'highs', '52주 신고가부터 덜어 낸다'
+
+
+def test_shoot_and_audit_share_the_shrink_path():
+    """재는 곳과 그리는 곳이 다르면 한쪽만 고쳐져 또 어긋난다."""
+    src = (ROOT / 'social/card9.py').read_text(encoding='utf-8')
+    assert src.count('_fit_page(pg, c, i, n, date, _w)') == 2, 'shoot·audit 둘 다 써야 한다'
 
 
 def test_gauge_shows_a_verdict_per_row():
@@ -457,3 +494,17 @@ def test_v3_failure_is_an_error_not_a_quiet_downgrade():
     src = (ROOT / 'social/auto.py').read_text(encoding='utf-8')
     i = src.index('쇼츠 v3 실패')
     assert '::error::' in src[max(0, i - 200):i + 80], '경고 수준이 너무 낮다'
+
+
+def test_leaders_plan_drops_the_least_important_group_first():
+    """우선순위: 업종 > 특징주 > 테마 > 52주 신고가."""
+    from social.card9 import LEAD_N, _leaders_plan
+    full = _leaders_plan([dict(name=f'T{i}', ret=1.0) for i in range(6)],
+                         [(f'S{i}', 1.0) for i in range(6)],
+                         [dict(name=f'X{i}', ret=1.0, tag='1위') for i in range(9)],
+                         [dict(name=f'H{i}', ret=1.0) for i in range(9)])
+    assert full['sectors'] == LEAD_N['sectors']
+    assert full['highs'] <= LEAD_N['highs']
+    # 재료가 적으면 상한까지 다 쓴다
+    small = _leaders_plan([], [('S0', 1.0)], [], [])
+    assert small == dict(sectors=1, themes=0, stocks=0, highs=0), small
