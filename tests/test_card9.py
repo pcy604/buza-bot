@@ -147,3 +147,35 @@ def test_heatmap_colour_follows_the_site_axis():
     ur, ug, _ = [int(x) for x in up[4:-1].split(',')]
     dr, dg, _ = [int(x) for x in dn[4:-1].split(',')]
     assert ug > ur and dr > dg, (up, dn)
+
+
+# ── 조립 — 영상 끝이 잘리지 않는가 (2026-12-01) ─────────────────────────────
+def test_no_assembler_truncates_the_video():
+    """쇼츠 조립 4경로가 **자르는 옵션**을 홀로 쓰면 안 된다.
+
+    2026-12-01 원인 규명: v1 경로(`report_shorts.py` · `social/voice.py`)는 컷마다 쉼을
+    **영상에만** 넣고 음성에는 끝에 한 번만 넣었다. 그래서 영상이 음성보다
+    `쉼 × (컷수-1)` 만큼 길었고 `-shortest` 가 그 차이를 **마지막 컷에서** 잘라 냈다
+    (결론·CTA 가 날아간다). `shorts_v2.py` 는 같은 이유로 `-t` 를 썼다.
+
+    규칙: 길이는 `-af apad -shortest` 로 맞춘다 — 음성이 모자라면 늘리고, 영상은 안 자른다.
+    """
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    bad = []
+    for f in ('social/render.py', 'social/voice.py', 'shorts_v2.py', 'report_shorts.py'):
+        src = (root / f).read_text(encoding='utf-8')
+        calls = [m for m in re.findall(r'\[FF[^\]]*libx264[^\]]*\]|\[_?ff?\(\)[^\]]*libx264[^\]]*\]', src, re.S)]
+        calls += re.findall(r'subprocess\.run\(\[[^\]]*libx264[^\]]*\]', src, re.S)
+        for c in calls:
+            has_apad = "'apad'" in c or '"apad"' in c
+            has_short = "'-shortest'" in c or '"-shortest"' in c
+            has_t = re.search(r"['\"]-t['\"]", c)
+            if has_t:
+                bad.append(f'{f}: -t 로 자른다 — 마지막 컷이 날아간다')
+            if has_short and not has_apad:
+                bad.append(f'{f}: -shortest 단독 — 영상이 음성보다 길면 끝이 잘린다')
+            if not (has_apad and has_short):
+                bad.append(f'{f}: 길이 맞추기가 `-af apad -shortest` 가 아니다')
+    assert bad == [], '\n'.join(bad)

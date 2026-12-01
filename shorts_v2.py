@@ -410,7 +410,8 @@ def build(rec: dict, out_dir: Path) -> Path:
     out = out_dir / f"sihwang_{rec.get('kind')}_{date}.mp4"
     subprocess.run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(fl), '-i', str(allwav), '-c:v', 'libx264',
                     '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30', '-c:a', 'aac', '-b:a', '160k',
-                    '-t', f"{total:.2f}", str(out)], check=True, capture_output=True)
+                    '-af', 'apad', '-shortest',
+                    str(out)], check=True, capture_output=True)
     print(f"쇼츠 v2 {total:.0f}초 · 컷 {len(C)} · 음성 {RS._ENGINE['name']} · {out}")
     return out
 

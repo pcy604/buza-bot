@@ -127,10 +127,17 @@ def build(doc_path, pad=0.45):
 
     # 프레임 목록(컷별 체류 시간 = 그 컷 음성 길이)
     flist = d / '_frames.txt'
+    # 2026-12-01 — 영상 끝이 잘리던 원인. 컷마다 쉼(+pad)을 **영상에만** 넣고 음성에는
+    #   끝에 한 번만 넣었다. 그래서 영상이 음성보다 `쉼 × (컷수-1)` 만큼 길었고,
+    #   `-shortest` 가 그 차이를 **마지막 컷에서** 잘라 냈다(결론·CTA 가 날아간다).
+    #   → v2·v3 처럼 프레임 체류 시간을 음성 길이에 맞춰 스케일하고, 자르는 옵션을 뺀다.
+    #   길이가 어긋나도 이제는 마지막 프레임이 멈출 뿐 말이 잘리지는 않는다.
+    total = wav_sec(allwav)
+    scale = total / (sum(secs) or 1)
     rows = []
     for i, p in enumerate(pngs):
         rows.append(f"file '{p.as_posix()}'")
-        rows.append(f'duration {secs[i]:.3f}')
+        rows.append(f'duration {secs[i] * scale:.3f}')
     rows.append(f"file '{pngs[-1].as_posix()}'")      # concat 규격: 마지막 파일 한 번 더
     flist.write_text('\n'.join(rows), encoding='utf-8')
 
@@ -140,7 +147,7 @@ def build(doc_path, pad=0.45):
                     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-r', '30',
                     '-vf', 'scale=1080:1920:force_original_aspect_ratio=decrease,'
                            'pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0xF1F3F6',
-                    '-c:a', 'aac', '-b:a', '128k', '-shortest', str(out)],
+                    '-af', 'apad', '-shortest', '-c:a', 'aac', '-b:a', '128k', str(out)],
                    check=True, capture_output=True)
     for f in (lst, flist):
         f.unlink(missing_ok=True)

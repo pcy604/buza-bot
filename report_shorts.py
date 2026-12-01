@@ -193,12 +193,20 @@ def build(rec: dict, photos: list, out_dir: Path) -> Path:
     allwav = out_dir / "all.wav"
     subprocess.run([FF, "-y", "-f", "concat", "-safe", "0", "-i", str(lst), "-af", "apad=pad_dur=0.4", str(allwav)],
                    check=True, capture_output=True)
+    # 2026-12-01 — 영상 끝이 잘리던 원인. 컷마다 쉼(+0.4)을 **영상에만** 넣고 음성에는
+    #   끝에 한 번만 넣었다. 그래서 영상이 음성보다 `쉼 × (컷수-1)` 만큼 길었고,
+    #   `-shortest` 가 그 차이를 **마지막 컷에서** 잘라 냈다(결론·CTA 가 날아간다).
+    #   → v2·v3 처럼 프레임 체류 시간을 음성 길이에 맞춰 스케일하고, 자르는 옵션을 뺀다.
+    #   길이가 어긋나도 이제는 마지막 프레임이 멈출 뿐 말이 잘리지는 않는다.
+    _total = VO.wav_sec(allwav)
+    _scale = _total / (sum(secs) or 1)
     fl = out_dir / "_v.txt"
-    fl.write_text("\n".join([x for i, p in enumerate(pngs) for x in (f"file '{p.as_posix()}'", f"duration {secs[i]:.3f}")]
+    fl.write_text("\n".join([x for i, p in enumerate(pngs)
+                             for x in (f"file '{p.as_posix()}'", f"duration {secs[i] * _scale:.3f}")]
                             + [f"file '{pngs[-1].as_posix()}'"]))
     out = out_dir / f"sihwang_{rec.get('kind')}_{rec.get('date')}.mp4"
     subprocess.run([FF, "-y", "-f", "concat", "-safe", "0", "-i", str(fl), "-i", str(allwav), "-c:v", "libx264",
-                    "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "128k", "-shortest", str(out)],
+                    "-preset", "veryfast", "-pix_fmt", "yuv420p", "-r", "30", "-af", "apad", "-shortest", "-c:a", "aac", "-b:a", "128k", str(out)],
                    check=True, capture_output=True)
     print(f"쇼츠 {sum(secs):.0f}초 · 음성 {_ENGINE['name']} · {out}")
     return out

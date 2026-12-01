@@ -160,14 +160,13 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
     mp4 = out_dir / f'sihwang_{s.kind}_{s.date}.mp4'
     _run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(vl), '-i', str(allwav),
           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
-          '-s', f'{C9.W}x{C9.H}', '-c:a', 'aac', '-b:a', '160k', str(mp4)])
-    # ⚠️ `-t {total}` 를 걸지 않는다. 프레임 체류 시간은 이미 음성 길이에 맞춰 스케일했으므로
-    #   (바로 위 `scale`) 자를 이유가 없고, 자르는 옵션은 둘이 어긋나는 날 **말이 먼저 끝나게** 만든다.
-    #
-    #   ※ 2026-11-30 보고된 '끝 4.76초 잘림'의 원인은 **여기가 아니었다.** -t 를 되돌려 재현해 보니
-    #     영상 39.67초 · 음성 39.68초로 있으나 없으나 같았다(차이 0.01초). 잘린 영상은 폴백 경로일
-    #     가능성이 크다 — `social/voice.py` 와 `report_shorts.py` 는 `-shortest` 를 쓰고(짧은 쪽에
-    #     맞춰 자른다), `shorts_v2.py` 는 아직 `-t` 를 쓴다. 그쪽은 이 판에서 건드리지 않았다.
+          '-s', f'{C9.W}x{C9.H}', '-af', 'apad', '-shortest',
+          '-c:a', 'aac', '-b:a', '160k', str(mp4)])
+    # ⚠️ 길이 맞추기 — **자르지 않고 늘린다**(2026-12-01).
+    #   프레임 체류 시간은 위 `scale` 로 이미 음성 길이에 맞췄지만, concat 데먹서가 목록 끝
+    #   반복 프레임 때문에 영상을 조금 더 길게 낸다(실측 v2 +3.0초). 그 차이를 `-t`·`-shortest`
+    #   단독으로 자르면 **마지막 컷(결론·CTA)이 날아간다** — 이게 'v1 끝 4.76초 잘림'의 기전이었다.
+    #   `-af apad -shortest` 는 음성이 모자라면 무음으로 늘리고 영상 길이에서 끊는다 → 그림 보존.
     for f in (al, vl, raw):
         f.unlink(missing_ok=True)
     print(f"쇼츠 {total:.1f}초 · 컷 {len(cuts)} · {mp4.stat().st_size / 1e6:.1f}MB · {mp4}")
