@@ -63,7 +63,8 @@ SITE = _site()
 # 이 안에 모든 글자가 들어와야 한다. 바닥 1600 = 아래 320px 를 플랫폼 UI(설명·버튼)에 비워 둔다.
 #   2026-12-01: 자막을 10~12자씩 끊으면서 글상자가 한두 줄 길어져 그림이 눌렸다(감사기가 잡았다).
 #   1504 는 416px 을 비워 두는 값이라 과했다 — 유튜브 쇼츠 UI 는 대개 230px 안쪽이다.
-SAFE = dict(left=40, right=940, top=130, bottom=1600)
+#   2026-12-01: 캡처가 들어오면서 자막 아래 420px 이 통째로 비었다 → 1680(아래 240px).
+SAFE = dict(left=40, right=940, top=130, bottom=1680)
 FPS = 30
 ANIM_MS = 600                                             # 등장 모션 전체 길이
 
@@ -819,20 +820,39 @@ def _subtitle(say: str) -> str:
     return f"<div class='subin' style='font-size:{fs}px'>{''.join(out)}</div>"
 
 
-def _shot(path, caption: str = '', fit: str = 'contain') -> str:
+# 캡처가 들어갈 자리의 대략 크기(px) — 비율을 비교해 '폭을 꽉 채울지' 정한다.
+SHOT_W, SHOT_H = 900, 900   # SAFE 바닥을 1680 으로 넓혀 그림 자리가 커졌다(2026-12-01 실측)
+SHOT_CROP = 0.28        # 이만큼까지는 아래를 잘라서라도 폭을 꽉 채운다
+
+
+def _shot(path, caption: str = '', fit: str = '') -> str:
     """그림 자리에 **사이트 화면 캡처** 그대로 (2026-12-01 차니).
 
     왜 직접 그리기를 그만뒀나
       2026-11-30 첫 지적은 "width=1300 가로 캡처를 9:16 에 우겨넣어 글자가 작다" 였다.
       거기서 '캡처가 틀렸으니 처음부터 다시 그리자' 로 갔는데, 옳은 답은 **폰 폭으로 캡처**였다.
-      대시보드는 반응형이라 430px 로 열면 차니가 보내 준 그 폰 화면이 그대로 나온다.
       직접 그리는 바람에 넘침·줄바꿈·라벨 크기 같은 **애초에 없었어야 할 버그**를 열 번 고쳤고,
       무엇보다 사이트와 **다른 그림**이 나가 유입된 사람이 같은 화면을 못 알아봤다.
-      (`social/shot.py` 에 캡처 설비가 다 있었다 — REGION_CLIP 주석에 차니가 전에 한 같은 말이 있다.)
+
+    폭을 꽉 채우는 판단 (2026-12-01 실측)
+      캡처는 세로로 길다(1290×1700쯤). 비율을 그대로 지키면 높이에 맞춰 **폭의 60%**만 쓴다.
+      그래서 조금(SHOT_CROP 이하)만 잘리면 **폭을 꽉 채우고 아래를 자른다** — 위쪽이 핵심이고,
+      "전체는 사이트에서" 가 이 제품의 CTA 다. 많이 잘릴 때는 비율을 지킨다(숫자가 사라지므로).
     """
     if not path:
         return ''
     src = Path(path).resolve().as_uri()
+    if not fit:
+        fit = 'contain'
+        try:
+            from PIL import Image
+            with Image.open(path) as im:
+                w, h = im.size
+            need = h / max(w, 1) * SHOT_W                 # 폭을 꽉 채웠을 때 필요한 높이
+            if need > SHOT_H and (need - SHOT_H) / need <= SHOT_CROP:
+                fit = 'cover'
+        except Exception:
+            pass
     cap = f"<div class='vcap'>{_esc(caption)}</div>" if caption else ''
     return f"{cap}<div class='shot {fit}'><img src='{src}' alt=''></div>"
 
@@ -854,7 +874,7 @@ def _viz(v: dict) -> str:
     if t == 'hilo':
         return _hilo(v.get('rows'))
     if t == 'shot':
-        return _shot(v.get('path'), v.get('caption') or '', v.get('fit') or 'contain')
+        return _shot(v.get('path'), v.get('caption') or '', v.get('fit') or '')   # fit='' 이어야 자동 판정이 돈다
     if t == 'leaders':
         return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [],
                         v.get('gainers') or [], int(v.get('drop') or 0))
