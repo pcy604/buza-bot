@@ -37,10 +37,17 @@ on:
     # 이전:   # 2026-08-30: 2시간 → 3시간. 계정 한도 초과의 실제 주범은 이 레포가 아니라 stock-dashboard 였다(상세: 커밋 메시지). 3시간이면 run.py 의 JOB_INTERVAL_H=6 게이트가 정확히 6시간마다 통과한다.
 
 concurrency:
-  # 웹훅 실행은 명령마다 독립적이라 서로 막을 이유가 없음 — 실행 id로 분리해 병렬 허용.
-  # 크론 실행만 하나의 그룹으로 묶어 getUpdates offset 충돌을 막는다.
+  # 웹훅(telegram) 실행은 명령마다 독립적이라 서로 막을 이유가 없음 — 실행 id로 분리해 병렬 허용.
+  # 크론 실행은 하나의 그룹으로 묶어 getUpdates offset 충돌을 막는다.
+  # 2026-12-02 — **시황 신호(market)도 한 줄로 세운다.** 12-01 21:15 과 21:20 실행이
+  #   나란히 돌아 같은 미국 시황을 각각 보냈다(사진 4장 × 2 = 8장). 상태는 실행이 끝날 때
+  #   올라가는데 카드뉴스 캡처가 6분 걸려, 5분 뒤 실행이 옛 상태를 받아 또 보낸 것이다.
+  #   시황 발송은 날짜로 한 번만 가게 돼 있으니 줄 세워도 늦을 뿐 빠지지 않는다.
+  #   (코드 쪽 방어는 market._claim — 크론과 겹치는 경우까지 막는다. 둘 다 둔다.)
   group: >-
-    buza-run-${{ github.event_name == 'repository_dispatch' && github.run_id || 'cron' }}
+    buza-run-${{ github.event_name == 'repository_dispatch'
+      && (github.event.action == 'market' && 'market' || github.run_id)
+      || 'cron' }}
   cancel-in-progress: false
 
 jobs:

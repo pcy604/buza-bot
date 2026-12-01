@@ -481,6 +481,64 @@ def _due(rec: dict, p: dict, now=None) -> bool:
     return 5 <= kst.hour <= 23   # 미국 서머타임 땐 05시대에 나온다(장 마감 05:00 KST + 20분)
 
 
+def _remote_prefs():
+    """원격 user_prefs.json 을 **지금** 읽는다 — 다른 실행이 이미 보냈는지 보려고."""
+    import config
+    from supabase import create_client
+    sb = create_client(config.SUPABASE_URL, config.SUPABASE_KEY)
+    r = sb.table('state_files').select('data').eq('name', 'user_prefs.json').limit(1).execute()
+    return sb, ((r.data or [{}])[0].get('data') or {})
+
+
+def _claim(chat, kind: str, date: str) -> bool:
+    """보내기 **전에** 원격에 먼저 찍는다. 이미 찍혀 있으면 안 보낸다.
+
+    왜 (2026-12-02 — 차니 "뭐이리 많이 와?")
+      2026-12-01 21:15 과 21:20 두 실행이 **같은 미국 시황을 각각** 보냈다.
+      사진 4장짜리 카드뉴스가 두 번, 즉 8장이 갔다.
+      상태(user_prefs)는 실행이 **끝날 때** 올린다. 그런데 카드뉴스 캡처에 6분이 걸려,
+      5분 간격의 다음 실행이 **옛 상태를 받아** 아직 안 보낸 줄 알고 또 보냈다.
+      끝에 찍는 표시는 늦다 — 보내기 전에 찍어야 한다.
+
+    원격을 못 읽으면 막지 않는다(로컬 기준으로 보낸다) — 못 보내는 것보다 낫다.
+    """
+    try:
+        sb, d = _remote_prefs()
+    except Exception as e:
+        print(f'[중복 방지 못 함 — 로컬 기준으로 보낸다] {type(e).__name__}: {e}')
+        return True
+    cur = dict(d.get(str(chat)) or {})
+    if cur.get(f'market_sent_{kind}') == date:
+        print(f'⏭️ {kind} {date} — 다른 실행이 이미 보냈다')
+        prefs._set(chat, **{f'market_sent_{kind}': date})     # 로컬도 맞춰 둔다
+        return False
+    cur[f'market_sent_{kind}'] = date
+    d[str(chat)] = cur
+    try:
+        from datetime import datetime, timezone
+        sb.table('state_files').upsert({'name': 'user_prefs.json', 'data': d,
+                                        'updated_at': datetime.now(timezone.utc).isoformat()}).execute()
+    except Exception as e:
+        print(f'[표시 못 함 — 그래도 보낸다] {type(e).__name__}: {e}')
+    prefs._set(chat, **{f'market_sent_{kind}': date})
+    return True
+
+
+def _release(chat, kind: str, prev):
+    """발송이 실패하면 표시를 되돌린다 — 안 간 판을 '보냄'으로 두면 그날은 영영 안 간다."""
+    prefs._set(chat, **{f'market_sent_{kind}': prev})
+    try:
+        sb, d = _remote_prefs()
+        cur = dict(d.get(str(chat)) or {})
+        cur[f'market_sent_{kind}'] = prev
+        d[str(chat)] = cur
+        from datetime import datetime, timezone
+        sb.table('state_files').upsert({'name': 'user_prefs.json', 'data': d,
+                                        'updated_at': datetime.now(timezone.utc).isoformat()}).execute()
+    except Exception as e:
+        print(f'[표시 되돌리기 실패] {type(e).__name__}: {e}')
+
+
 def deliver(dash_url: str = '') -> int:
     subs = subscribers()
     if not subs:
@@ -497,6 +555,10 @@ def deliver(dash_url: str = '') -> int:
             rec = db.get(f'latest_{kind}')
             if not _due(rec, p):
                 continue
+            prev = p.get(f'market_sent_{kind}')
+            # ⚠️ 캡처(_album)보다 **먼저** 찍는다 — 느린 건 캡처고, 중복은 그 사이에 난다.
+            if not _claim(chat, kind, rec.get('date')):
+                continue
             if p.get('market_fmt') != 'text' and kind in ('kr', 'daily') and kind not in album:
                 album[kind] = _album(rec)
                 if album[kind]:   # 2026-11-28 같은 문장·같은 사진으로 SNS 초안(차니 승인 버튼) — 판마다 한 번
@@ -507,6 +569,10 @@ def deliver(dash_url: str = '') -> int:
                         print(f'[social 초안 실패] {e}')
             items = album.get(kind)
             if (items and _send_album(chat, rec, items)) or _send_one(chat, rec, dash_url):
+                # 원격을 못 읽어 _claim 이 그냥 통과한 경우에도 **로컬에는 반드시** 찍는다.
+                #   (안 찍으면 매 실행이 다시 보낸다 — 고치려던 것보다 나쁜 사고다)
                 prefs._set(chat, **{f'market_sent_{kind}': rec.get('date')})
                 n += 1
+            else:
+                _release(chat, kind, prev)
     return n
