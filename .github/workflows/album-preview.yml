@@ -12,6 +12,9 @@ on:
       shorts:
         description: '쇼츠 mp4 도 만들어 보내기(true)'
         default: 'false'
+      dash_ref:
+        description: 'stock-dashboard 브랜치 — 머지 전 검증용(기본 main)'
+        default: 'main'
 permissions:
   contents: write
 
@@ -33,7 +36,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: pcy604/stock-dashboard
+          ref: ${{ inputs.dash_ref }}
           path: dash
+          # 2026-12-01 — 전엔 ref 가 없어 **항상 main** 을 받았다. 그래서 stock-dashboard 쪽 수정을
+          #   머지하기 전에는 미리보기로 확인할 길이 없었다(미국 internals_us 가 그 경우였다).
       - name: 새 판 만들기(미리보기)
         working-directory: dash
         env:
