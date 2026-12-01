@@ -145,6 +145,23 @@ def _josa(w: str, a: str, b: str) -> str:
     return J._pick(w, a, b)
 
 
+def _heat_note(hm: list, basis: str) -> str:
+    """컷① 보조줄 — 사이트 히트맵 캡션과 같은 말(시총 상위 N종 · 업종 M묶음).
+
+    ⚠️ **화면에 실제로 그려지는 수**를 센다. 'N종' 이 그린 칸 수와 다르면 #31 의 병이다.
+    """
+    from .card9 import HEAT_N, HEAT_SECTORS
+    secs = {}
+    for r in hm:
+        if (r.get('mc') or 0) > 0 and r.get('ret') is not None:
+            secs.setdefault(str(r.get('sec') or '기타'), []).append(r)
+    if len(secs) < 2:                                  # 업종 정보가 없는 판 — 종목만 그린다
+        return f"시총 상위 {min(len(hm), HEAT_N)}종 · {basis} 등락"
+    big = sorted(secs.items(), key=lambda kv: -sum(x['mc'] for x in kv[1]))[:HEAT_SECTORS]
+    n = sum(min(len(v), 12) for _, v in big)
+    return f"시총 상위 {n}종 · 업종 {len(big)}묶음 · {basis} 등락"
+
+
 # ── 컷 ①  훅 — 질문 + 업종 히트맵 ──────────────────────────────────────────
 _MOVE = {('up', '급등'): '급등했는데', ('up', '상승'): '올랐는데',
          ('down', '급락'): '급락했는데', ('down', '하락'): '내렸는데'}
@@ -206,8 +223,7 @@ def cut_hook(fa: dict) -> Cut:
     hm = fa.get('heatmap') or []
     return Cut('hook', '오늘의 시장', _fit(p, ex),
                big=_pct(d1), big_label=f"{nm} {lead.get('close'):,.0f}" if lead.get('close') else nm,
-               note=_note([(f"시총 상위 {min(len(hm), _HEAT_N)}종 · {fa.get('basis_label') or '오늘'} 등락"
-                            if hm else ''),
+               note=_note([_heat_note(hm, fa.get('basis_label') or '오늘') if hm else '',
                            f"거래대금 {b['turnover']}" if b.get('turnover') else '']),
                viz=(dict(type='heat', rows=hm, h=660) if hm else _spark_viz(lead)))
 
@@ -261,6 +277,10 @@ def cut_breadth(fa: dict) -> Cut | None:
         return cut_megacaps(fa)
     rate = b['rate']
     flow_say, flow_screen = _flow_line(fa)
+    # 상한가·하한가 — 사이트 '시장 폭' 카드의 그 줄. 하루를 한 줄로 말하는 가장 센 숫자다.
+    lu = fa.get('limit_up') or {}
+    lim = (f"상한가 {lu['up']}종 · 하한가 {lu['down']}종"
+           if lu.get('up') is not None and (lu.get('up') or lu.get('down')) else '')
     # ⚠️ 막대가 1~2개뿐인데 '최근 30거래일' 이라 적으면 거짓이다(미국은 로그를 2026-12-01 에 시작했다).
     avg = (sum(r['up'] / max(r['up'] + r['down'] + r['flat'], 1) for r in bh) / len(bh) * 100
            if len(bh) >= 10 else None)
@@ -285,7 +305,7 @@ def cut_breadth(fa: dict) -> Cut | None:
     return Cut('breadth', '시장 체력', _fit(p, ex),
                big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                big_tone='up' if rate >= 50 else 'down',
-               note=_note([flow_screen or f"{b.get('basis_txt') or bl} 수익률 기준",
+               note=_note([lim, flow_screen or f"{b.get('basis_txt') or bl} 수익률 기준",
                            (f'{b.get("basis_txt") or bl} · 최근 {len(bh)}거래일 상승 비율' if len(bh) >= 10
                             else (f'{b.get("basis_txt") or bl} · 상승 비율 기록 {len(bh)}일째' if bh
                                   else f'{b.get("basis_txt") or bl} 분포'))], limit=48),
@@ -348,48 +368,47 @@ def cut_hilo(fa: dict) -> Cut | None:
 
 # ── 컷 ④  주도 테마·종목 ────────────────────────────────────────────────────
 def cut_leaders(fa: dict) -> Cut | None:
-    """③ 돈이 간 곳 — 강세 업종·테마 + **실제 종목 이름** (2026-12-01 차니).
+    """③ 돈이 간 곳 — 사이트 종합 탭의 **강세 업종 · 강세 테마 · 특징주 · 상승 상위** 그대로.
 
-    업종 이름만 말하면 추상적이다. '전선' 이 아니라 '가온전선이 15.6% 올랐습니다' 여야
-    보는 사람이 내일 찾아볼 것이 생긴다.
-
-    유입 설계: **음성은 대장주 1종만** 읽는다. 나머지 특징주·52주 신고가는 화면에 일부만
-    보여 준다 — 전부 읽어 주면 사이트에 올 이유가 없다(차니 2026-12-01).
+    사이트가 보여 주는 것을 그대로 싣는다(2026-12-01 차니): 업종은 '전선 7종 +10.0%',
+    테마는 '양자암호 24/26종 +11.0%', 그리고 오늘 가장 많이 오른 종목들.
+    음성은 **대장주 1종만** 읽는다 — 나머지는 화면에만. 전부 읽어 주면 사이트에 올 이유가 없다.
     """
     th = fa.get('themes_full') or []
     sl = fa.get('sector_leads') or []
+    gn = fa.get('gainers') or []
     secs = fa['sectors_up'] if fa['regime'] != 'down' else fa['sectors_dn']
     if not secs and not (fa.get('us_sectors') or []):
         return None
     if not secs:
         secs = sorted(fa.get('us_sectors') or [], key=lambda x: -x[1])[:3]
     feat = fa.get('featured') or fa.get('leaders') or []
-    nhn = fa.get('new_high_names') or []
     lead_s = secs[0]
     nm_s = lead_s[0]
+    # 업종 칩에 **종목 수**를 붙인다 — 사이트와 같은 말('전선 7종')
+    by_n = {x['sector']: x.get('n') for x in sl}
+    secs3 = [(n, v, by_n.get(n)) for n, v in secs]
     # 업종 이름조차 못 읽으면(영문 업종) 그 이름 없이 말한다 — 대본이 통째로 죽는 것보다 낫다
     p = (f"오늘 돈은 {nm_s}{J.ro(nm_s)} 갔습니다." if SP.readable(nm_s)
          else '오늘 돈이 몰린 업종이 뚜렷했습니다.')
-    # 그 업종의 **대장주 이름** 하나 — 업종 이름 열보다 구체적이고, 내일 찾아볼 것이 생긴다.
-    #   문장은 둘까지다. 셋이 되면 컷이 9초를 넘고 종목을 줄줄이 읽는 꼴이 된다(2026-11-30 차니).
-    #   ⚠️ **읽을 수 없는 이름은 음성에 넣지 않는다**(2026-12-01 #35). 그날 대장주가
-    #      'LS ELECTRIC' 이라 음성 린트가 걸렸고, 쇼츠가 통째로 옛 v2(150초·6컷)로 떨어졌다.
-    #      이름은 화면에 남는다 — '나머지는 사이트에서' 가 이 제품의 설계다.
+    #   ⚠️ **읽을 수 없는 이름은 음성에 넣지 않는다**(2026-12-01 #35) — 이름은 화면에 남는다.
     top = next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None
                 and SP.readable(x.get('lead'))), None)
     if top:
         ex = [f"{top['lead']}{J.i(top['lead'])} {_ab(top['lead_ret'])}% 올랐습니다."]
+    elif gn and SP.readable(gn[0]['name']):
+        ex = [f"{gn[0]['name']}{J.eun(gn[0]['name'])} {_ab(gn[0]['ret'])}% 올랐습니다."]
     elif th and SP.readable(th[0]['name'].split('/')[0]):
         t0 = th[0]['name'].split('/')[0]
         ex = [f"테마는 {t0}{J.i(t0)} {_ab(th[0]['ret'])}% 앞섰습니다."]
     else:
         ex = [f"업종 전체가 {_ab(lead_s[1], 0)}% "
               f"{'올랐습니다' if lead_s[1] >= 0 else '내렸습니다'}."]
-    # 보조줄(개수)은 **카드가 직접 센다**(`card9._leaders_note`). 넘치면 재료를 덜어 내므로
-    #   대본이 미리 셀 수가 없고, 따로 세면 또 어긋난다(2026-12-01 #31 의 병 · #36 에서 재발 위험).
+    # 보조줄(개수)은 **카드가 직접 센다**(`card9._leaders_note`) — 넘치면 재료를 덜어 내므로
+    #   대본이 미리 셀 수가 없고, 따로 세면 또 어긋난다(2026-12-01 #31 의 병).
     return Cut('leaders', '돈이 간 곳', _fit(p, ex),
                big=_pct(lead_s[1]), big_label=nm_s, note='',
-               viz=dict(type='leaders', themes=th, sectors=secs, stocks=feat, highs=nhn))
+               viz=dict(type='leaders', themes=th, sectors=secs3, stocks=feat, gainers=gn))
 
 
 # ── 컷 ④  내 규칙 ────────────────────────────────────────────────────────────

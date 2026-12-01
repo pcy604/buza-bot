@@ -279,6 +279,21 @@ def cross_check(f: dict, lead: dict, second: dict, heads: tuple) -> list:
     return out
 
 
+_LIMIT = re.compile(r'상한가\s*([\d,]+)\s*·\s*하한가\s*([\d,]+)')
+
+
+def _limit_counts(txt) -> dict:
+    """캡션에서 상한가·하한가 수를 꺼낸다 — 구조화 필드에 없다(2026-12-01).
+
+    사이트 '시장 폭' 카드의 "상승 2,022 · 하락 535 · 상한가 21 · 하한가 0" 줄이다.
+    '상한가 21종 · 하한가 0' 은 하루를 한 줄로 말하는 가장 센 숫자인데 쇼츠가 안 쓰고 있었다.
+    """
+    m = _LIMIT.search(str(txt or ''))
+    if not m:
+        return {}
+    return dict(up=int(m.group(1).replace(',', '')), down=int(m.group(2).replace(',', '')))
+
+
 def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -> dict:
     """원천 → 대본·카드가 쓰는 평평한 사전. 모든 숫자는 구조화 필드에서 온다."""
     raw = raw or load_raw(kind, base)
@@ -359,6 +374,14 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         hilo_weekly=hilo_weekly(raw.get('perf') or {}, 'KR' if kind == 'kr' else 'US'),
         featured=[dict(name=x['name'], ret=x.get('ret'), tag=x.get('tag'))
                   for x in (ik.get('featured') or [])[:6] if x.get('ret') is not None],
+        # 상승 상위 — 사이트 종합 탭 '상승 상위(시총 1,000억+)'. 오늘 +30% 간 종목이 여기 있다.
+        #   2026-12-01 차니: 사람들이 보러 오는 건 지수가 아니라 이 목록이다.
+        gainers=[dict(name=x['name'], ret=x.get('ret'))
+                 for x in (ik.get('top') or [])[:6] if x.get('ret') is not None],
+        losers=[dict(name=x['name'], ret=x.get('ret'))
+                for x in (ik.get('bottom') or [])[:3] if x.get('ret') is not None],
+        # 상한가·하한가 — 구조화 필드에 없고 캡션 문장에만 있다(`narrative.breadth`).
+        limit_up=_limit_counts((f.get('narrative') or {}).get('breadth')),
         # 52주 신고가 **종목 이름** — 사이트 종합 탭의 '52주 신고가' 목록과 같은 자리.
         #   이름이 있어야 "돈이 어디로 갔나" 를 사실로 말할 수 있다(2026-12-01 차니).
         new_high_names=[dict(name=x['name'], ret=x.get('ret'))
@@ -369,7 +392,11 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                            lead_ret=x.get('lead_ret'), n=x.get('n'))
                       for x in (ik.get('sectors') or [])[:3]
                       if x.get('ret') is not None and x.get('lead')],
-        themes_full=[dict(name=t['name'], ret=float(t['ret']), n=t.get('n'),
+        # 사이트는 '양자암호 +11.0% 24/26종 상승' 처럼 **몇 종 중 몇 종이 올랐나**를 보여 준다.
+        #   그게 테마의 설득력이다 — 이름만으로는 한 종목이 끌었는지 알 수 없다.
+        themes_full=[dict(name=t['name'], ret=float(t['ret']), n=t.get('n'), up=t.get('up'),
+                          members=[dict(name=x['name'], ret=x.get('ret'))
+                                   for x in (t.get('lead') or [])[:3] if isinstance(x, dict)],
                           lead=[y['name'] for y in (t.get('lead') or [])[:2]])
                      for t in (ik.get('themes_top') or [])[:3] if t.get('ret') is not None],
         # 외국인 누적·신용잔고 — kr_flow.json(주 2회 갱신) · ctx.flow(오늘). 날짜가 달라 따로 둔다.

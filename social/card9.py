@@ -168,7 +168,8 @@ body.wide .viz{margin-top:22px}
 .num.sm{font-size:112px;letter-spacing:-.03em;line-height:1.06}
 .num.up{color:var(--up)} .num.dn{color:var(--dn)} .num.flat{color:var(--ink)}
 .lab{font-size:40px;color:var(--ink2);margin-top:14px;font-weight:700}
-.viz{flex:1 1 auto;margin-top:36px;min-height:0;overflow:hidden;
+.viz{zoom:var(--vz,1);   /* 넘치면 _fit_page 가 이걸 줄인다 — 모든 컷에 통하는 손잡이 */
+     flex:1 1 auto;margin-top:36px;min-height:0;overflow:hidden;
      display:flex;flex-direction:column;justify-content:center;gap:22px}
 .row{display:flex;align-items:center;gap:22px;min-height:96px}
 .row .nm{width:290px;font-size:46px;font-weight:800;line-height:1.16}   /* '미국 반도체' 가 두 줄이 되어도 겹치지 않게 */
@@ -192,6 +193,11 @@ body.wide .viz{margin-top:22px}
 .heat i{font-style:normal;   /* 칸이 <i> 다 — 없으면 종목명이 기울어 나온다(2026-12-01) */
         position:absolute;border-radius:5px;display:flex;flex-direction:column;justify-content:center;
         align-items:center;overflow:hidden;color:#fff;line-height:1.08;text-align:center;padding:2px}
+.heat u{position:absolute;text-decoration:none;border-radius:8px;overflow:hidden;
+        background:rgba(22,24,29,.055);border:2px solid rgba(22,24,29,.10)}
+.heat u q{position:absolute;left:10px;top:4px;z-index:2;quotes:none;font-weight:800;
+          color:var(--ink2);letter-spacing:-.02em;white-space:nowrap}
+.heat.sec i{border-radius:4px}
 .heat i b{font-weight:800;letter-spacing:-.03em;white-space:nowrap;max-width:100%%;overflow:hidden}
 .heat i b.w{white-space:normal;word-break:keep-all;line-height:1.05}   /* 두 줄 라벨 */
 .heat i s{font-weight:700;text-decoration:none;opacity:.95;white-space:nowrap;max-width:100%%;overflow:hidden}
@@ -485,38 +491,89 @@ def _heat_fit(nm: str, cw: float, ch: float) -> tuple:
     return best
 
 
-def _heatmap(rows: list, w: int = 864, h: int = 700) -> str:
-    """시총 상위 종목 업종 히트맵 — 면적=시총, 색=등락률. 사이트 '업종 히트맵' 과 같은 뜻.
+# 업종 블록 수 — 대시보드는 16묶음이지만 세로 화면에서 16개는 글자가 안 읽힌다.
+HEAT_SECTORS = 9
+HEAT_PAD = 7            # 업종 블록 테두리 안쪽 여백
+# 업종 이름 줄 높이는 **글꼴에 따라 정한다**. 고정값(30px)으로 뒀더니 34px 이름이
+#   종목 칸에 가려 '금융' 이 '그융' 으로 보였다(2026-12-01 실측).
+HEAT_SEC_FS = 36        # 업종 이름 최대 글꼴 — 사이트처럼 업종이 먼저 읽혀야 한다
 
-    글자 규칙(2026-12-01 #31 수정)
-      · 칸 수를 HEAT_N 으로 줄여 큰 칸이 실제로 크게 나오게 한다.
-      · 라벨은 **HEAT_FS_MIN 이상으로 들어가는 칸에만** 넣는다. 나머지는 색 블록이다.
-      · 이름이 길어 줄어들 칸은 넣지 않는다 — 줄여서 끼워 넣는 쪽이 더 안 읽힌다.
-      · 등락률 둘째 줄은 이름이 다 들어간 **충분히 큰 칸에만**.
+
+def _heatmap(rows: list, w: int = 864, h: int = 700) -> str:
+    """업종 히트맵 — **사이트 종합 탭과 같은 그림**: 업종으로 묶고, 그 안에 종목 (2026-12-01).
+
+    왜 다시 만들었나 (차니)
+      사이트 히트맵은 '반도체 / 금융 / 자동차 / 2차전지 …' 업종 블록 안에 종목이 들어 있다.
+      쇼츠는 종목 40칸을 그냥 흩뿌리고 있었다 — 제목만 '업종 히트맵' 이고 업종이 안 보였다.
+      쇼츠를 보고 사이트에 온 사람이 **같은 화면**을 알아봐야 유입이 이어진다.
+
+    짜임새
+      ① 업종 시총 합으로 바깥 treemap → 시총 큰 업종이 큰 블록
+      ② 블록 안에서 다시 종목 treemap
+      ③ 업종 이름은 블록이 충분히 클 때만, 종목 이름은 칸이 충분히 클 때만
+         (못 읽는 글자는 정보가 아니라 얼룩이다)
     """
-    rows = sorted([r for r in (rows or []) if (r.get('mc') or 0) > 0], key=lambda r: -r['mc'])[:HEAT_N]
+    rows = [r for r in (rows or []) if (r.get('mc') or 0) > 0 and r.get('ret') is not None]
     if not rows:
         return ''
-    cells = _squarify([dict(v=r['mc'], d=r) for r in rows], 0, 0, w, h)
+    secs = {}
+    for r in rows:
+        secs.setdefault(str(r.get('sec') or '기타'), []).append(r)
+    if len(secs) < 2:                       # 업종 정보가 없는 판 — 옛 방식(종목만)으로
+        return _heat_flat(rows, w, h)
+    big = sorted(secs.items(), key=lambda kv: -sum(x['mc'] for x in kv[1]))[:HEAT_SECTORS]
+    cells = _squarify([dict(v=sum(x['mc'] for x in v), d=(k, v)) for k, v in big], 0, 0, w, h)
     out = []
-    labeled = 0
     for c in cells:
+        name, items = c['d']
+        bw, bh = max(c['w'] - 4, 1), max(c['h'] - 4, 1)
+        # 업종 이름 — 블록이 작으면 생략하고 종목에 자리를 준다
+        fs = int(min(HEAT_SEC_FS, bw / (_heat_em(name) or 1) - 4, bh * 0.20))
+        head = fs >= 19 and bh > 100
+        hh = fs + 12 if head else 0            # 이름 줄이 차지하는 높이
+        out.append(f"<u style='left:{c['x'] / w * 100:.2f}%;top:{c['y'] / h * 100:.2f}%;"
+                   f"width:{bw / w * 100:.2f}%;height:{bh / h * 100:.2f}%'>"
+                   + (f"<q style='font-size:{fs}px'>{_esc(name)}</q>" if head else ''))
+        iw, ih = bw - HEAT_PAD * 2, bh - HEAT_PAD * 2 - hh
+        top = sorted(items, key=lambda x: -x['mc'])[:12]
+        for t in _squarify([dict(v=x['mc'], d=x) for x in top], 0, 0, max(iw, 1), max(ih, 1)):
+            d = t['d']
+            nm = HEAT_SHORT.get(d['name'], d['name'])
+            tfs, lines = _heat_fit(nm, t['w'] - 4, t['h'] - 4)
+            txt = ''
+            if tfs:
+                cls = " class='w'" if lines > 1 else ''
+                txt = f"<b{cls} style='font-size:{tfs}px'>{_esc(nm)}</b>"
+                if t['h'] > tfs * (lines + 2.0):      # 둘째 줄은 넉넉할 때만 — 잘릴 바엔 뺀다
+                    txt += f"<s style='font-size:{max(int(tfs * .72), 22)}px'>{d['ret']:+.1f}%</s>"
+            ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.80)'
+            out.append(f"<i style='left:{(HEAT_PAD + t['x']) / bw * 100:.2f}%;"
+                       f"top:{(HEAT_PAD + hh + t['y']) / bh * 100:.2f}%;"
+                       f"width:{max(t['w'] - 3, 1) / bw * 100:.2f}%;"
+                       f"height:{max(t['h'] - 3, 1) / bh * 100:.2f}%;"
+                       f"background:{_heat_color(d['ret'])};color:{ink}'>{txt}</i>")
+        out.append('</u>')
+    return f"<div class='heat sec' data-fit='heat'>{''.join(out)}</div>"
+
+
+def _heat_flat(rows: list, w: int, h: int) -> str:
+    """업종 정보가 없을 때 — 종목만 흩뿌린다(미국판 등)."""
+    rows = sorted(rows, key=lambda r: -r['mc'])[:HEAT_N]
+    out = []
+    for c in _squarify([dict(v=r['mc'], d=r) for r in rows], 0, 0, w, h):
         d = c['d']
         nm = HEAT_SHORT.get(d['name'], d['name'])
         fs, lines = _heat_fit(nm, c['w'], c['h'])
         txt = ''
         if fs:
-            cls = " class='w'" if lines > 1 else ''
-            txt = f"<b{cls} style='font-size:{fs}px'>{_esc(nm)}</b>"
-            if c['h'] > fs * (lines + 1.5):             # 이름 밑에 등락률 한 줄이 더 들어가나
-                txt += f"<s style='font-size:{max(int(fs * 0.72), 24)}px'>{d['ret']:+.1f}%</s>"
-            labeled += 1
-        bg = _heat_color(d['ret'])
-        ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.78)'    # 연한 칸엔 어두운 글자
+            txt = f"<b{' class=\'w\'' if lines > 1 else ''} style='font-size:{fs}px'>{_esc(nm)}</b>"
+            if c['h'] > fs * (lines + 1.5):
+                txt += f"<s style='font-size:{max(int(fs * .72), 24)}px'>{d['ret']:+.1f}%</s>"
+        ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.78)'
         out.append(f"<i style='left:{c['x'] / w * 100:.2f}%;top:{c['y'] / h * 100:.2f}%;"
                    f"width:{max(c['w'] - 3, 1) / w * 100:.2f}%;height:{max(c['h'] - 3, 1) / h * 100:.2f}%;"
-                   f"background:{bg};color:{ink}'>{txt}</i>")
-    return f"<div class='heat' data-fit='heat' data-labeled='{labeled}'>{''.join(out)}</div>"
+                   f"background:{_heat_color(d['ret'])};color:{ink}'>{txt}</i>")
+    return f"<div class='heat' data-fit='heat'>{''.join(out)}</div>"
 
 
 def _bars30(rows: list) -> str:
@@ -590,16 +647,14 @@ def _hilo(rows: list) -> str:
 #   2026-12-01 #31: 보조줄은 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다.
 #   세는 곳과 그리는 곳이 달라서다. 한 곳(여기)에서만 정한다.
 # 컷④ 에 그리는 개수의 **상한**. 실제로 몇 개를 그릴지는 `_leaders_plan` 이 높이를 보고 정한다.
-LEAD_N = dict(sectors=3, themes=3, stocks=3, highs=4)
-# 컷④ 는 묶음이 넷(업종·테마·특징주·52주 신고가)이고 높이가 그날 이름 길이에 따라 달라진다.
-#   px 로 예산을 **추정**하면 그것도 또 하나의 튜닝이다(2026-12-01 #36: 11-30 에 맞췄더니
-#   12-01 에 594>578 로 넘쳐 쇼츠가 통째로 옛 v2 로 떨어졌다).
-#   → 브라우저로 **재어 보고**, 넘치면 덜 중요한 묶음부터 줄여 다시 그린다(`shoot`·`audit`).
-#   우선순위: 업종 > 특징주 > 테마 > 52주 신고가.
-LEAD_DROP = ('highs', 'themes', 'stocks')
+# 컷④ 에 그리는 개수의 상한. 실제 개수는 `_leaders_plan` 이 넘침을 보고 정한다.
+LEAD_N = dict(sectors=3, themes=2, stocks=2, gainers=4)
+# 덜어 내는 순서 — **특징주부터**. 특징주(거래대금 순위)는 상승 상위와 종목이 겹치고,
+#   테마의 '24/26종 상승' 이 더 많은 것을 말해 준다. 업종은 끝까지 남는다.
+LEAD_DROP = ('stocks', 'gainers', 'themes')
 
 
-def _leaders_plan(themes: list, sectors: list, stocks: list, highs: list,
+def _leaders_plan(themes: list, sectors: list, stocks: list, gainers: list,
                   drop: int = 0) -> dict:
     """컷④ 에 **실제로 그릴 개수**. `drop` 만큼 덜 중요한 묶음부터 한 개씩 덜어 낸다.
 
@@ -611,7 +666,7 @@ def _leaders_plan(themes: list, sectors: list, stocks: list, highs: list,
              themes=min(len(themes or []), LEAD_N['themes']),
              stocks=min(len([x for x in (stocks or []) if x.get('ret') is not None]),
                         LEAD_N['stocks']),
-             highs=min(len(highs or []), LEAD_N['highs']))
+             gainers=min(len(gainers or []), LEAD_N['gainers']))
     for _ in range(max(int(drop), 0)):
         k = next((k for k in LEAD_DROP if n[k]), None)
         if not k:
@@ -620,55 +675,62 @@ def _leaders_plan(themes: list, sectors: list, stocks: list, highs: list,
     return n
 
 
-def _leaders_note(themes: list, sectors: list, stocks: list, highs: list, drop: int = 0) -> str:
+def _leaders_note(themes: list, sectors: list, stocks: list, gainers: list, drop: int = 0) -> str:
     """컷④ 보조줄 — **그리는 곳에서 센다.**
 
     2026-12-01 #31: 보조줄은 대본이, 그림은 카드가 따로 세어 '테마 3' 인데 화면엔 2 였다.
     #36 뒤로는 넘치면 재료를 덜어 내므로(`drop`) 대본이 미리 셀 수가 없다.
-    → 숫자는 여기서만 만든다. 화면과 어긋날 길이 없다.
     """
-    n = _leaders_plan(themes, sectors, stocks, highs, drop)
-    bits = [f'강세 업종 {n["sectors"]}' if n['sectors'] else '']
-    if n['themes']:
-        bits.append(f'테마 {n["themes"]}')
-    if n['stocks']:
-        bits.append(f'특징주 {n["stocks"]}')
-    if n['highs']:
-        bits.append(f'52주 신고가 {n["highs"]}')
-    return ' · '.join(x for x in bits if x)
+    n = _leaders_plan(themes, sectors, stocks, gainers, drop)
+    bits = [f'{lab} {n[k]}' for k, lab in (('sectors', '강세 업종'), ('themes', '테마'),
+                                           ('stocks', '특징주'), ('gainers', '상승 상위')) if n[k]]
+    return ' · '.join(bits)
 
 
-def _leaders(themes: list, sectors: list, stocks: list, highs: list = (), drop: int = 0) -> str:
-    """강세 업종·테마 + 특징주 + 52주 신고가 — 음성은 1~2개만, 나머지는 화면에만."""
+def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop: int = 0) -> str:
+    """강세 업종·테마 + 특징주 + 상승 상위 — **사이트 종합 탭과 같은 표기** (2026-12-01).
+
+    사이트는 '전선 7종 · 가온전선·대한전선 +10.0%', '양자암호 +11.0% 24/26종 상승' 처럼
+    **몇 종 중 몇 종인지**를 같이 보여 준다. 그게 설득력이다 — 이름만으로는 한 종목이
+    끌었는지 업종 전체가 갔는지 알 수 없다.
+    음성은 대장주 1~2개만, 나머지는 화면에만(유입 설계).
+    """
     stocks = [x for x in (stocks or []) if x.get('ret') is not None]
-    highs = list(highs or [])
-    n = _leaders_plan(themes, sectors, stocks, highs, drop)
-
-    def chips(items, key='name'):
-        return ''.join(
-            f"<span class='chip {'up' if (x.get('ret') or 0) >= 0 else 'dn'}'>"
-            f"{_esc(x[key])}<b>{x['ret']:+.1f}%</b></span>" for x in items if x.get('ret') is not None)
+    gainers = [x for x in (gainers or []) if x.get('ret') is not None]
+    n = _leaders_plan(themes, sectors, stocks, gainers, drop)
     blocks = []
     if n['sectors']:
-        blocks.append(f"<div class='lgrp'><em>강세 업종</em><div class='chips'>"
-                      f"{chips([dict(name=x, ret=v) for x, v in sectors[:n['sectors']]])}</div></div>")
+        ch = ''
+        for x in sectors[:n['sectors']]:
+            nm, v = x[0], x[1]
+            cnt = x[2] if len(x) > 2 else None
+            sub = f"<u>{cnt}종</u>" if cnt else ''
+            ch += (f"<span class='chip {'up' if v >= 0 else 'dn'}'>{_esc(nm)}{sub}"
+                   f"<b>{v:+.1f}%</b></span>")
+        blocks.append(f"<div class='lgrp'><em>강세 업종</em><div class='chips'>{ch}</div></div>")
     if n['themes']:
-        blocks.append(f"<div class='lgrp'><em>강세 테마</em><div class='chips'>"
-                      f"{chips(themes[:n['themes']])}</div></div>")
+        ch = ''
+        for t in themes[:n['themes']]:
+            sub = (f"<u>{t['up']}/{t['n']}종</u>" if t.get('up') and t.get('n') else '')
+            ch += (f"<span class='chip {'up' if (t.get('ret') or 0) >= 0 else 'dn'}'>"
+                   f"{_esc(str(t['name']).split('/')[0])}{sub}<b>{t['ret']:+.1f}%</b></span>")
+        blocks.append(f"<div class='lgrp'><em>강세 테마</em><div class='chips'>{ch}</div></div>")
     if n['stocks']:
         rows = ''.join(f"<div class='lrow'><span>{_esc(x['name'])}</span>"
                        f"<em>{_esc(x.get('tag') or '')}</em>"
                        f"<b class='{'up' if (x.get('ret') or 0) >= 0 else 'dn'}'>{x['ret']:+.1f}%</b></div>"
                        for x in stocks[:n['stocks']])
         blocks.append(f"<div class='lgrp'><em>특징주</em>{rows}</div>")
-    if n['highs']:
-        # 52주 신고가 — **이름만** 칩으로. 전부 보여 주면 사이트에 올 이유가 없다(유입 설계).
-        more = max(len(highs) - n['highs'], 0)
-        chip = ''.join(f"<span class='chip hi'>{_esc(x['name'])}</span>" for x in highs[:n['highs']])
+    if n['gainers']:
+        # 상승 상위 — 사이트 '상승 상위(시총 1,000억+)'. 전부 보여 주지 않는다(유입 설계).
+        more = max(len(gainers) - n['gainers'], 0)
+        ch = ''.join(f"<span class='chip up'>{_esc(x['name'])}<b>{x['ret']:+.1f}%</b></span>"
+                     for x in gainers[:n['gainers']])
         if more:
-            chip += f"<span class='chip more'>+{more}종 사이트에</span>"
-        blocks.append(f"<div class='lgrp'><em>52주 신고가</em><div class='chips'>{chip}</div></div>")
+            ch += f"<span class='chip more'>+{more}종 사이트에</span>"
+        blocks.append(f"<div class='lgrp'><em>상승 상위</em><div class='chips'>{ch}</div></div>")
     return f"<div class='leaders' data-fit='leaders'>{''.join(blocks)}</div>" if blocks else ''
+
 
 
 # 자막 한 줄 길이 (2026-12-01 차니) — **모바일 한 줄 10~12자**.
@@ -755,7 +817,7 @@ def _viz(v: dict) -> str:
         return _hilo(v.get('rows'))
     if t == 'leaders':
         return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [],
-                        v.get('highs') or [], int(v.get('drop') or 0))
+                        v.get('gainers') or [], int(v.get('drop') or 0))
     if t == 'stack':
         return _stack(v.get('up') or 0, v.get('flat') or 0, v.get('down') or 0)
     if t == 'flow':
@@ -771,7 +833,7 @@ def _note_of(cut: dict) -> str:
     v = cut.get('viz') or {}
     if v.get('type') == 'leaders':
         return _leaders_note(v.get('themes') or [], v.get('sectors') or [],
-                             v.get('stocks') or [], v.get('highs') or [], int(v.get('drop') or 0))
+                             v.get('stocks') or [], v.get('gainers') or [], int(v.get('drop') or 0))
     return str(cut.get('note') or '')
 
 
@@ -787,7 +849,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
     hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
             f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
-<style>{CSS % dict(family=FAMILY)}</style></head><body class="{'wide' if vz in ('heat', 'leaders') else ''}">
+<style>{CSS % dict(family=FAMILY)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{'wide' if vz in ('heat', 'leaders') else ''}">
 <div class="stage">
   <div class="top"><span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
     <span class="dots">{dots}</span></div>
@@ -853,25 +915,38 @@ MAX_SHRINK = 6        # 이만큼 줄여도 안 되면 진짜 문제다 — 그�
 
 
 def _fit_page(pg, c: dict, i: int, n: int, date: str, write) -> list:
-    """한 컷을 그리고 **넘치면 재료를 덜어 내고 다시** 그린다. 남은 문제를 돌려준다.
+    """한 컷을 그리고 **넘치면 줄여서 다시** 그린다. 남은 문제를 돌려준다.
 
-    2026-12-01 #36: 높이를 px 로 맞춰 두면 그날 데이터에만 맞는다. 브라우저가 재는 값이
-    유일한 사실이므로, 재고 → 줄이고 → 다시 잰다. 줄일 수 있는 건 컷④ 의 묶음뿐이다.
+    2026-12-01 #36·#39: 높이를 px 로 맞춰 두면 그날 데이터에만 맞는다. 브라우저가 재는 값이
+    유일한 사실이므로, 재고 → 줄이고 → 다시 잰다.
+
+    줄이는 순서
+      ① 컷④(leaders)는 **재료를 덜어 낸다** — 글자를 줄이는 것보다 낫다(덜 중요한 묶음부터).
+      ② 그래도 넘치면, 그리고 다른 컷은 처음부터, `.viz` 를 조금씩 축소한다(`--vz`).
+         #39: 미국판 컷②가 445>440 으로 5px 넘쳤는데 축소가 컷④에만 있어 영상이 통째로
+         옛 v2(6초·2컷)로 떨어졌다. **손잡이는 모든 컷에 있어야 한다.**
     """
+    is_lead = (c.get('viz') or {}).get('type') == 'leaders'
+    base = dict(c)
     for k in range(MAX_SHRINK + 1):
+        cc = base
         if k:
-            c = dict(c, viz=dict(c.get('viz') or {}, drop=k))
-        f = write(html(c, i, n, date))
+            drop = min(k, 3) if is_lead else 0
+            vz = 0.96 ** max(k - (3 if is_lead else 0), 0)
+            cc = dict(base, viz=dict(base.get('viz') or {}, drop=drop))
+            if vz < 1:
+                cc['_vz'] = vz
+        f = write(html(cc, i, n, date))
         pg.goto(f.resolve().as_uri(), wait_until='load')
         pg.evaluate("() => document.fonts.ready")
         pg.evaluate("() => { document.getAnimations().forEach(a => a.finish());"
                     " return document.body.offsetHeight; }")      # 모션 끝난 화면에서 검사
         bad = pg.evaluate(_AUDIT_JS % json.dumps(SAFE))
-        if not bad or (c.get('viz') or {}).get('type') != 'leaders':
-            return bad
+        if not bad:
+            return []
         if k == MAX_SHRINK:
             return bad
-        print(f"  컷{i} 넘침 — 재료를 덜어 내고 다시 그린다({k + 1}/{MAX_SHRINK}): {bad[0]}", flush=True)
+        print(f"  컷{i} 넘침 — 줄여서 다시 그린다({k + 1}/{MAX_SHRINK}): {bad[0]}", flush=True)
     return []
 
 
