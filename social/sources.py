@@ -199,15 +199,22 @@ def hilo_weekly(perf: dict, market: str = 'KR', weeks: int = 10) -> list:
     return [(w, cnt[w][0], cnt[w][1]) for w in sorted(cnt)[-weeks:]]
 
 
-def gate(plan: dict, rec_facts: dict) -> dict:
-    """실전 v1.9 지수 게이트.
+# 어느 지수로 판정하나 — **판의 시장에 맞춰야 한다.**
+#   2026-12-01: 미국판 쇼츠 컷⑤ 가 "코스닥만 신규 매수가 열려 있습니다" 라고 말하고 있었다.
+#   `gate()` 가 KR·KQ 로 못 박혀 있어 미국 영상이 한국 규칙을 읽은 것이다.
+GATE_IX = dict(kr=(('KR', '코스피'), ('KQ', '코스닥')),
+               daily=(('US', 'S&P500'),))
+
+
+def gate(plan: dict, rec_facts: dict, kind: str = 'kr') -> dict:
+    """실전 v1.9 지수 게이트 — **그 판의 시장 지수로** 판정한다.
 
     **확정(plan_latest · 지난 금요일 주봉)과 오늘 종가 기준 거리를 같이 돌려준다.**
-    오늘(2026-11-30)이 바로 둘이 갈리는 날이다 — 확정은 5주선 아래(중지), 오늘 종가는 +1.9% 위.
+    둘이 갈리는 날이 있다(2026-11-30: 확정은 5주선 아래, 오늘 종가는 +1.9% 위).
     한쪽만 말하면 거짓이 된다. 판정 논리는 `stock_screener/ui_home.gate()` 와 같다.
     """
     rows = []
-    for k, lab in (('KR', '코스피'), ('KQ', '코스닥')):
+    for k, lab in GATE_IX.get(kind, GATE_IX['kr']):
         x = ((plan or {}).get('index') or {}).get(k) or {}
         if not x:
             continue
@@ -229,7 +236,8 @@ def gate(plan: dict, rec_facts: dict) -> dict:
     return dict(rows=rows, head=head, tone=tone, state=state, n_ok=n_ok, n=len(rows),
                 made=(plan or {}).get('made'), basis=(plan or {}).get('price_basis'),
                 live_on=[r['lab'] for r in live_ok], flipped=bool(live_ok) and n_ok == 0,
-                lbl=next((((plan or {}).get('index') or {}).get('KR') or {}).get('lbl', '5주선') for _ in [0]))
+                lbl=((((plan or {}).get('index') or {}).get(GATE_IX.get(kind, GATE_IX['kr'])[0][0])
+                      or {}).get('lbl') or ('200일선' if kind == 'daily' else '5주선')))
 
 
 # 카드뉴스 캡션(`narrative.summary`)의 첫 구절 — "코스피 +1.2%(5,285), 코스닥 -0.7%."
@@ -351,13 +359,23 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         hilo_weekly=hilo_weekly(raw.get('perf') or {}, 'KR' if kind == 'kr' else 'US'),
         featured=[dict(name=x['name'], ret=x.get('ret'), tag=x.get('tag'))
                   for x in (ik.get('featured') or [])[:6] if x.get('ret') is not None],
+        # 52주 신고가 **종목 이름** — 사이트 종합 탭의 '52주 신고가' 목록과 같은 자리.
+        #   이름이 있어야 "돈이 어디로 갔나" 를 사실로 말할 수 있다(2026-12-01 차니).
+        new_high_names=[dict(name=x['name'], ret=x.get('ret'))
+                        for x in ((ik.get('new_high_52w') or {}).get('top') or [])[:6]
+                        if x.get('ret') is not None],
+        # 강세 업종의 **대장주** — 업종 이름만 말하면 추상적이다. '전선' 이 아니라 '가온전선 +15.6%'.
+        sector_leads=[dict(sector=x['name'], ret=float(x['ret']), lead=x.get('lead'),
+                           lead_ret=x.get('lead_ret'), n=x.get('n'))
+                      for x in (ik.get('sectors') or [])[:3]
+                      if x.get('ret') is not None and x.get('lead')],
         themes_full=[dict(name=t['name'], ret=float(t['ret']), n=t.get('n'),
                           lead=[y['name'] for y in (t.get('lead') or [])[:2]])
                      for t in (ik.get('themes_top') or [])[:3] if t.get('ret') is not None],
         # 외국인 누적·신용잔고 — kr_flow.json(주 2회 갱신) · ctx.flow(오늘). 날짜가 달라 따로 둔다.
         foreign=dict(d20=fgn.get('d20'), d5=fgn.get('d5'), date=fgn.get('date')),
         credit=dict(v=cr.get('v'), from_peak=cr.get('from_peak'), date=cr.get('date')),
-        gate=gate(plan, f), plan=plan,
+        gate=gate(plan, f, kind), plan=plan,
         news=_news(f), rule_checks=[re.sub(r'\*\*', '', x) for x in (f.get('rule_checks') or [])],
         ledger=n.get('ledger'), summary=n.get('summary'),
     )

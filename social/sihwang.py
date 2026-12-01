@@ -62,6 +62,22 @@ def _pct(v, nd=1):
     return '-' if v is None else f'{v:+.{nd}f}%'
 
 
+# 쇼츠와 같은 서사 순서. 없는 카드는 건너뛰고, 목록에 없는 카드는 뒤에 그대로 둔다.
+STORY = ('global', 'global_risk', 'breadth', 'flow', 'heatmap', 'theme', 'rule')
+
+
+def _in_story_order(cards: list) -> list:
+    """카드를 **이야기 순서**로 — 지수 → 수급 → 돈이 간 종목 → 규칙 (2026-12-01).
+
+    `card()` 의 둘째 인자(capture)가 열쇠다. 목록에 없는 키는 순서를 건드리지 않고 뒤에 붙인다 —
+    나중에 카드가 하나 늘었을 때 조용히 사라지면 안 된다.
+    """
+    rank = {k: i for i, k in enumerate(STORY)}
+    known = [c for c in cards if c.get('capture') in rank]
+    rest = [c for c in cards if c.get('capture') not in rank]
+    return sorted(known, key=lambda c: rank[c['capture']]) + rest
+
+
 def rule_state(fa: dict | None = None) -> dict:
     """내 규칙이 지금 무엇을 하고 있나 — 모든 콘텐츠의 마지막 블록. 사실만 쓴다."""
     fa = fa or SRC.facts('kr')
@@ -154,7 +170,10 @@ def build_kr(fa: dict | None = None):
         t = (f"전 종목이 {'상승' if UP else '하락'}한 것은 아니다. " + '. '.join(bits) + '. '
              '다만 이 종목들은 분석 대상이 아니며 아래 규칙에도 해당하지 않는다.')
         _b = (fa['sectors_dn'] or [(None, None)])[0] if UP else (fa['themes_up'] or [(None, None)])[0]
-        cards.append(card('강세 테마·특징주', 'theme', t,
+        # 제목이 내용을 따라가야 한다 — 이 카드는 **그날 방향의 반대쪽**이다.
+        #   상승일엔 약세 업종, 하락일엔 강세 테마가 들어간다. 2026-12-01 까지 제목이
+        #   '강세 테마·특징주' 로 박혀 있어, 상승일엔 약세 업종 밑에 그 제목이 붙었다.
+        cards.append(card('약세 업종' if UP else '강세 테마·특징주', 'theme', t,
                           big=_pct(_b[1]) if _b[1] is not None else '', big_label=_b[0] or '',
                           short=(f"반대쪽도 있다. {_b[0]} {_pct(_b[1])}." if _b[0] else '반대쪽도 있다.'),
                           guess=('지수가 크게 움직인 날에도 반대 방향 종목이 남는다는 것은 자금이 시장 전체가 아니라 '
@@ -193,13 +212,20 @@ def build_kr(fa: dict | None = None):
               f"{'같은 자리다' if same else '다른 자리다'}. ")
     if rs['buys']:
         t += f"이번 주 계획표의 매수 후보는 {rs['buys']}종이다."
-    cards.append(card('내 규칙', 'rule', t.strip(),
+    tp = SC.tomorrow_point(fa)
+    if tp:
+        t += f" {tp.replace('내일 볼 것 — ', '내일 볼 것은 ')}이다."
+    cards.append(card('내 규칙과 내일', 'rule', t.strip(),
                       big=rs['head'], big_label=f"주봉 {rs['lbl']} · {rs['basis']} 확정",
                       big_tone='flat',      # 등락이 아니다 — 색을 칠하면 뜻이 뒤집힌다
                       short=f"규칙 상태는 {rs['head']}{_josa(rs['head'], '이다', '다')}. 판정은 금요일 종가로 한다."))
     numbers += rs['gate_lines'][:1]
     hooks.append(f"코스피가 {_pct(ks.get('d1'))} 움직였다. 그런데 내 규칙의 상태는 {rs['head']} 그대로다.")
 
+    # ── 서사 순서를 쇼츠와 맞춘다 (2026-12-01 차니: 지수 → 수급 → 돈이 간 종목 → 규칙)
+    #   옛 순서는 글로벌 → 시장 폭 → 업종 → 약세 → 수급 → 규칙 이었다. 수급이 업종 뒤에 오면
+    #   "누가 샀길래 그 업종이 올랐나" 라는 인과가 끊긴다. 텍스트와 영상이 같은 이야기를 해야 한다.
+    cards = _in_story_order(cards)
     sc = SC.build(fa)
     return dict(
         slug=f'sihwang_{d}', kind='kr', date=d, regime=reg,
@@ -249,6 +275,32 @@ def build_daily(fa: dict | None = None):
                       big_tone='flat', short=f"VIX는 {vix.get('close')}, 하루 {_pct(vix.get('d1'))}다."))
     numbers.append(f"VIX {vix.get('close')} · {_pct(vix.get('d1'))} · 5일 {_pct(vix.get('d5'))}")
 
+    # ── 시장 폭 · 돈이 간 곳 — 한국판과 **같은 서사**를 미국에도 (2026-12-01 차니 ⑤).
+    #   2026-12-01 까지 미국 텍스트는 글로벌·위험지표·규칙 셋뿐이라 한국의 절반이었다.
+    #   재료(`facts.us.sectors`·`internals_us`)는 이미 있는데 안 쓰고 있었다.
+    b = fa.get('breadth') or {}
+    hl = fa.get('hilo') or {}
+    if b.get('rate') is not None:
+        t = (f"지수보다 넓은 것은 폭이다. 시총 상위 {b.get('universe'):,}종목 가운데 "
+             f"상승 {b.get('up'):,}종, 하락 {b.get('down'):,}종으로 상승 비율은 {b['rate']:.0f}%다."
+             + (f" 주간 52주 신고가는 {hl.get('nh')}종, 신저가는 {hl.get('nl')}종이다."
+                if hl.get('nh') is not None else ''))
+        cards.append(card('시장 폭', 'breadth', t, big=f"{b['rate']:.0f}%",
+                          big_label=f"{b.get('universe'):,}종목 중 {b.get('up'):,}종 상승",
+                          big_tone='up' if b['rate'] >= 50 else 'down',
+                          short=f"상승 비율은 {b['rate']:.0f}%다."))
+        numbers.append(f"상승 비율 {b['rate']:.0f}% · {b.get('up'):,}/{b.get('universe'):,}종")
+    us_sec = sorted(fa.get('us_sectors') or [], key=lambda x: -x[1])[:3]
+    mg = [x for x in (fa.get('us_megacaps') or []) if x.get('d1') is not None]
+    if us_sec:
+        top = max(mg, key=lambda x: x['d1']) if mg else None
+        t = (f"돈이 간 곳은 업종으로 드러난다. "
+             + ', '.join(f"{n} {_pct(v)}" for n, v in us_sec) + '의 상승폭이 가장 크다.'
+             + (f" 대형주 가운데는 {top['name']} {_pct(top['d1'])}가 가장 셌다." if top else ''))
+        cards.append(card('돈이 간 곳', 'heatmap', t, big=_pct(us_sec[0][1]), big_label=us_sec[0][0],
+                          short=f"돈은 {us_sec[0][0]}으로 갔다. {_pct(us_sec[0][1])}."))
+        numbers.append('강세 업종 ' + ' · '.join(f"{n} {_pct(v)}" for n, v in us_sec))
+
     if ks.get('close') is not None:
         t = (f"오늘 한국 장의 출발선이다. 직전 거래일 코스피 {ks.get('close'):,.0f}({_pct(ks.get('d1'))}), "
              f"코스닥 {kq.get('close'):,.0f}({_pct(kq.get('d1'))}). "
@@ -260,13 +312,17 @@ def build_daily(fa: dict | None = None):
     t = (f"규칙 기준 오늘 매수 가능 여부는 {rs['head']}{_josa(rs['head'], '이다', '다')}. "
          f"판정은 지난 금요일 주봉 {rs['lbl']} 종가로 하며, 확정 기준으로 {fixed}다({rs['basis']} 확정). "
          + ' '.join(x.rstrip('.') + '.' for x in rs['gate_lines'][:2]))
-    cards.append(card('내 규칙', 'rule', t.strip(), big=rs['head'],
+    tp = SC.tomorrow_point(fa)
+    if tp:
+        t += f" {tp.replace('내일 볼 것 — ', '내일 볼 것은 ')}이다."
+    cards.append(card('내 규칙과 내일', 'rule', t.strip(), big=rs['head'],
                       big_label=f"주봉 {rs['lbl']} · {rs['basis']} 확정", big_tone='flat',
                       short=f"규칙 상태는 {rs['head']}{_josa(rs['head'], '이다', '다')}."))
     numbers += rs['gate_lines'][:2]
 
     hooks = [f"간밤 필라델피아 반도체 {_pct(sox.get('d1'))}, VIX {_pct(vix.get('d1'))}. 오늘 한국 장이 받는다.",
              f"나스닥 {_pct(ndq.get('d1'))}. 코스피는 52주 고점에서 {_pct(ks.get('from_52w_high'))} 자리에 있다."]
+    cards = _in_story_order(cards)      # 한국판과 같은 이야기 순서
     sc = SC.build(fa)
     return dict(
         slug=f'sihwang_us_{d}', kind='daily', date=d, regime=reg,

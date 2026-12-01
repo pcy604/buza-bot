@@ -46,8 +46,24 @@ ROOT = Path(__file__).resolve().parent.parent
 
 W, H = 1080, 1920
 # 워터마크에 박히는 주소 — 캡처·공유될 때 출처가 남는다(2026-11-30 차니).
-SITE = os.environ.get('SHORTS_SITE', 'stock-studian.streamlit.app')
-SAFE = dict(left=40, right=940, top=130, bottom=1504)     # 이 안에 모든 글자가 들어와야 한다
+def _site() -> str:
+    """화면 아래 배지에 적는 주소.
+
+    2026-12-01: `config.DASHBOARD_URL` 을 따르게 해 봤더니 streamlit 이 자동으로 만든 주소
+    (`stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app`)가 배지에 찍혀 **두 줄로 깨졌다.**
+    그건 딥링크용 주소지 사람에게 보여 줄 주소가 아니다. 배지에는 브랜드 주소를 쓴다.
+    ⚠️ 이 컨테이너에서는 streamlit.app 에 닿지 못해 어느 주소가 사는지 확인할 수 없다 —
+       차니가 확인해 주면 여기만 고치면 된다. 환경변수 SHORTS_SITE 가 이긴다.
+    """
+    s = os.environ.get('SHORTS_SITE', '').strip() or 'stock-studian.streamlit.app'
+    return re.sub(r'^https?://', '', s).rstrip('/')
+
+
+SITE = _site()
+# 이 안에 모든 글자가 들어와야 한다. 바닥 1600 = 아래 320px 를 플랫폼 UI(설명·버튼)에 비워 둔다.
+#   2026-12-01: 자막을 10~12자씩 끊으면서 글상자가 한두 줄 길어져 그림이 눌렸다(감사기가 잡았다).
+#   1504 는 416px 을 비워 두는 값이라 과했다 — 유튜브 쇼츠 UI 는 대개 230px 안쪽이다.
+SAFE = dict(left=40, right=940, top=130, bottom=1600)
 FPS = 30
 ANIM_MS = 600                                             # 등장 모션 전체 길이
 
@@ -148,8 +164,8 @@ body.wide .lab{font-size:34px;margin-top:8px}
 body.wide .viz{margin-top:22px}
 .hero{margin-top:30px;flex:0 0 auto}
 /* line-height 를 1 밑으로 두면 큰 글자가 줄상자를 넘는다(2026-11-30 208>196) */
-.num{font-size:200px;font-weight:900;line-height:1.08;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
-.num.sm{font-size:124px;letter-spacing:-.03em;line-height:1.06}
+.num{font-size:180px;font-weight:900;line-height:1.08;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.num.sm{font-size:112px;letter-spacing:-.03em;line-height:1.06}
 .num.up{color:var(--up)} .num.dn{color:var(--dn)} .num.flat{color:var(--ink)}
 .lab{font-size:40px;color:var(--ink2);margin-top:14px;font-weight:700}
 .viz{flex:1 1 auto;margin-top:36px;min-height:0;overflow:hidden;
@@ -181,11 +197,11 @@ body.wide .viz{margin-top:22px}
 .heat i s{font-weight:700;text-decoration:none;opacity:.95;white-space:nowrap;max-width:100%%;overflow:hidden}
 /* ── 30거래일 상승 비율 ── */
 .b30wrap{width:100%%}
-.b30{position:relative;height:420px}
+.b30{position:relative;height:310px}
 .b30 i{position:absolute;bottom:0;border-radius:5px 5px 0 0;transform-origin:bottom center;
        animation:rise .4s ease-out both}
 .b30 u{position:absolute;left:0;right:0;height:3px;background:var(--line);text-decoration:none}
-.b30lab{display:flex;justify-content:space-between;margin-top:18px;font-size:34px;color:var(--ink3);font-weight:700}
+.b30lab{display:flex;justify-content:space-between;margin-top:12px;font-size:34px;color:var(--ink3);font-weight:700}
 .b30lab .mid{color:var(--ink3);font-weight:500}
 /* ── 주간 52주 신고가·신저가 ── */
 .hilo{width:100%%}
@@ -196,13 +212,13 @@ body.wide .viz{margin-top:22px}
 .hl-mid{height:4px;background:var(--line);margin:6px 0}
 .hl-x{display:flex;justify-content:space-between;margin-top:10px;font-size:28px;color:var(--ink3)}
 /* ── 강세 업종·테마 · 특징주 ── */
-.leaders{width:100%%;display:flex;flex-direction:column;gap:16px}
-.lgrp em{display:block;font-size:32px;color:var(--ink3);font-weight:700;margin-bottom:12px;font-style:normal}
-.chips{display:flex;flex-wrap:wrap;gap:12px}
-.chip{display:inline-flex;align-items:center;gap:9px;font-size:34px;font-weight:800;
+.leaders{width:100%%;display:flex;flex-direction:column;gap:7px}
+.lgrp em{display:block;font-size:30px;color:var(--ink3);font-weight:700;margin-bottom:7px;font-style:normal}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{display:inline-flex;align-items:center;gap:9px;font-size:32px;font-weight:800;
       padding:8px 18px;border-radius:999px;background:var(--card);color:var(--ink)}
 .chip.up b{color:var(--up)} .chip.dn b{color:var(--dn)}
-.lrow{display:flex;align-items:baseline;gap:16px;font-size:36px;font-weight:800;padding:5px 0}
+.lrow{display:flex;align-items:baseline;gap:16px;font-size:34px;font-weight:800;padding:2px 0}
 .lrow span{flex:1 1 auto} .lrow em{font-size:28px;color:var(--ink3);font-style:normal;font-weight:600}
 .lrow b.up{color:var(--up)} .lrow b.dn{color:var(--dn)}
 /* ── 워터마크 배지 — 캡처·공유될 때 출처가 남는다 ── */
@@ -217,16 +233,17 @@ body.wide .viz{margin-top:22px}
 .stacklab span{color:var(--ink3)}
 .mark{font-size:120px;font-weight:900;color:var(--gold);letter-spacing:.04em;line-height:1.1}
 .mark small{display:block;font-size:54px;color:var(--ink);letter-spacing:0;margin-top:26px;font-weight:800}
-.foot{flex:0 0 auto;margin-top:46px}
-.note{font-size:34px;color:var(--ink3);margin-bottom:18px;line-height:1.35}
-.sub{background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:24px 28px}
+.foot{flex:0 0 auto;margin-top:28px}
+.note{font-size:34px;color:var(--ink3);margin-bottom:12px;line-height:1.35}
+.sub{background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:20px 26px}
 /* 자막 줄바꿈 (2026-12-01) — keep-all 이 없으면 브라우저가 '올랐' / '는데' 로 음절을 쪼갠다.
    문장은 `<p>` 로 하나씩 나눠, 줄바꿈이 **문장 경계**에서 먼저 일어나게 한다.
    `nobr` 는 숫자+단위+동사 묶음('1.1%% 올랐는데') 처럼 떨어지면 뜻이 흐려지는 덩어리다. */
-.sub p{font-size:46px;font-weight:800;line-height:1.34;letter-spacing:-.02em;color:var(--ink);
+.sub p{font-weight:800;line-height:1.34;letter-spacing:-.02em;color:var(--ink);
        word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
 .sub p + p{margin-top:4px}   /* 8px 은 긴 업종명 판에서 자막이 3px 커져 컷④ 그림이 잘렸다 */
-.sub nobr{white-space:nowrap}
+.sub p i{display:block;font-style:normal}
+.subin{display:block}   /* 한 줄 = <i> 하나 (줄바꿈은 파이썬이 정한다) */
 /* ── 등장 모션 (전체 0.6초) ───────────────────────────────────────── */
 @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
@@ -293,7 +310,7 @@ def _bars(items: list, unit: str = '%') -> str:
     return ''.join(out)
 
 
-def _gauge(rows: list, lbl: str = '5주선') -> str:
+def _gauge(rows: list, lbl: str = '5주선', basis: str = '') -> str:
     """오늘 종가와 주봉 기준선 거리 + **확정 판정**.
 
     2026-12-01 #31: 제목은 '부분 허용'인데 막대는 둘 다 초록이었다. 막대는 *오늘* 거리이고
@@ -304,7 +321,9 @@ def _gauge(rows: list, lbl: str = '5주선') -> str:
     if not rs:
         return ''
     mx = max(abs(r['gap']) for r in rs) or 1
-    out = [f"<div class='gauge'>막대 = 오늘 종가와 주봉 {_esc(lbl)} 거리 · 칩 = 금요일 종가 확정 판정</div>"]
+    bs = f" ({_esc(str(basis))})" if basis else ''
+    out = [f"<div class='gauge'>막대 = 오늘 종가와 주봉 {_esc(lbl)} 거리 · "
+           f"칩 = 금요일 종가{bs} 확정 판정</div>"]
     for i, r in enumerate(rs):
         g = float(r['gap'])
         cls = 'up' if g >= 0 else 'dn'
@@ -312,7 +331,10 @@ def _gauge(rows: list, lbl: str = '5주선') -> str:
         side = (f"left:50%;width:{wpct:.1f}%" if g >= 0 else f"right:50%;width:{wpct:.1f}%")
         org = 'left center' if g >= 0 else 'right center'
         ok = bool(r.get('ok'))
-        chip = f"<em class='jg {'ok' if ok else 'no'}'>{'매수 가능' if ok else '매수 중지'}</em>"
+        last = r.get('last')
+        amt = f" {last:,.0f}" if isinstance(last, (int, float)) else ''
+        chip = (f"<em class='jg {'ok' if ok else 'no'}'>"
+                f"{'매수 가능' if ok else '매수 중지'}{amt}</em>")
         out.append(f"<div class='row {cls}' data-fit='gauge' style='animation-delay:{0.05 * i + .08:.2f}s'>"
                    f"<div class='nm'>{_esc(r.get('lab'))}{chip}</div>"
                    f"<div class='track'><span class='zero' style='left:50%'></span>"
@@ -510,7 +532,7 @@ def _bars30(rows: list) -> str:
     gap = 6
     bw = (864 - gap * (n - 1)) / n
     bars = ''.join(
-        f"<i style='left:{i * (bw + gap):.1f}px;width:{bw:.1f}px;height:{max(v, 2) / 100 * 420:.1f}px;"
+        f"<i style='left:{i * (bw + gap):.1f}px;width:{bw:.1f}px;height:{max(v, 2) / 100 * 310:.1f}px;"
         f"background:{'var(--up)' if v >= 50 else 'var(--dn)'};opacity:{.45 + .55 * (i / max(n - 1, 1)):.2f};"
         f"animation-delay:{.08 + i * .012:.2f}s'></i>" for i, (_, v) in enumerate(pts))
     mid = f"<u style='bottom:{50 / 100 * 420:.0f}px'></u>"
@@ -544,7 +566,7 @@ def _hilo(rows: list) -> str:
     n = len(rows)
     gap = 10
     bw = (864 - gap * (n - 1)) / n
-    H = 160
+    H = 132
     up = ''.join(f"<i style='left:{i * (bw + gap):.1f}px;width:{bw:.1f}px;height:{a / mx * H:.1f}px;"
                  f"bottom:0;background:var(--up);animation-delay:{.08 + i * .03:.2f}s'></i>"
                  for i, (_, a, _b) in enumerate(rows))
@@ -567,10 +589,10 @@ def _hilo(rows: list) -> str:
 # 컷④ 에 **실제로 그리는** 개수 — `script.cut_leaders` 의 보조줄이 이 값을 센다.
 #   2026-12-01 #31: 보조줄은 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다.
 #   세는 곳과 그리는 곳이 달라서다. 한 곳(여기)에서만 정한다.
-LEAD_N = dict(sectors=3, themes=3, stocks=4)   # stocks=5 는 긴 업종명이 겹칠 때 3px 넘쳤다(테스트가 잡았다)
+LEAD_N = dict(sectors=3, themes=3, stocks=3, highs=4)   # stocks=5 는 긴 업종명이 겹칠 때 3px 넘쳤다
 
 
-def _leaders(themes: list, sectors: list, stocks: list) -> str:
+def _leaders(themes: list, sectors: list, stocks: list, highs: list = ()) -> str:
     """강세 업종·테마 + 특징주 — 음성은 1~2개만 읽고 **나머지는 화면에만**(지루하지 않게)."""
     def chips(items, key='name'):
         return ''.join(
@@ -589,29 +611,80 @@ def _leaders(themes: list, sectors: list, stocks: list) -> str:
                        f"<b class='{'up' if (s.get('ret') or 0) >= 0 else 'dn'}'>{s['ret']:+.1f}%</b></div>"
                        for s in stocks[:LEAD_N['stocks']] if s.get('ret') is not None)
         blocks.append(f"<div class='lgrp'><em>특징주</em>{rows}</div>")
+    if highs:
+        # 52주 신고가 — **이름만** 칩으로. 전부 보여 주면 사이트에 올 이유가 없다(2026-12-01 유입 설계).
+        more = max(len(highs) - LEAD_N['highs'], 0)
+        chip = ''.join(f"<span class='chip hi'>{_esc(x['name'])}</span>" for x in highs[:LEAD_N['highs']])
+        if more:
+            chip += f"<span class='chip more'>+{more}종 사이트에</span>"
+        blocks.append(f"<div class='lgrp'><em>52주 신고가</em><div class='chips'>{chip}</div></div>")
     return f"<div class='leaders' data-fit='leaders'>{''.join(blocks)}</div>" if blocks else ''
 
 
-# 숫자 + 단위 + 바로 뒤 동사까지 한 덩어리 — 줄 끝에서 '0.3%' / '내렸습니다' 로 갈리면 읽기 나쁘다
-_CHUNK = re.compile(r'([-−+]?\d[\d,.]*\s*(?:%p|%|퍼센트포인트|퍼센트|조원|조|억원|억|원|배|종목|종|개)?'
-                    r'(?:\s*(?:올랐\S*|내렸\S*|상승\S*|하락\S*|급등\S*|급락\S*|넘었\S*|밀렸\S*))?)')
+# 자막 한 줄 길이 (2026-12-01 차니) — **모바일 한 줄 10~12자**.
+#   브라우저 자동 줄바꿈은 글상자 폭에 맞춰 18자쯤에서 끊는다. 휴대폰에서 보면 눈이 가로로
+#   길게 움직여 읽는 속도가 영상 속도를 못 따라간다. 그래서 줄을 **여기서 직접 나눈다.**
+SUB_MIN, SUB_MAX = 10, 12
+# 숫자 + 단위 + 바로 뒤 동사는 한 덩어리 — 줄 끝에서 '0.3%' / '내렸습니다' 로 갈리면 읽기 나쁘다
+_CHUNK = re.compile(r'^[-−+]?\d[\d,.]*\s*(?:%p|%|퍼센트포인트|퍼센트|조원|조|억원|억|원|배|종목|종|개)?$')
+
+
+def _wrap(sen: str, lo: int = SUB_MIN, hi: int = SUB_MAX) -> list:
+    """한 문장 → 10~12자 줄 목록. **낱말 가운데서 자르지 않는다.**
+
+    숫자 덩어리('1.1%')와 바로 뒤 낱말('올랐는데,')은 붙여서 한 덩어리로 본다 —
+    둘이 줄에서 갈리면 숫자만 덩그러니 남아 뜻이 흐려진다.
+    한 낱말이 hi 보다 길면(긴 종목명) 그 줄은 그냥 길게 둔다 — 쪼개는 쪽이 더 안 읽힌다.
+    """
+    ws = [w for w in str(sen or '').split() if w]
+    toks = []
+    i = 0
+    while i < len(ws):
+        if _CHUNK.match(ws[i]) and i + 1 < len(ws) and len(ws[i]) + len(ws[i + 1]) + 1 <= hi + 4:
+            toks.append(ws[i] + ' ' + ws[i + 1])
+            i += 2
+        else:
+            toks.append(ws[i])
+            i += 1
+    # 줄을 **고르게** 나눈다. 앞에서부터 채우면 '오늘 코스피(6자)' / '1.1% 올랐는데, 왜(12자)'
+    #   처럼 들쭉날쭉해져 읽는 리듬이 끊긴다. 남는 칸의 제곱합이 가장 작은 나눔을 고른다.
+    n = len(toks)
+    best = [None] * (n + 1)
+    best[n] = (0.0, [])
+    for i in range(n - 1, -1, -1):
+        for j in range(i + 1, n + 1):
+            line = ' '.join(toks[i:j])
+            if len(line) > hi and j > i + 1:
+                break                              # 한 낱말이 hi 보다 길면 그 줄은 길게 둔다
+            tail = best[j]
+            if tail is None:
+                continue
+            over = max(len(line) - hi, 0)
+            cost = (hi - len(line)) ** 2 + over * 60 + (12 if len(line) < 4 else 0)
+            if j == n:
+                cost *= 0.35                       # 마지막 줄이 짧은 건 자연스럽다
+            if best[i] is None or cost + tail[0] < best[i][0]:
+                best[i] = (cost + tail[0], [line] + tail[1])
+    return (best[0][1] if best[0] else [' '.join(toks)]) or ['']
 
 
 def _subtitle(say: str) -> str:
-    """자막 HTML — **문장마다 한 줄**, 숫자 덩어리는 쪼개지 않는다 (2026-12-01).
+    """자막 HTML — 문장마다 한 덩어리, 그 안에서 **10~12자씩** 줄을 나눈다 (2026-12-01).
 
-    옛 판은 `<p>문장 전체</p>` 하나였다. 브라우저가 가장 좋은 자리를 못 찾아
-    "코스피 1.1%" 와 "올랐는데," 가 갈리거나, keep-all 이 없어 '올랐/는데' 로 음절이
-    쪼개졌다. 지금은 ① 문장 경계에서 끊고 ② 숫자 덩어리는 `<nobr>` 로 묶는다.
+    옛 판은 `<p>문장 전체</p>` 하나였고 줄바꿈을 브라우저에 맡겼다. 한 줄이 18자쯤 되어
+    휴대폰에서 눈이 가로로 길게 움직였고, keep-all 이 없을 땐 '올랐/는데' 로 음절이 쪼개졌다.
     """
     sens = [x.strip() for x in re.split(r'(?<=[.?!])\s+', str(say or '')) if x.strip()]
-    out = []
+    out, n = [], 0
     for sen in sens or ['']:
-        # **먼저 escape 하고** 그 위에 <nobr> 를 얹는다. 순서를 바꾸면 덩어리 밖의
-        # '<' 가 그대로 HTML 로 나간다(2026-12-01 첫 구현의 버그).
-        html = _CHUNK.sub(lambda m: f'<nobr>{m.group(1)}</nobr>', _esc(sen))
-        out.append(f'<p>{html}</p>')
-    return ''.join(out)
+        # **먼저 escape 하고** 줄을 나눈다. 순서를 바꾸면 '<' 가 그대로 HTML 로 나간다.
+        ls = _wrap(_esc(sen))
+        n += len(ls)
+        out.append('<p>' + ''.join(f'<i>{l}</i>' for l in ls) + '</p>')
+    # 줄이 적으면 크게, 많으면 조금 작게 — 글상자가 그림을 밀어내지 않도록. 쇼츠 자막이 원래 그렇다.
+    #   10~12자 규칙을 지키면 46자 대본이 5~6줄이 된다. 46px 고정이면 글상자만 370px 을 먹는다.
+    fs = 52 if n <= 3 else 47 if n == 4 else 42 if n == 5 else 38
+    return f"<div class='subin' style='font-size:{fs}px'>{''.join(out)}</div>"
 
 
 def _viz(v: dict) -> str:
@@ -631,7 +704,8 @@ def _viz(v: dict) -> str:
     if t == 'hilo':
         return _hilo(v.get('rows'))
     if t == 'leaders':
-        return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [])
+        return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [],
+                        v.get('highs') or [])
     if t == 'stack':
         return _stack(v.get('up') or 0, v.get('flat') or 0, v.get('down') or 0)
     if t == 'flow':

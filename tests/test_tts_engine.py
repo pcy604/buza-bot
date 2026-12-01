@@ -276,3 +276,22 @@ def test_review_bundle_is_pushed_before_the_telegram_send():
     wf = (ROOT / '.github/workflows/album-preview.yml').read_text(encoding='utf-8')
     cmds = '\n'.join(l for l in wf.splitlines() if not l.lstrip().startswith('#'))
     assert cmds.index('review-shorts') < cmds.index('tools/send_review_video.py')
+
+
+def test_breath_goes_into_the_audio_not_just_the_frame_times(tmp_path, monkeypatch):
+    """컷 사이 호흡은 **음성에 들어가야** 들린다 (2026-12-01 차니 ④).
+
+    프레임 체류 시간에만 더하면 `build` 의 `scale = total / sum(rows)` 가 그만큼 되돌린다.
+    실측: 호흡 0.18×5=0.9초를 더했는데 영상 41.27초 · 음성 41.20초 — 아무 데도 없었다.
+    """
+    from social import render as RD
+    assert 0.15 <= RD.BREATH <= 0.2, RD.BREATH
+    made = []
+    monkeypatch.setattr(RD, '_silence', lambda sec, w, FF: (_wav(Path(w), 'edge'), Path(w))[1])
+    monkeypatch.setattr(RD, '_breathe', lambda w, FF: made.append(w) or w)
+    RD.narrate(CUTS, tmp_path, 'ffmpeg', tts=False)
+    assert len(made) == len(CUTS), '무음 판에도 호흡이 붙어야 한다'
+
+    src = (ROOT / 'social/render.py').read_text(encoding='utf-8')
+    assert 'apad=pad_dur' in src, '호흡을 wav 에 붙이는 코드가 없다'
+    assert 'sec = wav_sec(w)              #' in src, '프레임 시간에 호흡을 또 더하면 길이가 어긋난다'

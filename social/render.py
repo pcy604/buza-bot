@@ -37,6 +37,7 @@ from . import speech as SP
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'social' / 'out' / 'shorts'
+BREATH = float(os.environ.get('SHORTS_BREATH', '0.18'))   # 컷 사이 호흡(초). 2026-12-01 차니: 0.15~0.2초가 살아 있어야 말이 겹쳐 들리지 않는다
 LUFS = -14.0            # 유튜브·릴스 기준 음량. 짧은 음성은 한 번에 거는 loudnorm 이 -19 에 그친다
 
 
@@ -70,6 +71,24 @@ def _trim(w: Path, FF: str) -> Path:
         return w
     from .voice import wav_sec
     return t if wav_sec(t) > 0.5 else w
+
+
+def _breathe(w: Path, FF: str) -> Path:
+    """컷 음성 끝에 **호흡(무음)** 을 붙인다 (2026-12-01 차니 ④: 0.15~0.2초).
+
+    왜 음성에 넣나
+      프레임 체류 시간에만 더하면 아래 `scale = total / sum(rows)` 가 그만큼 되돌린다 —
+      실측 2026-12-01: 호흡 0.18×5 = 0.9초를 더했는데 영상은 41.27초, 음성은 41.20초였다.
+      **들리지도 보이지도 않는 호흡**이었다. 음성에 넣으면 컷 사이에서 실제로 한 박자 쉰다.
+    """
+    if BREATH <= 0:
+        return w
+    out = w.with_name(w.stem + '_b.wav')
+    try:
+        _run([FF, '-y', '-i', str(w), '-af', f'apad=pad_dur={BREATH:.3f}', str(out)])
+    except Exception:
+        return w
+    return out
 
 
 def narrate(cuts: list, out_dir: Path, FF: str, tts: bool = True) -> list:
@@ -108,7 +127,7 @@ def narrate(cuts: list, out_dir: Path, FF: str, tts: bool = True) -> list:
                 w = vo / f'c{i:02d}.wav'
                 import report_shorts as RS
                 RS.tts(c['spoken'], w, FF, engine=engine)
-                made.append(_trim(w, FF))
+                made.append(_breathe(_trim(w, FF), FF))
             return made
         except Exception as e:
             print(f'  음성({engine}) 실패 → 전 컷 다시 만든다: '
@@ -128,12 +147,12 @@ def narrate(cuts: list, out_dir: Path, FF: str, tts: bool = True) -> list:
         if tts:
             print('::warning::음성 생성 실패 — 무음으로 만든다', flush=True)
         _wipe()
-        wavs = [_silence(SP.est_sec(c['spoken']), vo / f'c{i:02d}.wav', FF)
+        wavs = [_breathe(_silence(SP.est_sec(c['spoken']), vo / f'c{i:02d}.wav', FF), FF)
                 for i, c in enumerate(cuts, 1)]
         used = '무음'
     out = []
     for i, w in enumerate(wavs, 1):
-        sec = wav_sec(w) + 0.25       # 말 끝나고 반 박자
+        sec = wav_sec(w)              # 호흡은 이미 음성 안에 들어 있다(_breathe)
         out.append((w, sec))
         print(f'  컷 {i}: {sec:4.1f}초  [{used}] {cuts[i - 1]["spoken"][:30]}…', flush=True)
     print(f'  음성 = {used} · 전 컷 동일', flush=True)

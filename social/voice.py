@@ -29,8 +29,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FRAMES = ROOT / 'social' / 'out' / 'frames'
 
-VOICE = os.environ.get('GEMINI_VOICE', 'Charon')          # 차분한 남성 — 시황 낭독에 맞는다. 바꾸려면 Gemini 음성 목록 참고
-MODEL = 'gemini-2.5-flash-preview-tts'
+VOICE = os.environ.get('GEMINI_VOICE', 'Charon')          # 차분한 남성 — 시황 낭독에 맞는다. 30종 기본 음성 중 하나
+# 2026-12-01 — `gemini-2.5-flash-preview-tts` 를 버린다.
+#   그 모델은 200 을 주면서 오디오 없이 `finishReason: OTHER` 를 돌려주는 일이 잦다(널리 보고된 버그).
+#   #31 은 컷1 만 되고 컷2 가 비었고, #33·#34 는 재시도 3회가 전부 같은 식으로 비었다.
+#   현행 안정판은 `gemini-3.8-flash-tts`(2026-09-23 출시, Stable). 바꾸려면 GEMINI_TTS_MODEL.
+MODEL = os.environ.get('GEMINI_TTS_MODEL', 'gemini-3.8-flash-tts')
+MODEL_FALLBACK = 'gemini-3.8-flash-lite-tts'   # 3.8 계열이 막히면 — 같은 응답 형식이라 코드가 그대로 돈다
+LANG = os.environ.get('GEMINI_TTS_LANG', 'ko-KR')
 # 2026-11-28 'AI가 읽는 티' 줄이기 — 앵커 낭독(균일한 속도·억양)이 기계처럼 들렸다.
 #   사람 진행자처럼: 핵심 숫자 앞에서 반 박자 쉼, 문장 끝을 내리고, 접속어(그런데·그래서)는 가볍게.
 STYLE = ('여의도 증권사 리서치센터장이 아침 방송에서 시장을 짚어 주듯 읽어 주세요. 낮고 신뢰감 있는 목소리로, '
@@ -53,34 +59,65 @@ def ffmpeg() -> str:
     raise RuntimeError('ffmpeg 을 못 찾았다 — winget install Gyan.FFmpeg')
 
 
-def tts(text: str, out: Path):
-    """Gemini TTS → 16bit PCM wav. 응답은 raw PCM 이라 wav 헤더를 직접 씌운다."""
-    import config
-    from google import genai
-    from google.genai import types
-    # 2026-11-28 Actions 에서 400 'Unknown name speechConfig at generation_config' — 음성 출력은 v1beta 에만 있다. 판을 못 박는다.
-    cl = genai.Client(api_key=config.GEMINI_KEY, http_options=types.HttpOptions(api_version='v1beta'))
-    r = cl.models.generate_content(
-        model=MODEL, contents=STYLE + text,
-        config=types.GenerateContentConfig(
-            response_modalities=['AUDIO'],
-            speech_config=types.SpeechConfig(
-                voice_config=types.VoiceConfig(
-                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=VOICE)))))
-    # 2026-12-01 — 응답에 오디오가 없을 때 `'NoneType' object has no attribute 'parts'` 로 터졌다.
-    #   무엇이 비었는지 보이게 한다(한도·안전필터·빈 응답이 구분된다).
-    cand = (getattr(r, 'candidates', None) or [None])[0]
-    parts = getattr(getattr(cand, 'content', None), 'parts', None)
-    if not parts or not getattr(parts[0], 'inline_data', None):
-        raise RuntimeError(f'Gemini TTS 응답에 오디오가 없다(finish={getattr(cand, "finish_reason", None)} · '
-                           f'prompt_feedback={getattr(r, "prompt_feedback", None)})')
-    pcm = parts[0].inline_data.data
+def _write_audio(data: bytes, mime: str, out: Path) -> Path:
+    """응답 오디오를 wav 파일로. **형식은 바이트로 판별한다 — 모델마다 다르다.**
+
+    2026-12-01: 3.8 계열은 `generateContent` 에 **완성된 WAV**(audio/wav · 16bit · 24kHz · 모노 ·
+    44바이트 RIFF 헤더)를 준다. 2.5 preview 는 헤더 없는 raw PCM 이었다.
+    옛 코드는 받은 것을 무조건 PCM 으로 보고 헤더를 한 번 더 씌웠다 — 3.8 로 바꾸면 옛 헤더
+    44바이트가 소리로 재생돼 맨 앞에 '틱' 이 난다. 그래서 모델 이름이 아니라 **바이트**를 본다.
+    """
+    if data[:4] == b'RIFF':
+        out.write_bytes(data)                     # 이미 WAV — 그대로 쓴다
+        return out
+    m = re.search(r'rate=(\d+)', str(mime or ''))     # 'audio/L16;codec=pcm;rate=24000'
     with wave.open(str(out), 'wb') as w:
         w.setnchannels(1)
         w.setsampwidth(2)
-        w.setframerate(24000)
-        w.writeframes(pcm)
+        w.setframerate(int(m.group(1)) if m else 24000)
+        w.writeframes(data)
     return out
+
+
+def _ask(model: str, text: str):
+    import config
+    from google import genai
+    from google.genai import types
+    # 음성 출력은 v1beta 에만 있다(2026-11-28 Actions 400 'Unknown name speechConfig'). 판을 못 박는다.
+    cl = genai.Client(api_key=config.GEMINI_KEY, http_options=types.HttpOptions(api_version='v1beta'))
+    return cl.models.generate_content(
+        model=model, contents=STYLE + text,
+        config=types.GenerateContentConfig(
+            response_modalities=['AUDIO'],
+            speech_config=types.SpeechConfig(
+                language_code=LANG,               # 한국어를 못 박는다 — 영문 약어에서 발음이 흔들렸다
+                voice_config=types.VoiceConfig(
+                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=VOICE)))))
+
+
+def tts(text: str, out: Path):
+    """Gemini TTS → wav. 모델이 비면 보조 모델로 한 번 더 묻는다.
+
+    응답에 오디오가 없을 때 무엇이 비었는지 보이게 한다(한도·안전필터·빈 응답이 구분된다) —
+    `'NoneType' object has no attribute 'parts'` 는 원인을 안 알려 준다(2026-12-01).
+    """
+    last = None
+    for model in (MODEL, MODEL_FALLBACK):
+        try:
+            r = _ask(model, text)
+            cand = (getattr(r, 'candidates', None) or [None])[0]
+            parts = getattr(getattr(cand, 'content', None), 'parts', None)
+            blob = getattr(parts[0], 'inline_data', None) if parts else None
+            if not blob or not getattr(blob, 'data', None):
+                raise RuntimeError(f'{model}: 응답에 오디오가 없다'
+                                   f'(finish={getattr(cand, "finish_reason", None)} · '
+                                   f'prompt_feedback={getattr(r, "prompt_feedback", None)})')
+            return _write_audio(blob.data, getattr(blob, 'mime_type', ''), out)
+        except Exception as e:
+            last = e
+            if model != MODEL_FALLBACK:
+                print(f'  Gemini TTS {model} → {MODEL_FALLBACK}: {str(e)[:160]}', flush=True)
+    raise last
 
 
 def wav_sec(p: Path) -> float:

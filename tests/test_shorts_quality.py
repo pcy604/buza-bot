@@ -64,44 +64,105 @@ def test_hook_picks_the_particle_from_direction():
 
 
 # ── 자막 줄바꿈 ──────────────────────────────────────────────────────────────
-def test_subtitle_breaks_at_sentences_and_keeps_numbers_together():
-    from social.card9 import _subtitle
-    h = _subtitle('오늘 코스피 1.1% 올랐는데, 지금 사도 될까요? 코스닥은 0.3% 내렸습니다.')
-    assert h.count('<p>') == 2, h
-    assert '<nobr>1.1% 올랐는데,</nobr>' in h and '<nobr>0.3% 내렸습니다.</nobr>' in h
+def test_subtitle_lines_are_10_to_12_chars():
+    """모바일 한 줄 10~12자 (2026-12-01 차니 ④).
+
+    브라우저 자동 줄바꿈은 글상자 폭에 맞춰 18자쯤에서 끊는다 — 휴대폰에서 눈이 가로로
+    길게 움직여 읽는 속도가 영상을 못 따라간다. 줄은 파이썬이 나눈다.
+    """
+    from social.card9 import SUB_MAX, _wrap
+    for sen in ('오늘 코스피 1.1% 올랐는데, 왜 내 계좌는 파랄까요?',
+                '전체 히트맵과 특징주, 실시간 수급은 프로필 링크 대시보드에서 무료입니다.',
+                '외국인은 오늘 2.9조원을 샀습니다.'):
+        ls = _wrap(sen)
+        assert ls and all(l.strip() for l in ls)
+        assert ' '.join(ls) == sen, f'글자가 바뀌었다: {ls}'
+        long = [l for l in ls if len(l) > SUB_MAX]
+        # 한 덩어리(숫자+동사)가 hi 를 넘는 건 허용 — 쪼개면 뜻이 흐려진다
+        assert all(len(l.split()) <= 2 for l in long), f'{SUB_MAX}자를 넘는 줄: {long}'
 
 
-def test_subtitle_escapes_everything_outside_the_chunk():
-    """덩어리 밖 글자도 escape 돼야 한다 — 순서를 틀리면 '<' 가 그대로 나간다."""
+def test_subtitle_never_splits_a_word():
+    from social.card9 import _wrap
+    for l in _wrap('가온전선이 15.6% 올랐습니다.'):
+        assert not l.startswith(' ') and not l.endswith(' ')
+    assert '가온전선이' in _wrap('가온전선이 15.6% 올랐습니다.')[0]
+
+
+def test_subtitle_lines_are_balanced():
+    """앞에서부터 채우면 '오늘 코스피(6자)' / '1.1% 올랐는데, 왜(12자)' 처럼 들쭉날쭉해진다."""
+    from social.card9 import _wrap
+    ls = _wrap('전체 히트맵과 특징주, 실시간 수급은 프로필 링크 대시보드에서 무료입니다.')
+    body = ls[:-1]                              # 마지막 줄이 짧은 건 자연스럽다
+    assert max(len(l) for l in body) - min(len(l) for l in body) <= 5, ls
+
+
+def test_subtitle_escapes_everything():
+    """줄을 나누기 **전에** escape 해야 한다 — 순서를 바꾸면 '<' 가 그대로 나간다."""
     from social.card9 import _subtitle
     h = _subtitle('a < b 1.0% 올랐습니다. <script>x</script>')
     assert '<script>' not in h and '&lt;script&gt;' in h and 'a &lt; b' in h
 
 
+def test_subtitle_font_shrinks_as_lines_grow():
+    """줄이 많아지면 글상자가 그림을 밀어낸다 — 줄 수에 따라 글꼴을 줄인다."""
+    from social.card9 import _subtitle
+    short = int(re.search(r'font-size:(\d+)px', _subtitle('짧게 한 줄.')).group(1))
+    longr = int(re.search(r'font-size:(\d+)px',
+                          _subtitle('외국인은 오늘 2.9조원을 샀습니다. '
+                                    '그리고 오른 종목은 81%입니다. 평균은 45%였습니다.')).group(1))
+    assert short > longr, f'{short} vs {longr}'
+
+
 def test_subtitle_css_keeps_korean_words_whole():
     from social import card9 as C9
-    assert 'word-break:keep-all' in C9.CSS and '.sub nobr{white-space:nowrap}' in C9.CSS
+    assert 'word-break:keep-all' in C9.CSS
+    assert '.sub p i{display:block' in C9.CSS, '한 줄 = <i> 하나'
 
 
 # ── ③ 화면 숫자와 보조줄이 같은가 ────────────────────────────────────────────
 FA_LEAD = dict(regime='up', themes_full=[dict(name=f'테마{i}', ret=10 - i) for i in range(6)],
                sectors_up=[(f'업종{i}', 9 - i) for i in range(6)], sectors_dn=[],
                featured=[dict(name=f'종목{i}', ret=5 - i, tag=f'거래대금 {i + 1}위') for i in range(9)],
+               new_high_names=[dict(name=f'신고가{i}', ret=3 + i) for i in range(7)],
+               sector_leads=[dict(sector='업종0', ret=9.0, lead='대장주', lead_ret=15.6, n=7)],
                us_sectors=[], leaders=[])
 
 
 def test_leaders_note_counts_what_is_actually_drawn():
-    """#31: 보조줄 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다."""
+    """#31: 보조줄 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다.
+
+    2026-12-01 같은 병이 **52주 신고가에서 또 났다** — 보조줄엔 '52주 신고가 4' 인데
+    `_viz` 가 `highs` 를 `_leaders` 에 넘기지 않아 화면엔 아예 없었다. 묶음마다 센다.
+    """
     from social.card9 import LEAD_N, _viz
     from social.script import cut_leaders
     c = cut_leaders(FA_LEAD)
     html = _viz(c.viz)
-    n_sec = html.count("<span class='chip", 0, html.index('강세 테마'))
-    body = html[html.index('강세 테마'):]
-    n_th = body.count("<span class='chip", 0, body.index('특징주'))
+
+    def chips(label, until):
+        body = html[html.index(label):]
+        return body.count("<span class='chip", 0, body.index(until))
+
+    n_sec = chips('강세 업종', '강세 테마')
+    n_th = chips('강세 테마', '특징주')
     n_ft = html.count("<div class='lrow'>")
-    assert (n_sec, n_th, n_ft) == (LEAD_N['sectors'], LEAD_N['themes'], LEAD_N['stocks'])
-    assert f'강세 업종 {n_sec}' in c.note and f'테마 {n_th}' in c.note and f'특징주 {n_ft}종' in c.note
+    n_nh = chips('52주 신고가', '</div></div>') - 1          # '+N종 사이트에' 칩은 목록이 아니다
+    assert (n_sec, n_th, n_ft, n_nh) == (LEAD_N['sectors'], LEAD_N['themes'],
+                                         LEAD_N['stocks'], LEAD_N['highs'])
+    assert f'강세 업종 {n_sec}' in c.note and f'테마 {n_th}' in c.note
+    assert f'특징주 {n_ft}' in c.note and f'52주 신고가 {n_nh}' in c.note
+
+
+def test_leaders_shows_only_some_names_and_says_so():
+    """유입 설계 — 전부 보여 주면 사이트에 올 이유가 없다(2026-12-01 차니 ③)."""
+    from social.card9 import LEAD_N, _viz
+    from social.script import cut_leaders
+    html = _viz(cut_leaders(FA_LEAD).viz)
+    extra = len(FA_LEAD['new_high_names']) - LEAD_N['highs']
+    assert f'+{extra}종 사이트에' in html, '남은 종목이 있다고 알려야 누를 이유가 생긴다'
+    for x in FA_LEAD['new_high_names'][LEAD_N['highs']:]:
+        assert x['name'] not in html, '안 보여 주기로 한 종목이 화면에 있다'
 
 
 def test_gauge_shows_a_verdict_per_row():
@@ -262,3 +323,94 @@ def test_cut1_and_cut3_always_agree_on_the_strength_word():
         fa = _fa(d1)
         h1, h3 = cut_hook(fa).say, cut_hilo(fa).say
         assert word in h1 and word in h3, f'{d1:+.1f}%: 컷①«{h1[:24]}» 컷③«{h3[:24]}»'
+
+
+# ── 한·미 판정이 그 시장 것인가 (2026-12-01) ────────────────────────────────
+PLAN = dict(index={'KR': dict(last=4915.7, ma200=5173.3, lbl='5주선', date='2026-11-27'),
+                   'KQ': dict(last=709.0, ma200=684.6, lbl='5주선', date='2026-11-27'),
+                   'US': dict(last=7297.5, ma200=7354.3, lbl='200일선', date='2026-11-27')},
+            sleeves={'KR': dict(buys=[1, 2, 3]), 'US': dict(buys=[1])},
+            price_basis='2026-11-27')
+
+
+def test_us_gate_judges_us_indices_not_korean_ones():
+    """미국판 컷⑤ 가 "코스닥만 신규 매수가 열려 있습니다" 라고 말하고 있었다(2026-12-01)."""
+    from social.sources import gate
+    kr = gate(PLAN, {}, 'kr')
+    us = gate(PLAN, {}, 'daily')
+    assert [r['lab'] for r in kr['rows']] == ['코스피', '코스닥']
+    assert [r['lab'] for r in us['rows']] == ['S&P500'], us['rows']
+    assert us['lbl'] == '200일선' and kr['lbl'] == '5주선'
+    assert us['head'] == '매수 중지' and kr['head'] == '부분 허용'
+
+
+def test_us_rule_cut_never_names_a_korean_index():
+    from social.script import cut_rule, tomorrow_point
+    from social.sources import gate
+    fa = dict(kind='daily', gate=gate(PLAN, {}, 'daily'), plan=PLAN,
+              rule_checks=['코스피 금요일 종가가 5,058(5주선) 아래로 내려가면 중지 — 지금 여유 +1.9%'])
+    c = cut_rule(fa)
+    for bad in ('코스피', '코스닥'):
+        assert bad not in c.say and bad not in c.note, f'미국판에 {bad}: {c.say} | {c.note}'
+    assert 'S&P500' in tomorrow_point(fa)
+    assert '매수 후보 1종' in c.note, c.note       # 미국 sleeve 를 세야 한다
+
+
+def test_kr_rule_cut_uses_the_korean_check_line():
+    from social.script import cut_rule
+    from social.sources import gate
+    fa = dict(kind='kr', gate=gate(PLAN, {}, 'kr'), plan=PLAN,
+              rule_checks=['코스피 금요일 종가가 5,058(5주선) 아래로 내려가면 중지 — 지금 여유 +1.9%'])
+    c = cut_rule(fa)
+    assert '5,058' in c.note and '매수 후보 3종' in c.note, c.note
+
+
+# ── 서사가 인과로 이어지는가 (2026-12-01 차니 ①) ───────────────────────────
+def test_hook_leads_with_the_reversal_when_index_and_breadth_disagree():
+    """"코스피는 +1.1%인데, 왜 내 계좌는 파랄까?" — 지수와 체감이 갈린 날의 훅."""
+    from social.script import cut_hook
+    fa = dict(kind='kr', regime='up', mag='상승', lead=dict(name='코스피', d1=1.1, close=5277),
+              second=dict(name='코스닥', d1=-0.7), breadth=dict(rate=44.0), heatmap=[],
+              overseas=dict(ndq=dict(d1=2.3)))
+    say = cut_hook(fa).say
+    assert '왜 내 계좌는 파랄까요?' in say and '44%' in say, say
+    assert '나스닥' not in say, '반전이 있는 날에는 반전이 글로벌보다 세다'
+
+
+def test_hook_uses_global_only_when_our_index_is_quiet():
+    """급등일에도 나스닥으로 열면 장세별 문장이 전부 같아진다."""
+    from social.script import cut_hook
+    base = dict(kind='kr', regime='up', mag='급등', lead=dict(name='코스피', d1=4.9, close=5155),
+                second={}, breadth=dict(rate=81.0), heatmap=[], overseas=dict(ndq=dict(d1=2.3)))
+    assert '나스닥' not in cut_hook(base).say
+    quiet = dict(base, regime='flat', mag='보합', lead=dict(name='코스피', d1=0.2, close=5155),
+                 breadth=dict(rate=52.0))
+    say = cut_hook(quiet).say
+    assert '나스닥' in say and '제자리' in say, say
+
+
+def test_breadth_cut_links_flow_to_market_width():
+    """수급과 시장 폭을 **접속어로** 잇는다 — 방향이 갈리면 '그런데'."""
+    from social.script import cut_breadth
+    bh = [dict(date=f'd{i}', up=50, down=50, flat=0) for i in range(30)]       # 평균 50%
+    weak = cut_breadth(dict(kind='kr', regime='up', breadth=dict(rate=44.0, up=440, down=560,
+                                                                flat=0, universe=1000),
+                            breadth_hist=bh, flow_today={'외국인': [28857.0, '+2.9조'],
+                                                         '기관': [-10342.0, '-1.0조']}))
+    assert '외국인' in weak.say and '그런데' in weak.say and '밑돕니다' in weak.say, weak.say
+    assert '외국인 +2.9조' in weak.note and '기관 -1.0조' in weak.note
+    strong = cut_breadth(dict(kind='kr', regime='up', breadth=dict(rate=81.0, up=810, down=190,
+                                                                  flat=0, universe=1000),
+                              breadth_hist=bh, flow_today={'외국인': [28857.0, '+2.9조']}))
+    assert '그리고' in strong.say and '웃돕니다' in strong.say, strong.say
+
+
+def test_money_cut_names_a_real_stock_not_just_a_sector():
+    """'전선' 이 아니라 '가온전선이 15.6% 올랐습니다' — 내일 찾아볼 것이 생겨야 한다."""
+    from social.script import cut_leaders
+    c = cut_leaders(dict(regime='up', sectors_up=[('전선', 10.0)], sectors_dn=[], themes_full=[],
+                         sector_leads=[dict(sector='전선', ret=10.0, lead='가온전선',
+                                            lead_ret=15.6, n=7)],
+                         featured=[], new_high_names=[], us_sectors=[], leaders=[]))
+    assert '가온전선이' in c.say and '15.6%' in c.say, c.say
+    assert '돈은 전선으로' in c.say

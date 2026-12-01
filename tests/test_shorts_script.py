@@ -11,6 +11,8 @@
 import os
 import sys
 
+import re
+
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -162,7 +164,9 @@ def test_leaders_cut_speaks_only_one_or_two_names():
     spoken_names = [n for n in ('SK하이닉스', '삼성전기', 'SK스퀘어') if n in c.say]
     assert spoken_names == [], f'특징주를 읽고 있다: {c.say}'
     assert len(c.viz['stocks']) >= 3, '화면에는 특징주가 있어야 한다'
-    assert c.say.count('.') <= 2, f'문장이 3개 이상이다: {c.say}'
+    # '.' 을 세면 소수점('13.4%')까지 문장으로 센다(2026-12-01). 문장 끝만 센다.
+    n = len([x for x in re.split(r'(?<=[.?!])\s+', c.say) if x.strip()])
+    assert n <= 2, f'문장이 3개 이상이다({n}): {c.say}'
 
 
 def test_hilo_cut_states_the_reversal():
