@@ -191,7 +191,7 @@ body.wide .viz{margin-top:22px}
 .spark{width:100%%;flex:1 1 auto;min-height:240px;max-height:420px;display:block}
 /* 사이트 캡처 — 비율 그대로, 남는 쪽을 비운다(잘라 내면 숫자가 사라진다) */
 .shot{flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
-.shot img{max-width:100%%;max-height:100%%;width:auto;height:auto;display:block;
+.shot img{width:100%%;max-height:100%%;height:auto;object-fit:contain;display:block;
           border-radius:14px;box-shadow:0 2px 14px rgba(22,24,29,.07)}
 .shot.cover img{width:100%%;height:100%%;object-fit:cover;object-position:top center}
 .vcap{font-size:34px;color:var(--ink3);margin-bottom:-6px}
@@ -820,9 +820,37 @@ def _subtitle(say: str) -> str:
     return f"<div class='subin' style='font-size:{fs}px'>{''.join(out)}</div>"
 
 
-# 캡처가 들어갈 자리의 대략 크기(px) — 비율을 비교해 '폭을 꽉 채울지' 정한다.
-SHOT_W, SHOT_H = 900, 900   # SAFE 바닥을 1680 으로 넓혀 그림 자리가 커졌다(2026-12-01 실측)
-SHOT_CROP = 0.28        # 이만큼까지는 아래를 잘라서라도 폭을 꽉 채운다
+# 캡처가 들어갈 자리(px). 세로는 컷마다 조금 다르지만 이 비율에 맞춰 이미지를 **직접 자른다**.
+SHOT_W, SHOT_H = 900, 760
+SHOT_CROP = 0.30        # 원본 세로의 이만큼까지만 버린다. 더 버려야 하면 그냥 작게 넣는다.
+
+
+def _shot_fit(path):
+    """세로로 긴 캡처를 **슬롯 비율에 맞게 위에서 잘라** 새 파일로. 못 자르면 원본 그대로.
+
+    왜 CSS(object-fit:cover)로 안 하나 (2026-12-01 #43 실물)
+      CSS 로 자르면 **얼마나 잘리는지를 코드가 모른다.** 슬롯 높이를 900 으로 어림잡았는데
+      실제는 700 이어서, 24% 잘릴 줄 알았던 히트맵이 39% 잘려 금융·에너지·소비재가
+      이름만 남았다. 이미지를 직접 자르면 잘린 양이 정확히 SHOT_CROP 이하로 보장된다.
+
+    왜 자르기는 하나
+      캡처는 세로로 길다(1290×1700쯤). 비율을 그대로 두면 높이에 맞춰 **폭의 60%**만 쓴다.
+      위쪽이 핵심이고 "전체는 사이트에서" 가 이 제품의 CTA 다 — 조금 자르고 크게 보여 준다.
+    """
+    try:
+        from PIL import Image
+        src = Path(path)
+        with Image.open(src) as im:
+            w, h = im.size
+            want = int(w * SHOT_H / SHOT_W)            # 슬롯 비율이면 이 높이
+            if h <= want * 1.02:
+                return src                              # 이미 비슷하다 — 그냥 쓴다
+            keep = max(want, int(h * (1 - SHOT_CROP)))  # 아무리 잘라도 SHOT_CROP 까지만
+            out = src.with_name(src.stem + '_fit.png')
+            im.crop((0, 0, w, keep)).save(out)
+            return out
+    except Exception:
+        return Path(path)
 
 
 def _shot(path, caption: str = '', fit: str = '') -> str:
@@ -833,28 +861,12 @@ def _shot(path, caption: str = '', fit: str = '') -> str:
       거기서 '캡처가 틀렸으니 처음부터 다시 그리자' 로 갔는데, 옳은 답은 **폰 폭으로 캡처**였다.
       직접 그리는 바람에 넘침·줄바꿈·라벨 크기 같은 **애초에 없었어야 할 버그**를 열 번 고쳤고,
       무엇보다 사이트와 **다른 그림**이 나가 유입된 사람이 같은 화면을 못 알아봤다.
-
-    폭을 꽉 채우는 판단 (2026-12-01 실측)
-      캡처는 세로로 길다(1290×1700쯤). 비율을 그대로 지키면 높이에 맞춰 **폭의 60%**만 쓴다.
-      그래서 조금(SHOT_CROP 이하)만 잘리면 **폭을 꽉 채우고 아래를 자른다** — 위쪽이 핵심이고,
-      "전체는 사이트에서" 가 이 제품의 CTA 다. 많이 잘릴 때는 비율을 지킨다(숫자가 사라지므로).
     """
     if not path:
         return ''
-    src = Path(path).resolve().as_uri()
-    if not fit:
-        fit = 'contain'
-        try:
-            from PIL import Image
-            with Image.open(path) as im:
-                w, h = im.size
-            need = h / max(w, 1) * SHOT_W                 # 폭을 꽉 채웠을 때 필요한 높이
-            if need > SHOT_H and (need - SHOT_H) / need <= SHOT_CROP:
-                fit = 'cover'
-        except Exception:
-            pass
+    src = _shot_fit(path).resolve().as_uri()
     cap = f"<div class='vcap'>{_esc(caption)}</div>" if caption else ''
-    return f"{cap}<div class='shot {fit}'><img src='{src}' alt=''></div>"
+    return f"{cap}<div class='shot {fit or 'contain'}'><img src='{src}' alt=''></div>"
 
 
 def _viz(v: dict) -> str:

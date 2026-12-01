@@ -701,3 +701,40 @@ def test_tall_capture_fills_the_card_width(tmp_path):
     Image.new('RGB', (1290, 1700), 'white').save(f)
     assert "shot cover" in _viz(dict(type='shot', path=str(f))), '_viz 가 자동 판정을 막는다'
     assert 0 < SHOT_CROP < 0.5 and SHOT_W > 0 and SHOT_H > 0
+
+
+def test_wide_charts_are_captured_at_a_wider_viewport():
+    """#43: 히트맵을 폰 폭(430px)으로 찍어 1290×1700 이 됐고 카드 폭의 69%만 썼다.
+
+    가로로 퍼지는 그림은 조금 넓게 찍어야 9:16 카드에 비율이 맞는다.
+    """
+    from social.shots import WIDE, CUT_SHOT
+    assert WIDE.get('heatmap'), '히트맵은 넓게 찍어야 한다'
+    assert 600 <= WIDE['heatmap'] <= 900, WIDE
+    assert CUT_SHOT['heat'][0] == 'heatmap'
+
+
+def test_capture_is_cropped_by_a_known_amount_not_by_css(tmp_path):
+    """#43 실물: CSS object-fit:cover 로 잘랐더니 **얼마나 잘리는지 코드가 몰랐다.**
+
+    슬롯 높이를 900 으로 어림잡았는데 실제는 700 이어서 24%인 줄 알았던 것이 39% 잘렸고,
+    금융·에너지·소비재가 이름만 남았다. 이미지를 직접 자르면 잘린 양이 보장된다.
+    """
+    from PIL import Image
+    from social.card9 import SHOT_CROP, _shot_fit
+    for h in (1700, 2600, 4000):
+        f = tmp_path / f'{h}.png'
+        Image.new('RGB', (1290, h), 'white').save(f)
+        with Image.open(_shot_fit(f)) as im:
+            kept = im.size[1]
+        assert kept >= h * (1 - SHOT_CROP) - 1, f'{h}px 짜리를 {1 - kept / h:.0%} 나 잘랐다'
+    # 이미 비율이 맞으면 건드리지 않는다
+    f = tmp_path / 'ok.png'
+    Image.new('RGB', (1290, 1000), 'white').save(f)
+    assert _shot_fit(f) == f
+
+
+def test_capture_fills_the_card_width():
+    """카드 폭을 못 쓰면 글자가 작아진다 — 이 제품이 처음 지적받은 바로 그 문제다."""
+    from social import card9 as C9
+    assert '.shot img{width:100%%' in C9.CSS, '캡처가 폭을 꽉 쓰지 않는다'

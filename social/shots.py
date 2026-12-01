@@ -27,8 +27,18 @@ CUT_SHOT = {
 }
 
 
+# 폰 폭(430 CSS px)으로 찍으면 세로로 길어져 9:16 카드에서 폭을 다 못 쓴다.
+#   **가로로 퍼지는 그림**(히트맵 같은 트리맵)은 조금 넓게 찍는다 — 비율이 카드에 맞는다.
+#   2026-12-01 #43: 430px 히트맵이 1290×1700 이라 카드 폭의 69%만 썼다.
+WIDE = {'heatmap': 760}
+
+
 def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
-    """필요한 캡처만 한 번에. 돌려주는 값 {쇼츠 키: 경로} — 못 찍은 키는 빠진다."""
+    """필요한 캡처만. 돌려주는 값 {쇼츠 키: 경로} — 못 찍은 키는 빠진다.
+
+    폭이 다른 것은 따로 찍는다(Streamlit 은 뷰포트를 바꾸면 화면을 다시 그린다 —
+    한 페이지에서 폭을 바꿔 가며 찍으면 요소 핸들이 떨어져 나간다).
+    """
     if os.environ.get('SHORTS_NOSHOT'):
         return {}
     want = {}
@@ -39,14 +49,23 @@ def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
         return {}
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        from . import shot as SH
-        got = SH.shot_cards(list(want), mobile=True, out_dir=out_dir, mkt=mkt)
-    except Exception as e:
-        print(f'::warning::사이트 캡처 실패 → 직접 그린 그림으로 간다: '
-              f'{type(e).__name__}: {str(e)[:200]}', flush=True)
-        return {}
-    out = {want[k]: v for k, v in (got or {}).items() if k in want and v and Path(v).exists()}
+    out = {}
+    groups = {}
+    for shot_key in want:
+        groups.setdefault(WIDE.get(shot_key), []).append(shot_key)
+    for width, ks in groups.items():
+        try:
+            from . import shot as SH
+            kw = dict(out_dir=out_dir, mkt=mkt)
+            got = SH.shot_cards(ks, width=width, **kw) if width else \
+                SH.shot_cards(ks, mobile=True, **kw)
+        except Exception as e:
+            print(f'::warning::사이트 캡처 실패(폭 {width or "폰"}) → 그 컷은 직접 그린다: '
+                  f'{type(e).__name__}: {str(e)[:200]}', flush=True)
+            continue
+        for k, v in (got or {}).items():
+            if k in want and v and Path(v).exists():
+                out[want[k]] = v
     missing = [k for k in want.values() if k not in out]
     if missing:
         print(f'::warning::캡처를 못 가져온 컷 {missing} — 그 컷만 직접 그린다', flush=True)
