@@ -190,7 +190,8 @@ body.wide .viz{margin-top:22px}
 .zero{position:absolute;top:-10px;bottom:-10px;width:3px;background:var(--line)}
 .spark{width:100%%;flex:1 1 auto;min-height:240px;max-height:420px;display:block}
 /* 사이트 캡처 — 비율 그대로, 남는 쪽을 비운다(잘라 내면 숫자가 사라진다) */
-.shot{flex:1 1 auto;min-height:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden}
+/* 캡처가 자리보다 작으면 **세로 가운데**에 둔다 — 위에 붙이면 아래가 통째로 비어 보인다 */
+.shot{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .shot img{width:100%%;max-height:100%%;height:auto;object-fit:contain;display:block;
           border-radius:14px;box-shadow:0 2px 14px rgba(22,24,29,.07)}
 .shot.cover img{width:100%%;height:100%%;object-fit:cover;object-position:top center}
