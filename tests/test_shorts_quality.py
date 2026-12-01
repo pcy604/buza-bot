@@ -561,12 +561,12 @@ def test_missing_capture_does_not_stop_the_build(monkeypatch, tmp_path, capsys):
     assert '::warning::' in capsys.readouterr().out
 
 
-def test_capture_image_keeps_its_aspect_ratio():
-    """잘라 내면 숫자가 사라진다 — 비율을 지키고 남는 쪽을 비운다."""
+def test_capture_image_is_shown_whole_within_its_slot():
+    """폭은 꽉 쓰고 세로는 자리를 넘지 않는다. 자르기는 이미지 단계에서 이미 끝났다."""
     from social import card9 as C9
-    assert '.shot img{max-width:100%%;max-height:100%%' in C9.CSS
+    assert '.shot img{width:100%%;max-height:100%%' in C9.CSS
     html = C9._viz(dict(type='shot', path='/tmp/x.png', caption='사이트 · 업종 히트맵'))
-    assert 'file:///tmp/x.png' in html and '사이트 · 업종 히트맵' in html
+    assert '/tmp/x.png' in html and '사이트 · 업종 히트맵' in html
 
 
 # ── 어떤 날이 와도 대본이 린트를 통과하는가 (2026-12-01 #41) ────────────────
@@ -678,28 +678,24 @@ def test_capture_cuts_do_not_repeat_the_number_in_a_hero():
     assert '+1.1%' in h1 and '+0.7%' in h1, '컷① 은 두 지수를 위에 둔다'
 
 
-def test_tall_capture_fills_the_card_width(tmp_path):
-    """세로로 긴 캡처가 높이에 맞춰 **폭의 60%**만 쓰고 있었다 (2026-12-01 #42 실물).
+def test_tall_capture_is_cropped_so_it_can_fill_the_width(tmp_path):
+    """세로로 긴 캡처가 높이에 맞춰 **폭의 60%**만 쓰고 있었다 (2026-12-01 #42·#43).
 
-    조금만 잘리면(SHOT_CROP 이하) 폭을 꽉 채우고 아래를 자른다 — 위쪽이 핵심이고
-    "전체는 사이트에서" 가 이 제품의 CTA 다. 많이 잘릴 때는 비율을 지킨다.
+    CSS 로 자르지 않고 **이미지를 직접 자른다** — 그래야 잘린 양을 코드가 안다.
     """
     from PIL import Image
-    from social.card9 import SHOT_CROP, SHOT_H, SHOT_W, _shot, _viz
+    from social.card9 import SHOT_CROP, SHOT_H, SHOT_W, _shot_fit
 
-    def fit_of(w, h):
+    def after(w, h):
         f = tmp_path / f'{w}x{h}.png'
         Image.new('RGB', (w, h), 'white').save(f)
-        return 'cover' if "shot cover" in _shot(str(f)) else 'contain'
+        with Image.open(_shot_fit(f)) as im:
+            return im.size
 
-    assert fit_of(1290, 1700) == 'cover', '조금 잘리면 폭을 꽉 채운다'
-    assert fit_of(1290, 1150) == 'contain', '다 들어가면 그대로'
-    assert fit_of(1290, 4000) == 'contain', '많이 잘릴 바엔 비율을 지킨다'
-    # ⚠️ `_viz` 가 fit 에 'contain' 을 기본값으로 넘기면 자동 판정이 **실행조차 안 된다**
-    #    (2026-12-01: 그래서 #42 실물에서 히트맵이 작게 나갔다).
-    f = tmp_path / 'tall.png'
-    Image.new('RGB', (1290, 1700), 'white').save(f)
-    assert "shot cover" in _viz(dict(type='shot', path=str(f))), '_viz 가 자동 판정을 막는다'
+    assert after(1290, 1000) == (1290, 1000), '비율이 맞으면 건드리지 않는다'
+    w, h = after(1290, 1700)
+    assert h < 1700 and h / w < 1700 / 1290, '세로로 긴 것은 잘라서 카드에 맞춘다'
+    assert h >= 1700 * (1 - SHOT_CROP) - 1, f'{1 - h / 1700:.0%} 나 잘랐다'
     assert 0 < SHOT_CROP < 0.5 and SHOT_W > 0 and SHOT_H > 0
 
 
