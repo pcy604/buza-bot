@@ -176,7 +176,7 @@ def cut_hook(fa: dict) -> Cut:
     hm = fa.get('heatmap') or []
     return Cut('hook', '오늘의 시장', _fit(p, ex),
                big=_pct(d1), big_label=f"{nm} {lead.get('close'):,.0f}" if lead.get('close') else nm,
-               note=_note([f"시총 상위 {len(hm)}종 업종 히트맵" if hm else '',
+               note=_note([f"시총 상위 {len(hm)}종 업종 히트맵 · {fa.get('basis_label') or '오늘'} 기준" if hm else '',
                            f"거래대금 {fa['breadth']['turnover']}" if (fa['breadth'] or {}).get('turnover') else '']),
                viz=(dict(type='heat', rows=hm, h=660) if hm else
                     dict(type='spark', points=[x for x in (lead.get('spark') or []) if x is not None][-60:],
@@ -202,15 +202,24 @@ def cut_breadth(fa: dict) -> Cut | None:
     else:
         p = f"오른 종목은 {rate:.0f}%로 반반이었습니다."
     ex = []
+    # ⚠️ 막대가 1~2개뿐인데 '최근 30거래일' 이라 적으면 거짓이다(미국은 로그를 2026-12-01 에 시작했다).
+    #   **있는 만큼만** 말하고 적는다.
     if len(bh) >= 10:
         avg = sum((r['up'] / max(r['up'] + r['down'] + r['flat'], 1)) for r in bh) / len(bh) * 100
-        ex.append(f"최근 30거래일 평균은 {avg:.0f}%였습니다.")
+        ex.append(f"최근 {len(bh)}거래일 평균은 {avg:.0f}%였습니다.")
+    elif (b.get('new_high') or 0):
+        ex.append(f"52주 신고가는 {b['new_high']}종입니다.")
     if b.get('turnover'):
         ex.append(f"거래대금은 {b['turnover']}원이었습니다.")
+    elif len(ex) < 2 and b.get('down'):
+        ex.append(f"내린 종목은 {b['down']:,}종입니다.")
+    bl = fa.get('basis_label') or '오늘'
     return Cut('breadth', '시장 폭', _fit(p, ex),
                big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                big_tone='up' if rate >= 50 else 'down',
-               note=_note([f"{b['basis']} 기준" if b.get('basis') else '', '최근 30거래일 상승 비율']),
+               note=_note([f"{b.get('basis_txt') or bl} 수익률 기준",
+                           (f'최근 {len(bh)}거래일 상승 비율' if len(bh) >= 10
+                            else (f'상승 비율 기록 {len(bh)}일째' if bh else '오늘 분포'))]),
                viz=(dict(type='b30', rows=bh) if len(bh) >= 10 else
                     dict(type='stack', up=b['up'], flat=b.get('flat') or 0, down=b['down'])))
 
@@ -292,7 +301,7 @@ def cut_leaders(fa: dict) -> Cut | None:
         ex.append(f"{secs[1][0]}도 뒤를 이었습니다.")
     return Cut('leaders', '주도 테마', _fit(p, ex),
                big=_pct(lead_s[1]), big_label=lead_s[0],
-               note=_note([f"강세 업종 {len(secs)} · 테마 {len(th)}",
+               note=_note([f"강세 업종 {len(secs)}" + (f" · 테마 {len(th)}" if th else ''),
                            f"특징주 {len(feat)}종은 화면에서" if feat else '']),
                viz=dict(type='leaders', themes=th, sectors=secs, stocks=feat))
 

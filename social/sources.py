@@ -243,13 +243,17 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
     n = f.get('narrative') or {}
     ctx = f.get('ctx') or {}
     usb = df.get('us') or {}
+    # 2026-12-01 — 미국판도 한국판과 **같은 스키마**로 시장 내부를 받는다.
+    #   `internals_us`(새 1급 키) → 없으면 옛 자리 `internals.US`.
+    #   이게 비면 미국판 쇼츠 1~2컷이 한국판과 다른 그림으로 나간다(2026-10~11 내내 그랬다).
+    ik = (f.get('internals_kr') or {}) if kind == 'kr' else (
+        f.get('internals_us') or (f.get('internals') or {}).get('US') or {})
     date = str(rec.get('date') or f.get('generated') or '')[:10]
 
     heads = (('코스피', '코스닥') if kind == 'kr' else ('S&P500', '나스닥'))
     lead, second = _ix(f, heads[0]), _ix(f, heads[1])
     reg, mag = regime_of(lead.get('d1'))
 
-    ik = f.get('internals_kr') or {}
     b = ik.get('breadth_all') or {}
     up, dn, fl = b.get('up') or 0, b.get('down') or 0, b.get('flat') or 0
     uni = ik.get('universe') or (up + dn + fl)
@@ -275,8 +279,11 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                      rate=round(up / uni * 100, 1) if uni else None,
                      new_high=(ik.get('new_high_52w') or {}).get('n'),
                      new_low=(ik.get('new_low_52w') or {}).get('n'),
-                     turnover=ik.get('turnover_txt'), basis=ik.get('basis')),
+                     turnover=ik.get('turnover_txt'), basis=ik.get('basis'),
+                     basis_txt=('최근 1주' if ik.get('basis') == 'w1' else ik.get('basis_txt') or '오늘'),
+                     universe_txt=ik.get('basis_universe')),
         sectors_up=_secs(True), sectors_dn=_secs(False),
+        basis_label=('최근 1주' if ik.get('basis') == 'w1' else '오늘'),   # 기준이 다르면 화면에 적는다
         themes_up=[(t['name'], float(t['ret'])) for t in (ik.get('themes_top') or [])[:2] if t.get('ret') is not None],
         megacaps=[dict(name=m['name'], ret=m.get('ret')) for m in (ik.get('megacaps') or [])[:3]
                   if not re.search(r'우$|우B$|\d우$', str(m.get('name') or ''))],

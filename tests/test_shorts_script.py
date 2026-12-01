@@ -183,6 +183,63 @@ def test_regime_wording_actually_differs():
     assert '무너졌' not in joined and '빠졌습니다' not in joined
 
 
+def us_facts():
+    """미국판 — `internals_us` 가 채워진 상태(2026-12-01 이후 리포트)."""
+    fa = facts()
+    fa.update(kind='daily', basis_label='최근 1주')
+    fa['breadth'].update(basis='w1', basis_txt='최근 1주', turnover=None, new_high=109)
+    fa['breadth_hist'] = [dict(date='2026-11-27', up=2440, down=157, flat=25)]   # 로그 시작 직후
+    fa['hilo_weekly'] = [(f'2026-W{w:02d}', 100 + w, 200 - w) for w in range(1, 11)]
+    fa['heatmap'] = [dict(name=f'T{i}', sec='기술' if i % 2 else '금융',
+                          mc=500.0 / (i + 1), ret=round((6 - i) * 0.8, 1)) for i in range(60)]
+    fa['sectors_up'] = [('소재', 8.1), ('기술', 7.7), ('경기소비재', 6.8)]
+    fa['sectors_dn'] = [('에너지', 1.6), ('유틸리티', 2.3)]
+    fa['themes_full'] = []                 # 미국엔 네이버 테마가 없다
+    fa['featured'] = [dict(name='AXON', ret=24.9, tag='주간 상승률 1위'),
+                      dict(name='SYM', ret=24.4, tag='주간 상승률 2위')]
+    return fa
+
+
+def test_us_and_kr_have_identical_cut_structure():
+    """한·미 쇼츠가 **같은 컷·같은 그림**으로 나가는가 (2026-12-01 차니: 100% 똑같이).
+
+    2026-10~11 내내 미국판 1~2컷이 다른 그림이었다 — `internals_us` 가 비어 있었기 때문이다.
+    """
+    kr = SC.build(CASES['급등·부분허용'])
+    us = SC.build(us_facts())
+    assert [c.key for c in kr.cuts] == [c.key for c in us.cuts] == \
+        ['hook', 'breadth', 'hilo', 'leaders', 'rule'], ([c.key for c in us.cuts])
+    assert [c.title for c in kr.cuts] == [c.title for c in us.cuts]
+    assert [c.viz['type'] for c in kr.cuts] == ['heat', 'b30', 'hilo', 'leaders', 'gauge']
+    # 컷2 만 다르다 — 미국은 30일 로그가 아직 짧아 분포 막대로 떨어진다(의도된 단계적 저하)
+    assert [c.viz['type'] for c in us.cuts] == ['heat', 'stack', 'hilo', 'leaders', 'gauge']
+    assert SC.lint(us) == [], ' | '.join(SC.lint(us))
+
+
+def test_us_breadth_cut_does_not_claim_thirty_days_it_lacks():
+    """막대가 1개인데 '최근 30거래일' 이라 적으면 거짓이다."""
+    c = next(x for x in SC.build(us_facts()).cuts if x.key == 'breadth')
+    assert '30거래일' not in c.say and '30거래일' not in c.note, (c.say, c.note)
+    assert '기록 1일째' in c.note, c.note
+
+
+def test_us_labels_its_weekly_basis():
+    """산출물 판 미국 수익률은 **주간**이다 — 화면에 그렇게 적혀야 한국(일간)과 안 섞인다."""
+    cuts = SC.build(us_facts()).cuts
+    assert '최근 1주' in cuts[0].note, cuts[0].note
+    assert '최근 1주' in cuts[1].note, cuts[1].note
+
+
+def test_us_breadth_cut_fills_when_log_is_long_enough():
+    """로그가 30일 쌓이면 한국과 **완전히** 같아진다(막대 차트)."""
+    fa = us_facts()
+    fa['breadth_hist'] = [dict(date=f'2026-11-{d:02d}', up=1500 + d * 10, down=1000 - d * 10, flat=20)
+                          for d in range(1, 31)]
+    cuts = SC.build(fa).cuts
+    assert [c.viz['type'] for c in cuts] == ['heat', 'b30', 'hilo', 'leaders', 'gauge']
+    assert '30거래일' in next(c for c in cuts if c.key == 'breadth').say
+
+
 def test_us_version_is_five_cuts_not_three():
     """미국판이 3컷 14초로 쪼그라들어 있던 것(narrative.sector 가 빈 문자열) — facts.us 로 복구."""
     fa = facts()
