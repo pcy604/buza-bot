@@ -419,9 +419,8 @@ def test_hook_leads_with_the_reversal_when_index_and_breadth_disagree():
               overseas=dict(ndq=dict(d1=2.3)))
     say = cut_hook(fa).say
     # 2026-12-01 차니: '왜 내 계좌는 파랄까요?' 같은 수사는 뺀다 — 사실로 말한다.
-    assert '올랐지만' in say and '44%뿐입니다' in say, say
+    assert '1.1% 올랐습니다' in say and '44%뿐입니다' in say, say
     assert '파랄까요' not in say and '나스닥' not in say, say
-    assert '코스닥' in say, '둘째 지수는 빠지면 안 된다'
 
 
 def test_hook_uses_global_only_when_our_index_is_quiet():
@@ -568,3 +567,94 @@ def test_capture_image_keeps_its_aspect_ratio():
     assert '.shot img{max-width:100%%;max-height:100%%' in C9.CSS
     html = C9._viz(dict(type='shot', path='/tmp/x.png', caption='사이트 · 업종 히트맵'))
     assert 'file:///tmp/x.png' in html and '사이트 · 업종 히트맵' in html
+
+
+# ── 어떤 날이 와도 대본이 린트를 통과하는가 (2026-12-01 #41) ────────────────
+#   #41: 새로 쓴 훅 문장이 **내 린트에 걸려** 쇼츠가 통째로 옛 v2(45초·6컷·기계음)로 떨어졌다.
+#   내 컨테이너 데이터(11-30: +4.9% · 상승 81%)로는 그 분기가 생성조차 안 됐다 —
+#   **한 가지 데이터만 보고 푸시한 것**이 이 세션에서 네 번째다. 이제 분기를 전부 돌린다.
+DAYS = [
+    ('반전·지수↑체감↓', 1.1, 44.0, 2.3),      # #41 이 걸린 날
+    ('반전·지수↓체감↑', -1.2, 62.0, -0.4),
+    ('급등·체감일치', 4.9, 81.0, 2.3),
+    ('급락·체감일치', -4.4, 18.0, -3.1),
+    ('보합·글로벌', 0.2, 52.0, 2.3),
+    ('보합·조용', 0.2, 51.0, 0.1),
+    ('상승·체감일치', 1.4, 63.0, 0.5),
+]
+
+
+def _day(d1, rate, ndq):
+    """그날 하루치 facts — 훅 분기를 가르는 값만 바꾼다."""
+    from social.sources import regime_of
+    reg, mag = regime_of(d1)
+    bh = [dict(date=f'd{i}', up=50, down=50, flat=0) for i in range(30)]
+    return dict(
+        kind='kr', date='2026-12-01', regime=reg, mag=mag,
+        lead=dict(name='코스피', d1=d1, close=5277), second=dict(name='코스닥', d1=d1 * .6, close=735),
+        breadth=dict(rate=rate, up=int(rate * 12), down=1200 - int(rate * 12), flat=0,
+                     universe=1200, turnover='21.0조'),
+        breadth_hist=bh, heatmap=[], overseas=dict(ndq=dict(d1=ndq)), intraday={},
+        flow_today={'외국인': [28857.0, '+2.9조'], '기관': [-10342.0, '-1.0조']},
+        limit_up=dict(up=21, down=0),
+        hilo_weekly=[('2026-11-20', 10, 50), ('2026-11-27', 13, 367)],
+        hilo=dict(nh=13, nl=367, nl_over_nh_weeks=7),
+        sectors_up=[('전선', 10.0), ('전자부품', 9.0), ('전력기기', 8.3)],
+        sectors_dn=[('의료용품', -2.4), ('여행사', -1.8)],
+        sector_leads=[dict(sector='전선', ret=10.0, lead='가온전선', lead_ret=15.6, n=7)],
+        themes_full=[dict(name='양자암호/양자컴퓨팅', ret=13.4, n=14, up=12)],
+        featured=[dict(name='SK하이닉스', ret=8.2, tag='거래대금 1위')],
+        gainers=[dict(name='바이오비쥬', ret=30.6), dict(name='범한퓨얼셀', ret=30.0)],
+        new_high_names=[], us_sectors=[], leaders=[], plan={},
+        rule_checks=['코스피 금요일 종가가 5,058(5주선) 아래로 내려가면 중지 — 지금 여유 +1.9%'],
+        gate=dict(state='partial', head='부분 허용', lbl='5주선', basis='2026-11-27',
+                  rows=[dict(lab='코스피', rule_ok=False, live_gap=1.9, live_on=True, last=4915.7),
+                        dict(lab='코스닥', rule_ok=True, live_gap=7.0, live_on=True, last=709.0)]),
+        xcheck=[])
+
+
+@pytest.mark.parametrize('name,d1,rate,ndq', DAYS)
+def test_script_passes_lint_on_every_kind_of_day(name, d1, rate, ndq):
+    """어느 날이 와도 **대본 린트를 통과**해야 한다 — 걸리면 영상이 안 나간다."""
+    from social.script import build, lint
+    s = build(_day(d1, rate, ndq), kind='kr')
+    bad = lint(s)
+    assert bad == [], f'{name}: ' + ' | '.join(bad)
+    assert len(s.cuts) == 5, f'{name}: 컷 {len(s.cuts)}개'
+
+
+@pytest.mark.parametrize('name,d1,rate,ndq', DAYS)
+def test_second_index_is_never_dropped(name, d1, rate, ndq):
+    """컷① 이 '오늘의 시장' 인데 한 지수만 나오면 반쪽이다(차니: "코스닥은 왜 언급 없는데?").
+
+    말로 하든 화면에 띄우든 **어디엔가는 있어야 한다** — 훅 한 컷은 50자뿐이라
+    반전이 있는 날에는 둘째 지수가 자막에서 밀린다. 그래서 큰 숫자를 둘 나란히 띄운다.
+    """
+    from social.script import build
+    c = build(_day(d1, rate, ndq), kind='kr').cuts[0]
+    where = f'{c.say} | duo={c.duo}'
+    assert '코스닥' in c.say or '코스닥' in str(c.duo or ''), f'{name}: {where}'
+    assert '파랄까요' not in c.say and '빨갈까요' not in c.say, f'{name}: {c.say}'
+
+
+def test_build_does_not_crash_when_a_cut_is_missing():
+    """`cut_flow` 를 부르는 죽은 줄이 남아 있었다(efe0364 에서 함수만 지워졌다).
+
+    컷이 하나라도 빠지는 날이면 NameError 로 영상이 통째로 안 나간다 — 2026-12-01 까지 잠복.
+    """
+    from social.script import build, lint
+    fa = _day(1.1, 44.0, 0.1)
+    fa['hilo_weekly'], fa['hilo'] = [], {}            # 컷③ 이 빠지는 판
+    s = build(fa, kind='kr')
+    assert 4 <= len(s.cuts) <= 5 and lint(s) == [], (len(s.cuts), lint(s))
+
+
+def test_v2_fallback_is_off_by_default():
+    """#41: v3 가 린트에 걸리자 **옛 v2(45초·6컷·기계음)** 가 조용히 발송됐다.
+
+    v2 는 다른 상품이다 — 보내느니 안 보내는 게 낫다. 정말 필요하면 SHORTS_FALLBACK=1.
+    """
+    src = (ROOT / 'social/auto.py').read_text(encoding='utf-8')
+    i = src.index('쇼츠 v3 실패')
+    seg = src[i:i + 700]
+    assert "os.environ.get('SHORTS_FALLBACK')" in seg and 'raise' in seg, seg[:300]

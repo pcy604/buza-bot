@@ -38,7 +38,10 @@ AIM_LO, AIM_HI = 35, 45
 # 결론 컷(⑤)만 한도가 넓다 — **판정과 CTA 를 둘 다** 실어야 한다.
 #   CTA 가 길이에 밀려 빠지면 쇼츠를 본 사람이 사이트로 올 길이 없다(유입 0).
 RULE_MAX = 66
-TOTAL_LO, TOTAL_HI = 33.0, 47.0
+# 컷 하나가 6.6~9.4초. 총 길이는 **컷 수에 비례**해서 잰다 — 4컷인데 5컷 기준으로
+#   재면 멀쩡한 대본이 '너무 짧다' 로 막힌다(2026-12-01).
+SEC_LO, SEC_HI = 6.6, 9.4
+TOTAL_LO, TOTAL_HI = 33.0, 47.0        # 5컷 기준(문서·테스트가 쓰는 값)
 
 # 발행 전 금지어 — 개별 종목 매수·매도 권유(유사투자자문). 사실 기술은 허용.
 BAN = re.compile(r'사세요|사야|사라|매수하세요|매수하라|매도하세요|팔아라|파세요|추천|담으|담아|'
@@ -194,11 +197,13 @@ def cut_hook(fa: dict) -> Cut:
     flip = (rate is not None and d1 is not None
             and ((d1 >= 0) != (rate >= 50)) and abs(d1) >= 0.4)
     ex = []
-    if flip and d1 >= 0:
+    if flip:
         # 2026-12-01 차니: '왜 내 계좌는 파랄까요?' 는 뺀다 — 수사 말고 사실로 말한다.
-        p = f"{nm}{J.eun(nm)} {_ab(d1)}% 올랐지만, 오른 종목은 {rate:.0f}%뿐입니다."
-    elif flip:
-        p = f"{nm}{J.eun(nm)} {_ab(d1)}% 내렸지만, 오른 종목은 {rate:.0f}%입니다."
+        #   ⚠️ **두 문장으로** 나눈다. 한 문장에 숫자를 둘 넣으면 `lint` 가 막고(1문장 1숫자)
+        #      쇼츠가 통째로 옛 v2 로 떨어진다(2026-12-01 #41 이 그랬다).
+        up = d1 >= 0
+        p = f"{nm}{J.eun(nm)} {_ab(d1)}% {'올랐습니다' if up else '내렸습니다'}."
+        ex.append(f"그런데 오른 종목은 {rate:.0f}%{'뿐입니다' if up else '나 됩니다'}.")
     elif (nd is not None and abs(nd) >= 1.5 and abs(d1 or 0) < 1.0
           and fa['kind'] == 'kr'):
         # ⚠️ '우리 지수가 조용한 날' 에만 쓴다. 이 조건이 없으면 급등일에도 나스닥 이야기로
@@ -383,7 +388,10 @@ def cut_leaders(fa: dict) -> Cut | None:
     th = fa.get('themes_full') or []
     sl = fa.get('sector_leads') or []
     gn = fa.get('gainers') or []
-    secs = fa['sectors_up'] if fa['regime'] != 'down' else fa['sectors_dn']
+    #   하락장이면 약세 업종이 '돈이 간 곳' 이다. 다만 그게 비는 날이 있다 —
+    #   그때 컷을 통째로 버리면 5컷이 4컷이 된다(2026-12-01 테스트가 잡았다). 반대쪽이라도 쓴다.
+    secs = (fa['sectors_dn'] if fa['regime'] == 'down' else fa['sectors_up']) \
+        or fa['sectors_up'] or fa['sectors_dn']
     if not secs and not (fa.get('us_sectors') or []):
         return None
     if not secs:
@@ -496,8 +504,11 @@ def build(fa: dict | None = None, kind: str = 'kr', **kw) -> Script:
     #   ⑤ 결론·내일  규칙 판정 + 내일 분기점 + CTA
     #   인트로·아웃트로 컷 없음 — 0초부터 질문, 마지막 문장이 CTA다(2026-11-30 차니).
     cuts = [c for c in (cut_hook(fa), cut_breadth(fa), cut_hilo(fa), cut_leaders(fa), cut_rule(fa)) if c]
-    if len(cuts) < 5:                      # 재료가 빠진 판 — 수급으로 메운다
-        cuts = cuts[:-1] + [c for c in (cut_flow(fa),) if c] + cuts[-1:]
+    # ⚠️ 2026-12-01: 여기 `cut_flow(fa)` 로 메우는 줄이 있었는데 그 함수는 `efe0364`(쇼츠 3차)에서
+    #   지워졌다 — 컷이 하나라도 빠지는 날이면 NameError 로 죽는다. 호출부만 남아 있었다.
+    #   지금은 수급이 컷②에 들어가 있어 메울 재료가 따로 없다. 4컷은 `lint` 가 허용한다.
+    if len(cuts) < 4:
+        print(f'::warning::쇼츠 컷이 {len(cuts)}개뿐이다 — 재료가 빠졌는지 확인할 것', flush=True)
     lead = fa['lead']
     mk = '한국' if fa['kind'] == 'kr' else '미국'
     title = (f"{mk} 증시 {str(fa['date'])[5:].replace('-', '/')} — "
@@ -574,8 +585,9 @@ def lint(s: Script) -> list:
     for x in (s.xcheck or []):
         if '(경고)' in x:
             print(f'::warning::쇼츠 숫자 대조 — {x}')
-    if not (TOTAL_LO <= s.sec <= TOTAL_HI):
-        bad.append(f'전체 {s.sec:.1f}초 — {TOTAL_LO:.0f}~{TOTAL_HI:.0f}초를 벗어났다')
+    lo, hi = SEC_LO * max(len(s.cuts), 1), SEC_HI * max(len(s.cuts), 1)
+    if not (lo <= s.sec <= hi):
+        bad.append(f'전체 {s.sec:.1f}초 — 컷 {len(s.cuts)}개면 {lo:.0f}~{hi:.0f}초여야 한다')
     return bad
 
 

@@ -58,8 +58,12 @@ def _shorts(rec, photos_fn):
         # ⚠️ ::error:: 다 — v2·v1 은 **다른 상품**이다(옛 가로 캡처 · 150초 · 6컷).
         #   2026-12-01 #35: 대본 린트 한 줄('LS ELECTRIC')에 v3 가 막혀 v2 가 나갔고,
         #   로그만 보면 '쇼츠 v2 150초' 라 성공처럼 보였다. 조용히 다른 걸 내보내면 안 된다.
-        print(f'::error::쇼츠 v3 실패 → **옛 v2 로 떨어진다**(다른 상품이다): '
-              f'{type(e).__name__}: {detail}', flush=True)
+        print(f'::error::쇼츠 v3 실패: {type(e).__name__}: {detail}', flush=True)
+        # 2026-12-01 #41 — v2 는 **다른 상품**이다(옛 가로 캡처 · 6컷 · 기계음).
+        #   그걸 조용히 보내는 바람에 차니가 쓰레기를 받았다. 이제 기본값은 **안 보낸다**.
+        #   정말 옛 판이라도 필요하면 SHORTS_FALLBACK=1 로 켠다.
+        if not os.environ.get('SHORTS_FALLBACK'):
+            raise
     try:
         import shorts_v2
         return shorts_v2.build(rec, Path(tempfile.mkdtemp()))
