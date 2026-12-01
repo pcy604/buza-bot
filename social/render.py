@@ -209,6 +209,14 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
     _run([FF, '-y', '-i', str(raw), '-af', f'volume={gain:.2f}dB,alimiter=limit=0.89', '-ar', '44100', str(allwav)])
     from .voice import wav_sec
     total = wav_sec(allwav)
+    # ⚠️ 대본 린트는 **글자 수로 어림한** 길이를 본다. 실제 음성이 그 두 배여도 통과한다 —
+    #   2026-12-01 #37 이 그랬다(대본 41초 · 실제 123초, TTS 가 스타일 지시문까지 읽었다).
+    #   영상은 내되, 목표를 크게 벗어나면 **사람이 볼 수 있게** 찍는다.
+    aim = SC.TOTAL_HI
+    if total > aim * 1.3 or total < SC.TOTAL_LO * 0.7:
+        print(f'::error::쇼츠 실제 길이 {total:.0f}초 — 목표 {SC.TOTAL_LO:.0f}~{aim:.0f}초를 크게 벗어났다'
+              f'(대본 어림 {sum(SP.est_sec(c["spoken"]) for c in cuts):.0f}초). '
+              f'TTS 가 읽지 말아야 할 것을 읽고 있지 않은지 확인할 것.', flush=True)
 
     # ── 프레임 타임라인 — 영상 길이를 음성 길이에 정확히 맞춘다
     rows = _timeline(frames, secs)

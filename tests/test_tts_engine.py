@@ -295,3 +295,67 @@ def test_breath_goes_into_the_audio_not_just_the_frame_times(tmp_path, monkeypat
     src = (ROOT / 'social/render.py').read_text(encoding='utf-8')
     assert 'apad=pad_dur' in src, '호흡을 wav 에 붙이는 코드가 없다'
     assert 'sec = wav_sec(w)              #' in src, '프레임 시간에 호흡을 또 더하면 길이가 어긋난다'
+
+
+def test_style_goes_in_speech_metadata_not_into_the_spoken_text(monkeypatch, tmp_path):
+    """#37: 컷당 24초(목표 8초) · 쇼츠 123초. 3.8 계열은 텍스트를 **그대로** 읽는다.
+
+    2.5 처럼 스타일 문장을 앞에 붙이면 그 151자를 소리 내어 읽는다 — 그게 3배의 정체다.
+    스타일은 `Part.speech_metadata.style` 에 들어가야 한다.
+    """
+    import config
+    from google.genai import types as T
+    from social import voice as VO
+    seen = {}
+
+    class _M:
+        def generate_content(self, model, contents, config):
+            seen['model'], seen['contents'] = model, contents
+            raise RuntimeError('여기까지만')
+
+    class _C:
+        models = _M()
+
+    monkeypatch.setattr(config, 'GEMINI_KEY', 'x', raising=False)
+    monkeypatch.setattr(VO.genai if hasattr(VO, 'genai') else T, 'x', 0, raising=False)
+    import google.genai as g
+    monkeypatch.setattr(g, 'Client', lambda **k: _C())
+    with pytest.raises(RuntimeError):
+        VO._ask('gemini-3.8-flash-tts', '오늘 코스피가 올랐습니다.')
+    c = seen['contents']
+    assert isinstance(c, list) and c[0].parts[0].text == '오늘 코스피가 올랐습니다.', c
+    assert VO.STYLE not in c[0].parts[0].text, '스타일이 읽히는 글에 섞였다'
+    assert c[0].parts[0].speech_metadata.style == VO.STYLE
+
+
+def test_style_is_an_instruction_not_a_sentence_to_read():
+    """'…읽어 주세요:' 로 끝나면 그 자체가 읽힐 말처럼 보인다 — 지시문으로 쓴다."""
+    from social import voice as VO
+    assert not VO.STYLE.rstrip().endswith(':'), VO.STYLE[-20:]
+    assert '읽어 주세요' not in VO.STYLE
+
+
+def test_real_audio_length_is_checked_against_the_script_target():
+    """#37: 대본 린트는 글자 수 어림만 본다 — 실제 123초가 그대로 나갔다."""
+    src = (ROOT / 'social/render.py').read_text(encoding='utf-8')
+    i = src.index('total = wav_sec(allwav)')
+    seg = src[i:i + 900]
+    assert '::error::' in seg and 'TOTAL_HI' in seg, '실제 길이를 재는 검사가 없다'
+
+
+def test_a_quota_exhausted_model_is_not_retried_every_cut(monkeypatch, tmp_path):
+    from social import voice as VO
+    VO._DEAD.clear()
+    calls = []
+
+    def ask(model, text):
+        calls.append(model)
+        raise RuntimeError('429 RESOURCE_EXHAUSTED')
+    monkeypatch.setattr(VO, '_ask', ask)
+    for _ in range(3):
+        try:
+            VO.tts('안녕하세요.', tmp_path / 'a.wav')
+        except Exception:
+            pass
+    assert calls == [VO.MODEL, VO.MODEL_FALLBACK], f'한도 걸린 모델을 다시 불렀다: {calls}'
+    VO._DEAD.clear()

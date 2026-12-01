@@ -37,11 +37,15 @@ VOICE = os.environ.get('GEMINI_VOICE', 'Charon')          # 차분한 남성 —
 MODEL = os.environ.get('GEMINI_TTS_MODEL', 'gemini-3.8-flash-tts')
 MODEL_FALLBACK = 'gemini-3.8-flash-lite-tts'   # 3.8 계열이 막히면 — 같은 응답 형식이라 코드가 그대로 돈다
 LANG = os.environ.get('GEMINI_TTS_LANG', 'ko-KR')
+_DEAD: set = set()        # 이 실행에서 한도에 걸린 모델 — 다시 부르지 않는다
 # 2026-11-28 'AI가 읽는 티' 줄이기 — 앵커 낭독(균일한 속도·억양)이 기계처럼 들렸다.
 #   사람 진행자처럼: 핵심 숫자 앞에서 반 박자 쉼, 문장 끝을 내리고, 접속어(그런데·그래서)는 가볍게.
-STYLE = ('여의도 증권사 리서치센터장이 아침 방송에서 시장을 짚어 주듯 읽어 주세요. 낮고 신뢰감 있는 목소리로, '
-         '핵심 숫자와 원인 단어에 힘을 주고 그 앞에서 반 박자 쉬고, 문장마다 속도와 높낮이를 달리하세요. '
-         '문장 끝은 단정하게 내리고, 기계처럼 일정한 속도로 읽지 마세요: ')
+# ⚠️ 이 문장은 **읽히는 글이 아니라 지시문**이다. `Part.speech_metadata.style` 에 들어간다.
+#   텍스트 앞에 붙이면 3.8 계열이 이것까지 소리 내어 읽는다(2026-12-01 #37: 컷당 24초).
+STYLE = ('여의도 증권사 리서치센터장이 아침 방송에서 시장을 짚어 주듯. 낮고 신뢰감 있는 목소리로, '
+         '핵심 숫자와 원인 단어에 힘을 주고 그 앞에서 반 박자 쉬며, 문장마다 속도와 높낮이를 달리한다. '
+         '문장 끝은 단정하게 내리고, 기계처럼 일정한 속도로 읽지 않는다.')
+STYLE_PREFIX = STYLE + ' 다음을 읽어 주세요: '      # speech_metadata 가 없는 옛 SDK·모델용
 
 
 def ffmpeg() -> str:
@@ -80,19 +84,33 @@ def _write_audio(data: bytes, mime: str, out: Path) -> Path:
 
 
 def _ask(model: str, text: str):
+    """한 문장 → 응답. **스타일은 텍스트에 붙이지 않는다.**
+
+    2026-12-01 #37: 컷마다 24초가 나왔다(목표 8초). 3.8 계열은 넘긴 텍스트를 **그대로**
+    읽는다(docs: "the verbatim transcript to be spoken") — 2.5 처럼 앞에 스타일 문장을
+    붙이면 그 151자를 소리 내어 읽는다. 쇼츠가 123초가 된 원인이 이것이다.
+    → 스타일은 `Part.speech_metadata.style` 에 넣는다. 그 자리가 없는 옛 SDK·모델에서는
+      옛 방식(앞에 붙이기)으로 내려간다.
+    """
     import config
     from google import genai
     from google.genai import types
     # 음성 출력은 v1beta 에만 있다(2026-11-28 Actions 400 'Unknown name speechConfig'). 판을 못 박는다.
     cl = genai.Client(api_key=config.GEMINI_KEY, http_options=types.HttpOptions(api_version='v1beta'))
-    return cl.models.generate_content(
-        model=model, contents=STYLE + text,
-        config=types.GenerateContentConfig(
-            response_modalities=['AUDIO'],
-            speech_config=types.SpeechConfig(
-                language_code=LANG,               # 한국어를 못 박는다 — 영문 약어에서 발음이 흔들렸다
-                voice_config=types.VoiceConfig(
-                    prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=VOICE)))))
+    cfg = types.GenerateContentConfig(
+        response_modalities=['AUDIO'],
+        speech_config=types.SpeechConfig(
+            language_code=LANG,               # 한국어를 못 박는다 — 영문 약어에서 발음이 흔들렸다
+            voice_config=types.VoiceConfig(
+                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=VOICE))))
+    try:
+        part = types.Part(text=text, speech_metadata=types.SpeechMetadata(style=STYLE))
+        return cl.models.generate_content(model=model,
+                                          contents=[types.Content(role='user', parts=[part])],
+                                          config=cfg)
+    except (AttributeError, TypeError, ValueError) as e:
+        print(f'  speech_metadata 를 못 써서 옛 방식으로: {type(e).__name__}', flush=True)
+        return cl.models.generate_content(model=model, contents=STYLE_PREFIX + text, config=cfg)
 
 
 def tts(text: str, out: Path):
@@ -102,7 +120,9 @@ def tts(text: str, out: Path):
     `'NoneType' object has no attribute 'parts'` 는 원인을 안 알려 준다(2026-12-01).
     """
     last = None
-    for model in (MODEL, MODEL_FALLBACK):
+    # 한 번 한도(429)에 걸린 모델은 이 실행 안에서 다시 부르지 않는다 —
+    #   #37 에서 컷마다 429 를 한 번씩 맞고 보조 모델로 넘어갔다(컷 수만큼 헛걸음).
+    for model in [m for m in (MODEL, MODEL_FALLBACK) if m not in _DEAD]:
         try:
             r = _ask(model, text)
             cand = (getattr(r, 'candidates', None) or [None])[0]
@@ -115,9 +135,11 @@ def tts(text: str, out: Path):
             return _write_audio(blob.data, getattr(blob, 'mime_type', ''), out)
         except Exception as e:
             last = e
+            if '429' in str(e) or 'RESOURCE_EXHAUSTED' in str(e):
+                _DEAD.add(model)
             if model != MODEL_FALLBACK:
                 print(f'  Gemini TTS {model} → {MODEL_FALLBACK}: {str(e)[:160]}', flush=True)
-    raise last
+    raise last if last else RuntimeError('쓸 수 있는 TTS 모델이 없다')
 
 
 def wav_sec(p: Path) -> float:
