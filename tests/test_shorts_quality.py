@@ -845,6 +845,31 @@ def test_every_cut_stacks_site_cards_until_the_frame_is_full():
             assert crop <= 0.12, f'{k}(x{scale}) 아래가 {crop:.0%} 잘린다'
 
 
+def test_a_card_is_never_shrunk_below_readable():
+    """#50 실물: 맨 위 '강세 테마' 가 0.54배로 줄어 **엄지손톱**이 됐다.
+
+    읽을 수 없는 카드는 없는 것만 못하다 — 더 줄여야 하면 한 장 덜 담아야 한다.
+    맨 위 카드가 유난히 긴 날(테마가 많은 날)을 재현한다.
+    """
+    from PIL import Image
+    from social import shots as S
+    import tempfile
+    from pathlib import Path
+    d = Path(tempfile.mkdtemp())
+
+    def mk(n, h):
+        f = d / f'{n}.png'
+        Image.new('RGB', (1290, h), 'white').save(f)
+        return str(f)
+
+    ps = [mk('theme', 1400), mk('bigcap', 560), mk('featured', 560), mk('nh', 560)]
+    with Image.open(S._stack(d, 'leaders', ps)) as im:
+        w, h = im.size
+    # 맨 위 카드가 얼마나 줄었는지는 합성물의 흰 여백으로 되짚지 않고, 규칙 자체를 본다
+    assert S.LEAD_MIN_DEF >= 0.7, f'맨 위를 {S.LEAD_MIN_DEF:.2f} 배까지 줄이면 글자를 못 읽는다'
+    assert 0.85 <= (h / w) / S.TARGET <= 1.12, f'비율 {h / w:.2f} (자리 {S.TARGET:.2f})'
+
+
 def test_subtitle_box_is_pushed_to_the_bottom():
     """차니 ⑤: 자막 상자를 최대한 아래로 — 그림이 쓸 공간이 그만큼 늘어난다."""
     from social import card9 as C9
