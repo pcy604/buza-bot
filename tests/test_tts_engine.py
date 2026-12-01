@@ -235,3 +235,44 @@ def test_leftover_wavs_from_an_earlier_build_are_not_reused(stub, tmp_path, monk
     stub(fail_on=1)                                 # 이번 판은 gemini 가 죽는다
     out = RD.narrate(CUTS, tmp_path, 'ffmpeg', tts=True)
     assert {_engine_of(w) for w, _ in out} == {'edge'}, '잔재를 다시 썼다'
+
+
+def test_gemini_retries_the_cut_before_giving_up_on_the_engine(monkeypatch, tmp_path):
+    """#33: `finish=OTHER` 로 한 컷이 비었다. 요청 단위로 가끔 비는 것이라 먼저 다시 묻는다.
+
+    한 컷 때문에 영상 전체를 edge 로 내리면 좋은 목소리를 공짜로 버린다.
+    """
+    import time as _t
+    import report_shorts as RS
+    from social import voice as VO
+    monkeypatch.setattr(_t, 'sleep', lambda s: None)
+    monkeypatch.setattr(RS.time, 'sleep', lambda s: None)
+    n = []
+
+    def flaky(text, w):
+        n.append(1)
+        if len(n) < 3:
+            raise RuntimeError('Gemini TTS 응답에 오디오가 없다(finish=FinishReason.OTHER)')
+        Path(w).write_bytes(b'')
+    monkeypatch.setattr(VO, 'tts', flaky)
+    RS.tts('안녕하세요.', tmp_path / 'a.wav', 'ffmpeg', engine='gemini')
+    assert len(n) == 3, f'다시 묻지 않았다(호출 {len(n)}회)'
+
+
+def test_gemini_still_gives_up_after_the_retries(monkeypatch, tmp_path):
+    """끝내 안 되면 올려 보낸다 — 여기서 edge 로 넘어가면 목소리가 섞인다."""
+    import report_shorts as RS
+    from social import voice as VO
+    monkeypatch.setattr(RS.time, 'sleep', lambda s: None)
+    n = []
+    monkeypatch.setattr(VO, 'tts', lambda t, w: n.append(1) or (_ for _ in ()).throw(RuntimeError('비었다')))
+    with pytest.raises(RuntimeError):
+        RS.tts('안녕하세요.', tmp_path / 'a.wav', 'ffmpeg', engine='gemini')
+    assert len(n) == 3
+
+
+def test_review_bundle_is_pushed_before_the_telegram_send():
+    """#33: 발송이 먼저라 OWNER_CHAT 이 비어 멈췄고, 영상을 받을 두 번째 길까지 막혔다."""
+    wf = (ROOT / '.github/workflows/album-preview.yml').read_text(encoding='utf-8')
+    cmds = '\n'.join(l for l in wf.splitlines() if not l.lstrip().startswith('#'))
+    assert cmds.index('review-shorts') < cmds.index('tools/send_review_video.py')

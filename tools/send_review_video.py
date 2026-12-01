@@ -29,8 +29,10 @@ def main(argv) -> int:
     import config
     chat = os.environ.get('OWNER_CHAT', '').strip() or str(getattr(config, 'OWNER_CHAT', '') or '')
     if not chat:
-        print('::error::OWNER_CHAT 이 비어 있다 — 영상을 보낼 곳이 없다'
-              ' (저장소 Secrets 의 OWNER_CHAT 확인)')
+        print('::error::OWNER_CHAT 이 비어 있다 — 영상을 보낼 곳이 없다. '
+              'GitHub 저장소 Settings → Secrets and variables → Actions 에 OWNER_CHAT 을 넣을 것'
+              '(2026-11-30 에 config.py 하드코딩을 뺐고, 그 뒤로 비어 있었다). '
+              '영상 자체는 review-shorts 브랜치에 올라가 있다.')
         return 2
     if not mp4.exists() or mp4.stat().st_size < 1024:
         print(f'::error::영상이 없다: {mp4} ({mp4.stat().st_size if mp4.exists() else "없음"} 바이트)')

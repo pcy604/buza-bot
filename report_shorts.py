@@ -124,9 +124,24 @@ def tts(text: str, w: Path, FF: str, engine: str = None):
     engine=None 은 옛 동작(자동 폴백) — 옛 경로(report_shorts.build)가 쓴다.
     """
     if engine == 'gemini':
-        VO.tts(text, w)
-        _ENGINE["name"] = "gemini"
-        return
+        # 2026-12-01 #33 — `finish=OTHER · prompt_feedback=None` 으로 한 컷이 빈다.
+        #   안전필터도 한도도 아니다(둘 다 다른 finish 를 준다). #31 에서는 컷1 은 되고
+        #   컷2 가 비었다 — 모델은 멀쩡하고 **요청 단위로 가끔 빈다**는 뜻이다.
+        #   한 컷 때문에 영상 전체를 edge 로 내리면 목소리 품질을 공짜로 버린다. 먼저 다시 묻는다.
+        #   429(한도)는 더 오래 쉰다 — 무료 등급이 분당 3건이다.
+        last = None
+        for attempt in range(3):
+            try:
+                VO.tts(text, w)
+                _ENGINE["name"] = "gemini"
+                return
+            except Exception as e:
+                last = e
+                lim = "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e)
+                if attempt < 2:
+                    print(f"  Gemini TTS 다시 {attempt + 1}/2: {str(e)[:120]}", flush=True)
+                    time.sleep(25 if lim else 3)
+        raise last
     if engine != 'edge' and _ENGINE["name"] != "edge":
         for attempt in range(4):        # Gemini TTS 무료 = 분당 3건
             try:
