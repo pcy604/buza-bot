@@ -29,10 +29,14 @@ DART_KEY       = os.environ.get('DART_KEY', '')
 # 종목 분석 화면(stock-dashboard, Streamlit) — 요약·리포트에서 '대시보드에서 보기' 딥링크(2026-10-20).
 #   ?sym=TICKER → 그 종목 분석 탭으로 바로, ?watch=A,B → 감시 목록을 칩으로. 비우면 링크를 안 붙인다.
 # 소유자 텔레그램 chat_id — 운영 알림·주간 브리핑·VOC 수신·시황 기본 구독(2026-10-23, 첫 가입자 추측 폴백 폐기)
-# 2026-11-30 — 저장소가 공개라 실제 chat_id 를 기본값으로 박아 두지 않는다. 환경변수 OWNER_CHAT 에.
-#   비어 있으면 소유자 전용 발송(브리핑·VOC·초안 승인)을 건너뛴다. 값 자체는 비밀이 아니지만
-#   (봇 토큰 없이는 못 쓴다) 사람을 가리키는 식별자다.
-OWNER_CHAT     = os.environ.get('OWNER_CHAT', '').strip()
+# 2026-11-30 — 공개 저장소라 기본값을 뺐다. 2026-12-01 차니 결정으로 **되살린다.**
+#   뺐더니 Actions Secret 이 비어 있어 쇼츠 검사판이 조용히 안 갔다(run #33). 그리고 이 값은
+#   `main` 과 git 히스토리에 이미 그대로 있어(공개), 이 브랜치에서만 빼 봐야 가리는 게 없었다.
+#   값 자체는 비밀이 아니다 — 봇 토큰 없이는 못 쓴다. 다만 사람을 가리키는 식별자이므로
+#   **끝 상태는 Secret 쪽**이다. 환경변수가 있으면 그게 이긴다.
+#   ⚠️ 기본값이 생겨도 빈 값 검사는 남겨 둔다(tools/send_review_video.py) — 나중에 이 줄을
+#      다시 빼거나 다른 환경에서 돌릴 때, 안 보낸 것을 보냈다고 찍는 일이 또 생기면 안 된다.
+OWNER_CHAT     = os.environ.get('OWNER_CHAT', '').strip() or '5064831796'
 DASHBOARD_URL  = os.environ.get('DASHBOARD_URL',
                                 'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app').rstrip('/')
 
