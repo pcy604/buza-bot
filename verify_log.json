@@ -1,20 +1,5 @@
 [
  {
-  "date": "2026-09-24",
-  "blocked": {
-   "AAPL": "AS_OF",
-   "CORT": "AS_OF",
-   "IONQ": "AS_OF",
-   "MRNA": "AS_OF",
-   "SCCO": "AS_OF"
-  },
-  "yt": {
-   "n24": 6,
-   "ok24": 6,
-   "errs": {}
-  }
- },
- {
   "date": "2026-09-25",
   "blocked": {
    "CORT": "AS_OF",
@@ -806,6 +791,22 @@
    },
    "samples": [
     "vAb2xkuTmMw: 403 PERMISSION_DENIED. {'error': {'code': 403, 'message': 'The caller does not have permission', 'status': 'PERMISSION_D"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-02",
+  "blocked": {},
+  "yt": {
+   "n24": 5,
+   "ok24": 3,
+   "errs": {
+    "JSON 파싱": 1,
+    "기타": 1
+   },
+   "samples": [
+    "1vVEQ7t9NQ4: JSON 파싱",
+    "0n-IQCxikj0: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'The YouTube video cannot be processed: no supported video form"
    ]
   }
  }

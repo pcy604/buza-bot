@@ -35,9 +35,9 @@
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "QLYS": {
-  "last_try": "2026-11-11T11:09:40.411795+00:00",
+  "last_try": "2026-12-02T11:16:52.433562+00:00",
   "fails": 0,
-  "last_ok": "2026-11-11T11:09:40.411801+00:00",
+  "last_ok": "2026-12-02T11:16:52.433569+00:00",
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "ABCL": {
