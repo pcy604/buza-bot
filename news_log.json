@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-11-24T19:02:57+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-11-24T19:03:30+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 17,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 32.5,
-  "why": ""
- },
- {
-  "at": "2026-11-24T19:03:31+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 16,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 3285,
-  "fallback": false
- },
- {
-  "at": "2026-11-24T19:03:35+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 3.8,
-  "why": "주가 등락 및 기관 수급 관련 기사 외에 기업 경영과 관련된 주요 사건 소식이 없습니다."
- },
- {
   "at": "2026-11-24T19:03:37+00:00",
   "ticker": "036930.KQ",
   "stage": "skip",
@@ -1853,5 +1813,51 @@
   "ticker": "PFE",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-12-02T13:07:28+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 29,
+  "result": "ok",
+  "digest": 4,
+  "model": "gemini-3.6-flash",
+  "sec": 239.9,
+  "why": ""
+ },
+ {
+  "at": "2026-12-02T13:07:29+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 22,
+  "digest": 4,
+  "links_shown": 5,
+  "chars": 3907,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-02T13:08:08+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.6-flash",
+  "sec": 38.6,
+  "why": ""
+ },
+ {
+  "at": "2026-12-02T13:08:10+00:00",
+  "ticker": "089970.KQ",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 0,
+  "digest": 1,
+  "links_shown": 0,
+  "chars": 622,
+  "fallback": false
  }
 ]
