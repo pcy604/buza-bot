@@ -98,6 +98,8 @@ LEAD_MIN = {'hook': 0.82, 'heat': 0.82}
 # 2026-12-02 #50 실물: 0.42 까지 줄였더니 4페이지 맨 위 '강세 테마' 가 **엄지손톱**이 됐다.
 #   읽을 수 없는 카드는 없는 것만 못하다 — 더 줄여야 하면 차라리 한 장 덜 담는다.
 LEAD_MIN_DEF = 0.72
+# `card9._shot_fit` 이 군말 없이 잘라 주는 양. 이만큼까지는 넘겨 담는 쪽이 비는 쪽보다 낫다.
+CROP_OK = 0.18
 
 
 def reconcile(fa: dict, seen: dict) -> dict:
@@ -196,6 +198,17 @@ def _keep(path, frac: float, band: float = 0.12):
         return str(path)
 
 
+# 시장별 캡처 키 (2026-12-02 #53) — 종합 탭에는 한·미 카드가 **나란히** 있다.
+#   키를 한국으로 고정해 두었더니 미국판 쇼츠 2페이지에 한국 상승 비율이 들어갔다.
+#   미국 주간 52주 차트는 아래 끊을 글자가 없어(마지막 요소) 클립이 안 된다 → 미국판에선 뺀다.
+MKT_KEY = {'US': {'trend_kr': 'trend_us', 'week52_kr': None}}
+
+
+def _for_mkt(cand, mkt: str):
+    m = MKT_KEY.get(mkt) or {}
+    return tuple(x for x in (m.get(k, k) for k in cand) if x)
+
+
 def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
     """필요한 캡처만. 돌려주는 값 {쇼츠 키: 경로} — 못 찍은 키는 빠진다.
 
@@ -208,7 +221,7 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
     for k in keys:
         if k not in CUT_SHOT:
             continue
-        for sk in CUT_SHOT[k][0]:
+        for sk in _for_mkt(CUT_SHOT[k][0], mkt):
             for real in (DUO if sk == 'ix_duo' else (sk,)):
                 need.setdefault(real, set()).add(k)
     if not need:
@@ -240,7 +253,7 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
             raw[k] = _keep(raw[k], frac)
     out = {}
     for k in {c for cs in need.values() for c in cs}:
-        got_paths = [raw[sk] for sk in CUT_SHOT[k][0] if sk in raw]
+        got_paths = [raw[sk] for sk in _for_mkt(CUT_SHOT[k][0], mkt) if sk in raw]
         if got_paths:
             one = _stack(out_dir, k, got_paths)     # 여러 장이면 미리 한 장으로 합친다
             if one:
@@ -282,8 +295,10 @@ def _stack(out_dir: Path, key: str, paths: list):
         lo = LEAD_MIN.get(key, LEAD_MIN_DEF)
         # ① **맨 위를 최대로 줄여서도 들어갈 수 있을 때까지** 담는다.
         #   `<= room` 으로 보수적으로 끊었더니 한 장 덜 담겨 높이의 30%가 비었다(#48 4페이지).
+        #   2026-12-02 #52: 그래도 한 장만 담겨 67%만 찬 컷이 나왔다. `_shot_fit` 이 흡수할 수
+        #   있는 만큼(CROP_OK)은 넘겨 담는다 — 조금 잘리는 쪽이 하얗게 비는 쪽보다 낫다.
         n = min(len(ims), max(1, MIN_N.get(key, 1)))
-        while n < len(ims) and sum(hs[1:n + 1]) + gap * n + hs[0] * lo <= room:
+        while n < len(ims) and sum(hs[1:n + 1]) + gap * n + hs[0] * lo <= room * (1 + CROP_OK):
             n += 1
         hs, use = hs[:n], ims[:n]
 
@@ -291,6 +306,14 @@ def _stack(out_dir: Path, key: str, paths: list):
         rest = sum(hs[1:]) + gap * (n - 1)
         if hs[0] * lead + rest > room:
             lead = max(lo, min(lead, (room - rest) / hs[0]))
+        # ③ 그래도 많이 넘치면 **맨 위를 버린다**. 컷①에서 주인공은 히트맵이고, 지수 카드는
+        #   머리글이다 — 게다가 코스피·코스닥 숫자는 이제 훅 배지가 크게 박는다(2026-12-02 #52:
+        #   비율 1.87 → 히트맵 아래 29%가 잘려 업종 몇 줄이 통째로 사라졌다).
+        if n > 1 and hs[0] * lead + rest > room * (1 + CROP_OK):
+            print(f'    {key}: 맨 위 그림을 버린다 — 넣으면 주인공이 '
+                  f'{1 - room / (hs[0] * lead + rest):.0%} 잘린다', flush=True)
+            use, hs, lead = use[1:], hs[1:], 1.0
+            n -= 1
 
         share = [lead] + [1.0] * (n - 1)
         rs = [i.resize((max(1, int(W * sh)), max(1, int(h * sh))))

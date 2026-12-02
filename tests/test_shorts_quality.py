@@ -842,7 +842,7 @@ def test_every_cut_stacks_site_cards_until_the_frame_is_full():
             fill = min(1.0, r / S.TARGET)       # 세로를 얼마나 쓰나
             crop = max(0.0, 1 - S.TARGET / r)   # 아래가 얼마나 잘리나
             assert fill >= 0.85, f'{k}(x{scale}) 가 그림 자리의 {fill:.0%} 만 쓴다'
-            assert crop <= 0.12, f'{k}(x{scale}) 아래가 {crop:.0%} 잘린다'
+            assert crop <= S.CROP_OK + 0.01, f'{k}(x{scale}) 아래가 {crop:.0%} 잘린다'
 
 
 def test_a_card_is_never_shrunk_below_readable():
@@ -930,3 +930,22 @@ def test_card_crops_land_between_lines_not_through_them(tmp_path):
         cut = Image.open(S._keep(str(src), frac)).height
         assert not any(t < cut < b for t, b in lines), f'frac={frac} 에서 글자 한가운데({cut}px)를 잘랐다'
         assert abs(cut - 1170 * frac) <= 1170 * 0.13, f'frac={frac} 목표에서 너무 멀다: {cut}'
+
+
+def test_the_us_version_does_not_show_korean_charts():
+    """#53 실물 — **미국판 2페이지에 '한국 상승 종목 비율' 차트가 들어갔다.**
+
+    종합 탭에는 한·미 카드가 나란히 있어서, 캡처 키를 한국으로 고정해 둔 탓이다.
+    한·미 구성이 같아야 한다는 건 '같은 나라 그림을 쓴다'는 뜻이 아니다.
+    """
+    from social import shots as S
+    from social import shot as SH
+    kr = S._for_mkt(S.CUT_SHOT['breadth'][0], 'KR')
+    us = S._for_mkt(S.CUT_SHOT['breadth'][0], 'US')
+    assert 'trend_kr' in kr and 'trend_kr' not in us, (kr, us)
+    assert 'trend_us' in us, us
+    assert SH.REGION_TEXT['trend_us'][1].startswith('미국')
+    assert SH.REGION_TEXT['trend_kr'][1].startswith('한국')
+    # 미국판도 컷은 그대로 5개여야 한다 — 그림이 빠져도 직접 그린 그림으로 채운다
+    for k in S.CUT_SHOT:
+        assert S._for_mkt(S.CUT_SHOT[k][0], 'US'), f'{k}: 미국판에 쓸 캡처가 하나도 없다'

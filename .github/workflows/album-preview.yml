@@ -116,11 +116,14 @@ jobs:
           # 묶음을 **먼저** 올린다 (2026-12-01 #33).
           #   텔레그램 발송이 먼저였더니 OWNER_CHAT 이 비어 거기서 멈췄고, 영상을 받을
           #   두 번째 길(review-shorts 브랜치)까지 같이 막혔다. 발송은 한 경로일 뿐이다.
-          ( cd /tmp/review && git init -q && git checkout -q -b review-shorts && git add -A \
+          # 2026-12-02 — 한국판·미국판을 같이 돌리면 **같은 브랜치를 서로 덮어썼다**.
+          #   종류별 브랜치로 나눈다(review-shorts-kr · review-shorts-daily).
+          BR="review-shorts-${{ inputs.kind }}"
+          ( cd /tmp/review && git init -q && git checkout -q -b "$BR" && git add -A \
             && git -c user.name=bot -c user.email=bot@users.noreply.github.com \
                    commit -q -m "쇼츠 검사 묶음 $(date -u +%F)" \
-            && git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" review-shorts \
-            && echo "묶음 → https://github.com/${{ github.repository }}/tree/review-shorts" )
+            && git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$BR" \
+            && echo "묶음 → https://github.com/${{ github.repository }}/tree/$BR" )
           # 2026-12-01 — 옛 줄은 `send_video(...) && echo '영상 발송'` 이었다. send_video 는
           #   실패해도 False 를 **돌려줄 뿐 예외를 내지 않는다** → OWNER_CHAT 이 비어도 '영상 발송'이
           #   찍혔다. 보낸 적 없는 것을 보냈다고 적는 로그는 없느니만 못하다. 이제 실패하면 멈춘다.

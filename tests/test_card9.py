@@ -248,3 +248,44 @@ def test_cut1_carries_the_contrast_badge_and_mid_cuts_carry_a_nudge():
         assert "class='nudge'" in g and '프로필 링크' in g, key
     g = C9.html(dict(key='breadth', title='x', say='짧은 자막입니다.', viz={}), 2, 5, '2026-12-02')
     assert "class='nudge'" not in g, '모든 컷에 배지를 달면 배지가 아니라 배경이 된다'
+
+
+def test_a_video_filter_does_not_eat_the_frame_durations(tmp_path):
+    """2026-12-02 — 느린 줌(zoompan)을 넣었더니 **24.6초 영상이 3.4초**로 나왔다.
+
+    concat 데먹서는 사진마다 `duration` 으로 체류 시간을 주는데 zoompan 은 입력 PTS 를 버리고
+    `d` 프레임씩만 내보낸다. 로그는 '음성 길이'를 찍고 있어서 아무도 몰랐다.
+    → 필터 앞에 `fps` 를 두어 실제 프레임을 채운다. 실제 ffmpeg 로 확인한다.
+    """
+    import shutil
+    import subprocess
+    from PIL import Image
+    ff = shutil.which('ffmpeg')
+    fp = shutil.which('ffprobe')
+    if not (ff and fp):
+        pytest.skip('ffmpeg 없음')
+    pngs = []
+    for i in range(4):
+        f = tmp_path / f'{i}.png'
+        Image.new('RGB', (216, 384), '#fff' if i % 2 else '#eee').save(f)
+        pngs.append(f)
+    lst = tmp_path / 'v.txt'
+    lst.write_text('\n'.join(x for p in pngs for x in (f"file '{p.as_posix()}'", 'duration 3.0'))
+                   + f"\nfile '{pngs[-1].as_posix()}'", encoding='utf-8')
+    out = tmp_path / 'o.mp4'
+    import social.render as R
+    zp = 0.035
+    vf = (f"fps=30,zoompan=z='min(1+{zp}*on/360,{1 + zp:.3f})':d=1"
+          f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=216x384:fps=30")
+    subprocess.run([ff, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst),
+                    '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '32',
+                    '-pix_fmt', 'yuv420p', '-r', '30', '-vf', vf, str(out)],
+                   capture_output=True, check=True)
+    sec = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration',
+                                '-of', 'csv=p=0', str(out)],
+                               capture_output=True, text=True).stdout.strip())
+    assert sec >= 11.0, f'12초짜리가 {sec:.2f}초로 나왔다 — 필터가 체류 시간을 먹는다'
+    from pathlib import Path as _P
+    src = _P(R.__file__).read_text(encoding="utf-8")
+    assert 'fps=30,zoompan' in src, 'zoompan 앞에 fps 가 없으면 영상이 통째로 잘린다'
+    assert 'format=duration' in src, '만든 영상의 실제 길이를 재지 않는다'
