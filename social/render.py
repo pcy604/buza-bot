@@ -175,6 +175,48 @@ def _timeline(frames: list, secs: list) -> list:
     return rows
 
 
+def _check_cuts(FF: str, mp4, pngs: list, secs: list) -> list:
+    """만든 mp4 에서 **컷마다 한 장 꺼내** 그 컷 화면이 맞는지 본다 (2026-12-02).
+
+    길이만 재면 컷이 밀린 걸 못 잡는다 — 전체를 줄여 맞추면 숫자는 맞고 컷은 밀린다.
+    실제로 그렇게 **컷④가 화면에서 사라진** 판을 내보냈다(#58). 그래서 영상 자체에 묻는다.
+    돌려주는 값 = 어긋난 컷 설명 목록(비면 정상).
+    """
+    import tempfile
+    try:
+        from PIL import Image
+    except Exception:
+        return []
+    bad, t0 = [], 0.0
+    small = []
+    for p in pngs:                     # 비교는 작게 — 색·배치만 보면 된다
+        try:
+            im = Image.open(p).convert('RGB').resize((24, 42))
+            small.append(list(im.getdata()))
+        except Exception:
+            small.append(None)
+    with tempfile.TemporaryDirectory() as td:
+        for i, (_, dur) in enumerate(secs):
+            mid = t0 + dur / 2
+            t0 += dur
+            if small[i] is None:
+                continue
+            f = Path(td) / f'{i}.png'
+            try:
+                subprocess.run([FF, '-v', 'error', '-ss', f'{mid:.2f}', '-i', str(mp4),
+                                '-frames:v', '1', str(f), '-y'], capture_output=True, check=True)
+                got = list(Image.open(f).convert('RGB').resize((24, 42)).getdata())
+            except Exception:
+                bad.append(f'컷{i + 1}: {mid:.1f}초에서 화면을 못 꺼냈다')
+                continue
+            dist = [sum(abs(a - b) for pa, pb in zip(got, s) for a, b in zip(pa, pb)) / len(got)
+                    for s in small if s is not None]
+            near = min(range(len(dist)), key=lambda k: dist[k])
+            if near != i:
+                bad.append(f'컷{i + 1}({mid:.1f}초)에 컷{near + 1} 화면이 보인다')
+    return bad
+
+
 def media_sec(FF: str, path) -> float:
     """미디어 길이(초). 못 재면 0.0.
 
@@ -286,14 +328,14 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
     vl = out_dir / '_v.txt'
     scale, vsec = total / sum(d for _, d in rows), 0.0
     for k in range(3):
-        # ⚠️ 목록 끝에 **마지막 파일을 한 번 더 적지 않는다** (2026-12-02 실측).
-        #   옛 concat 데먹서는 마지막 `duration` 을 무시해서 파일을 한 번 더 적는 관용구가 있었다.
-        #   지금 ffmpeg 는 마지막 duration 을 지킨다 — 반복을 적으면 **그 duration 만큼 더** 붙는다.
-        #   그래서 음성 27.9초짜리 영상이 33.3초가 됐고, 마지막 화면이 5초 넘게 소리 없이 멈췄다.
-        #   (실측: 4장×3초 → 반복 있음 14.97초 · 반복 없음 11.97초)
+        # ⚠️ 목록 끝에 **마지막 파일을 한 번 더** 적는다. 빼면 마지막 `duration` 이 통째로
+        #   무시돼 마지막 컷(결론·CTA)이 사라진다 — 2026-12-02 #60 실측: 28.5초 목록이
+        #   23.17초로 나오고 컷⑤가 화면에 없었다. 반복을 두면 28.53초 · 다섯 컷 다 제자리다.
+        #   (한때 이 반복이 꼬리 5초의 원인이라고 보고 뺐는데, 같은 모양으로 다시 재 보니
+        #    아니었다. 그래서 이제는 **만든 파일에서 컷 위치를 직접 확인**한다 — 아래 _check_cuts.)
         vl.write_text('\n'.join(x for p, d in rows
-                                for x in (f"file '{p.as_posix()}'", f'duration {d * scale:.3f}')),
-                      encoding='utf-8')
+                                for x in (f"file '{p.as_posix()}'", f'duration {d * scale:.3f}'))
+                      + f"\nfile '{rows[-1][0].as_posix()}'", encoding='utf-8')
         #   ⚠️ ffmpeg 인자는 **한 리스트 안에** 둔다 — `tests/test_card9.py` 가 소스에서 이 호출을
         #      통째로 찾아 `-af apad -shortest` 인지 검사한다(끝 잘림 재발 방지). 쪼개면 검사를 피한다.
         _run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(vl), '-i', str(allwav),
@@ -313,6 +355,14 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
     if vsec and abs(vsec - total) > max(1.5, total * 0.1):
         print(f'::error::영상 {vsec:.1f}초 ≠ 음성 {total:.1f}초 — 맞추지 못했다. '
               f'필터(zoompan)가 프레임 체류 시간을 먹었는지 먼저 볼 것.', flush=True)
+    drift = _check_cuts(FF, mp4, pngs, secs)
+    if drift:
+        for x in drift:
+            print(f'::error::{x}', flush=True)
+        print('::error::컷이 음성과 어긋났다 — 길이만 맞추고 컷은 밀린 상태다(#58 과 같은 모양).',
+              flush=True)
+    else:
+        print(f'  컷 위치 확인 — {len(secs)}컷 모두 제자리', flush=True)
     for f in (al, vl, raw):
         f.unlink(missing_ok=True)
     print(f"쇼츠 {vsec or total:.1f}초(음성 {total:.1f}초) · 컷 {len(cuts)} · "

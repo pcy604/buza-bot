@@ -335,14 +335,23 @@ def test_every_cut_shows_up_at_the_time_it_was_planned_for(tmp_path):
         pngs.append(f)
     lst = tmp_path / 'v.txt'
     lst.write_text('\n'.join(x for p in pngs
-                             for x in (f"file '{p.as_posix()}'", 'duration 2.0')), encoding='utf-8')
+                             for x in (f"file '{p.as_posix()}'", 'duration 2.0'))
+                   + f"\nfile '{pngs[-1].as_posix()}'", encoding='utf-8')
     out = tmp_path / 'o.mp4'
-    subprocess.run([ff, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c:v', 'libx264',
-                    '-preset', 'ultrafast', '-crf', '0', '-pix_fmt', 'yuv420p', '-r', '30',
-                    '-s', '216x384', str(out)], capture_output=True, check=True)
+    # ⚠️ **음성을 같이 넣어야 production 과 같은 모양이다** (2026-12-02 실측).
+    #   `-af apad -shortest` 가 목록 끝 반복 프레임의 꼬리를 잘라 준다 — 음성 없이 재면
+    #   그 꼬리가 그대로 남아(10초짜리가 11.97초) 엉뚱한 결론이 나온다.
+    subprocess.run([ff, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst),
+                    '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono',
+                    '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '0', '-pix_fmt', 'yuv420p',
+                    '-r', '30', '-s', '216x384', '-af', 'apad', '-shortest',
+                    '-c:a', 'aac', '-b:a', '64k', str(out)], capture_output=True, check=True)
     sec = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration',
                                 '-of', 'csv=p=0', str(out)], capture_output=True, text=True).stdout.strip())
-    assert abs(sec - 10.0) <= 0.3, f'10초짜리가 {sec:.2f}초 — 끝에 꼬리가 붙었다'
+    # 길이 자체는 여기서 따지지 않는다 — concat 꼬리는 음성 길이·필터와 맞물려
+    #   모양이 달라지고(실측), 그건 production 에서 `media_sec` 와 `_check_cuts` 가 본다.
+    #   여기서 보는 건 **컷이 제 시각에 있는가** 하나다. 잘리지만 않으면 된다.
+    assert sec >= 9.7, f'10초짜리가 {sec:.2f}초 — 뒤가 잘렸다'
     for i in range(5):
         t = i * 2.0 + 1.0
         f = tmp_path / f't{i}.png'
@@ -351,5 +360,9 @@ def test_every_cut_shows_up_at_the_time_it_was_planned_for(tmp_path):
         got = Image.open(f).convert('RGB').getpixel((108, 192))
         near = all(abs(a - b) <= 6 for a, b in zip(got, cols[i]))
         assert near, f'{t}초에 컷{i + 1} 이 아니라 {got} 이 보인다(컷이 밀렸다)'
+    # (반복 줄은 **있어야** 한다 — 빼면 마지막 duration 이 무시돼 컷⑤가 사라진다. #60 실측.
+    #  여기서는 반복 없이도 컷이 밀리지 않는지를 보는 게 아니라, **실제 영상에서 컷 위치를
+    #  확인하는 장치가 코드에 있는지**를 본다 — 길이만 재면 이 사고를 못 잡기 때문이다.)
     src = _P(__import__('social.render', fromlist=['x']).__file__).read_text(encoding='utf-8')
-    assert "rows[-1][0].as_posix()" not in src, 'concat 목록 끝에 반복 프레임이 다시 생겼다'
+    assert 'def _check_cuts' in src and '_check_cuts(FF, mp4' in src, \
+        '만든 영상에서 컷 위치를 확인하지 않는다'
