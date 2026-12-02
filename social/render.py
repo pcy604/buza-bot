@@ -333,8 +333,13 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
         #   23.17초로 나오고 컷⑤가 화면에 없었다. 반복을 두면 28.53초 · 다섯 컷 다 제자리다.
         #   (한때 이 반복이 꼬리 5초의 원인이라고 보고 뺐는데, 같은 모양으로 다시 재 보니
         #    아니었다. 그래서 이제는 **만든 파일에서 컷 위치를 직접 확인**한다 — 아래 _check_cuts.)
+        #   꼬리를 **0.04초로 만든다**. concat 데먹서는 *마지막* `duration` 을 무시하고,
+        #   끝에 한 번 더 적은 파일은 **그 앞 duration 만큼** 머문다. 그래서 그냥 반복만 적으면
+        #   마지막 컷 길이(5.3초)가 통째로 더 붙는다(#62 실측 33.7초, 컷③ 자리에 컷④ 화면).
+        #   '짧은 한 줄 + 반복' 으로 두면 꼬리가 0.04초가 된다(실측 28.57초 / 목록 28.50초).
         vl.write_text('\n'.join(x for p, d in rows
                                 for x in (f"file '{p.as_posix()}'", f'duration {d * scale:.3f}'))
+                      + f"\nfile '{rows[-1][0].as_posix()}'\nduration 0.040"
                       + f"\nfile '{rows[-1][0].as_posix()}'", encoding='utf-8')
         #   ⚠️ ffmpeg 인자는 **한 리스트 안에** 둔다 — `tests/test_card9.py` 가 소스에서 이 호출을
         #      통째로 찾아 `-af apad -shortest` 인지 검사한다(끝 잘림 재발 방지). 쪼개면 검사를 피한다.
@@ -348,6 +353,14 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
             break
         off = vsec - total
         if abs(off) <= max(0.8, total * 0.04):
+            break
+        # ⚠️ **크게 어긋나면 늘였다 줄였다 하지 않는다.** 전체를 일괄로 줄이면 총 길이 숫자는
+        #   맞지만 **컷이 전부 앞으로 밀린다** — #58·#62 가 그렇게 컷③ 자리에 컷④ 화면을 냈다.
+        #   큰 차이는 구조 문제(꼬리·필터)라서 비율로 메울 수 없다. 맞추기를 포기하고 적는다 —
+        #   싱크가 어긋난 영상보다 조금 긴 영상이 낫다.
+        if abs(off) > total * 0.08:
+            print(f'::error::영상 {vsec:.1f}초 · 음성 {total:.1f}초({off:+.1f}) — 차이가 커서 '
+                  f'비율로 맞추지 않는다(맞추면 컷이 밀린다). concat 꼬리·필터를 볼 것.', flush=True)
             break
         print(f'  길이 {vsec:.1f}초 ≠ 음성 {total:.1f}초({off:+.1f}) — '
               f'체류 시간을 {total / vsec:.3f}배로 줄여 다시 ({k + 1}/3)', flush=True)
