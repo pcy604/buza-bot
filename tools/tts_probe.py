@@ -52,33 +52,45 @@ def main() -> int:
         print(f'② 글 생성: 안 된다 ({type(e).__name__}: {str(e)[:160]})')
         alive = False
 
-    # ③ 짧은 TTS 한 번
+    # ③ 짧은 TTS **연속 5번** — 영상 한 편이 그만큼 부른다.
+    #   한 번만 해 보면 "TTS 가 된다" 는 틀린 답이 나온다(2026-12-02 #54: 진단 1회는 성공,
+    #   실제 5컷에서 429). 한도가 분 단위라 연속으로 눌러 봐야 실제 모습이 보인다.
     verdict = []
     for m in WANT:
+        ok_n = 0
         try:
-            cl.models.generate_content(
-                model=m, contents='테스트.',
-                config=types.GenerateContentConfig(
-                    response_modalities=['AUDIO'],
-                    speech_config=types.SpeechConfig(
-                        voice_config=types.VoiceConfig(
-                            prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name='Kore')))))
-            print(f'③ {m}: 성공 — 음성이 나온다')
+            for _ in range(5):
+                cl.models.generate_content(
+                    model=m, contents='테스트.',
+                    config=types.GenerateContentConfig(
+                        response_modalities=['AUDIO'],
+                        speech_config=types.SpeechConfig(
+                            voice_config=types.VoiceConfig(
+                                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name='Kore')))))
+                ok_n += 1
+            print(f'③ {m}: 연속 5번 전부 성공 — 영상 한 편을 낼 수 있다')
             verdict.append((m, 'ok'))
         except Exception as e:
             msg = str(e)[:240]
             code = ('429' if '429' in msg or 'RESOURCE_EXHAUSTED' in msg else
                     '404' if '404' in msg or 'NOT_FOUND' in msg else
                     '403' if '403' in msg or 'PERMISSION' in msg else '?')
-            print(f'③ {m}: 실패 [{code}] {msg}')
-            verdict.append((m, code))
+            print(f'③ {m}: {ok_n}번째까지 성공 후 실패 [{code}] {msg}')
+            verdict.append((m, code if ok_n == 0 else f'{code}@{ok_n}'))
 
     print('—' * 60)
     if any(v == 'ok' for _, v in verdict):
         print('진단: TTS 가 된다. 쇼츠가 edge 로 떨어졌다면 그건 다른 이유다.')
         return 0
-    codes = {v for _, v in verdict}
+    codes = {v.split('@')[0] for _, v in verdict}
+    partial = [v for _, v in verdict if '@' in v]
     if codes == {'429'}:
+        if partial:
+            print(f'진단: **한 번은 되고 연속으로는 안 된다**({", ".join(partial)}번째에서 429).'
+                  ' 분당 한도가 영상 한 편(5컷)보다 작다는 뜻이다 —'
+                  ' Google AI Studio 의 해당 프로젝트에서 결제를 켜면(유료 등급) 풀린다.'
+                  ' 코드 쪽은 한도 창(65초)을 기다렸다 같은 모델로 다시 부른다.')
+            return 1
         print('진단: **모델 ID 는 맞다. 한도·과금 문제다.**'
               ' Gemini TTS 는 무료 등급에 한도가 없거나 매우 작다 —'
               ' Google AI Studio 의 해당 프로젝트에서 결제를 켜고(유료 등급) 다시 돌려야 한다.'

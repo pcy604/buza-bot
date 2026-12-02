@@ -346,6 +346,10 @@ def test_real_audio_length_is_checked_against_the_script_target():
 def test_a_quota_exhausted_model_is_not_retried_every_cut(monkeypatch, tmp_path):
     from social import voice as VO
     VO._DEAD.clear()
+    # 2026-12-02 — 한도가 **분 단위**라 한 실행에서 **한 번은** 기다렸다 다시 부른다
+    #   (#54: 진단 1회는 성공, 연속 5컷에서 429). 여기서는 그 한 번을 쓴 것으로 두고
+    #   '그 뒤로는 컷마다 다시 부르지 않는가' 를 본다 — #37 의 교훈은 그것이다.
+    monkeypatch.setattr(VO, 'QUOTA_WAITS', 0)
     calls = []
 
     def ask(model, text):
@@ -359,3 +363,32 @@ def test_a_quota_exhausted_model_is_not_retried_every_cut(monkeypatch, tmp_path)
             pass
     assert calls == [VO.MODEL, VO.MODEL_FALLBACK], f'한도 걸린 모델을 다시 불렀다: {calls}'
     VO._DEAD.clear()
+
+
+def test_one_minute_quota_gets_one_wait_then_falls_back(monkeypatch, tmp_path):
+    """#54·#55 — 진단용 한 번은 성공하는데 연속 5컷에서 429. 한도가 **분 단위**다.
+
+    그 1분을 한 번 기다려 보는 쪽이 전 컷을 기계음으로 내보내는 것보다 낫다.
+    다만 컷마다 1분씩 쉬면 영상 하나에 5분이 든다 — **한 실행에 한 번만**이다.
+    """
+    from social import voice as VO
+    VO._DEAD.clear()
+    VO._WAITED[0] = 0
+    monkeypatch.setattr(VO, 'QUOTA_WINDOW', 0.01)      # 테스트에서 진짜로 1분 쉬지 않는다
+    monkeypatch.setattr(VO, 'QUOTA_WAITS', 1)
+    calls = []
+
+    def ask(model, text):
+        calls.append(model)
+        raise RuntimeError('429 RESOURCE_EXHAUSTED')
+    monkeypatch.setattr(VO, '_ask', ask)
+    for _ in range(4):
+        try:
+            VO.tts('안녕하세요.', tmp_path / 'a.wav')
+        except Exception:
+            pass
+    # 첫 바퀴 2번(주·보조) + 기다린 뒤 한 바퀴 2번 = 4번. 그 뒤로는 한 번도 안 부른다.
+    assert len(calls) == 4, f'부른 횟수 {len(calls)}: {calls}'
+    assert VO._WAITED[0] == 1
+    VO._DEAD.clear()
+    VO._WAITED[0] = 0

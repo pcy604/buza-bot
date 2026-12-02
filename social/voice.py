@@ -37,7 +37,14 @@ VOICE = os.environ.get('GEMINI_VOICE', 'Charon')          # 차분한 남성 —
 MODEL = os.environ.get('GEMINI_TTS_MODEL', 'gemini-3.8-flash-tts')
 MODEL_FALLBACK = 'gemini-3.8-flash-lite-tts'   # 3.8 계열이 막히면 — 같은 응답 형식이라 코드가 그대로 돈다
 LANG = os.environ.get('GEMINI_TTS_LANG', 'ko-KR')
-_DEAD: set = set()        # 이 실행에서 한도에 걸린 모델 — 다시 부르지 않는다
+_DEAD: set = set()        # 지금 한도에 걸린 모델 — 한도 창이 지나면 비운다
+_DEAD_AT = [0.0]          # 처음 429 를 맞은 시각
+# Gemini TTS 한도는 분 단위로 찬다. 65초면 창이 넘어간다(60초 + 여유).
+QUOTA_WINDOW = float(os.environ.get('TTS_QUOTA_WINDOW', '65'))
+# **한 실행에서 기다려 볼 횟수.** #37 의 교훈은 '컷마다 429 를 맞지 말라' 였다 —
+#   컷마다 1분씩 쉬면 영상 하나에 5분이 든다. 한 번만 기다려 보고, 그래도 막히면 edge 로 간다.
+QUOTA_WAITS = int(os.environ.get('TTS_QUOTA_WAITS', '1'))
+_WAITED = [0]
 # 2026-11-28 'AI가 읽는 티' 줄이기 — 앵커 낭독(균일한 속도·억양)이 기계처럼 들렸다.
 #   사람 진행자처럼: 핵심 숫자 앞에서 반 박자 쉼, 문장 끝을 내리고, 접속어(그런데·그래서)는 가볍게.
 # ⚠️ 이 문장은 **읽히는 글이 아니라 지시문**이다. `Part.speech_metadata.style` 에 들어간다.
@@ -122,6 +129,19 @@ def tts(text: str, out: Path):
     last = None
     # 한 번 한도(429)에 걸린 모델은 이 실행 안에서 다시 부르지 않는다 —
     #   #37 에서 컷마다 429 를 한 번씩 맞고 보조 모델로 넘어갔다(컷 수만큼 헛걸음).
+    # ⚠️ 다만 Gemini 의 TTS 한도는 **분 단위**다(2026-12-02 #54·#55 실측: 진단용 한 번은
+    #   성공하는데 연속 5컷에서 429). 그래서 '죽었다'를 영구로 보지 않고, 분이 바뀌면 되살린다.
+    #   그 1분을 기다리는 쪽이 전 컷을 기계음으로 내보내는 것보다 낫다.
+    if _DEAD and _WAITED[0] < QUOTA_WAITS and QUOTA_WINDOW > 0:
+        wait = QUOTA_WINDOW - (time.time() - _DEAD_AT[0])
+        _WAITED[0] += 1
+        if wait > 0:
+            print(f'  TTS 한도 — {wait:.0f}초 쉬고 같은 모델로 다시 (분당 한도 · 이 실행에서 한 번만)',
+                  flush=True)
+            time.sleep(wait)
+        else:
+            print('  TTS 한도 창이 이미 지났다 — 모델을 되살린다', flush=True)
+        _DEAD.clear()
     for model in [m for m in (MODEL, MODEL_FALLBACK) if m not in _DEAD]:
         try:
             r = _ask(model, text)
@@ -136,6 +156,8 @@ def tts(text: str, out: Path):
         except Exception as e:
             last = e
             if '429' in str(e) or 'RESOURCE_EXHAUSTED' in str(e):
+                if not _DEAD:
+                    _DEAD_AT[0] = time.time()
                 _DEAD.add(model)
             if model != MODEL_FALLBACK:
                 print(f'  Gemini TTS {model} → {MODEL_FALLBACK}: {str(e)[:160]}', flush=True)
