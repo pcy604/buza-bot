@@ -401,11 +401,20 @@ def cut_hilo(fa: dict) -> Cut | None:
     lu = fa.get('limit_up') or {}
     if not say and not secs:
         return None
-    p = say or '오늘 돈이 몰린 업종이 뚜렷했습니다.'
     ex = []
-    if secs and SP.readable(secs[0][0]):
+    if say:
+        p = say
+        if secs and SP.readable(secs[0][0]):
+            nm = secs[0][0]
+            ex.append(f"업종은 {nm}{J.i(nm)} 선두.")
+    elif secs and SP.readable(secs[0][0]):
+        # 수급 카드가 없는 판(미국)에서는 **업종이 주어**다. 군말로 열지 않는다 —
+        #   "오늘 돈이 몰린 업종이 뚜렷했습니다" 는 아무것도 말하지 않는다(2026-12-02 #59).
+        #   등락률까지 붙인다 — 이름만으로는 얼마나 센지 모르고, 20자 하한에도 못 미친다.
         nm = secs[0][0]
-        ex.append(f"업종은 {nm}{J.i(nm)} 선두.")
+        p = f"업종은 {nm}{J.i(nm)} {_ab(secs[0][1], 0)}%로 가장 셌습니다."
+    else:
+        p = '오늘 돈이 몰린 업종이 뚜렷했습니다.'
     dn = fa['sectors_dn'] if fa['regime'] != 'down' else fa['sectors_up']
     if dn and SP.readable(dn[0][0]):
         ex.append(f"반대로 {dn[0][0]}{J.eun(dn[0][0])} 약세.")

@@ -286,9 +286,14 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
     vl = out_dir / '_v.txt'
     scale, vsec = total / sum(d for _, d in rows), 0.0
     for k in range(3):
+        # ⚠️ 목록 끝에 **마지막 파일을 한 번 더 적지 않는다** (2026-12-02 실측).
+        #   옛 concat 데먹서는 마지막 `duration` 을 무시해서 파일을 한 번 더 적는 관용구가 있었다.
+        #   지금 ffmpeg 는 마지막 duration 을 지킨다 — 반복을 적으면 **그 duration 만큼 더** 붙는다.
+        #   그래서 음성 27.9초짜리 영상이 33.3초가 됐고, 마지막 화면이 5초 넘게 소리 없이 멈췄다.
+        #   (실측: 4장×3초 → 반복 있음 14.97초 · 반복 없음 11.97초)
         vl.write_text('\n'.join(x for p, d in rows
-                                for x in (f"file '{p.as_posix()}'", f'duration {d * scale:.3f}'))
-                      + f"\nfile '{rows[-1][0].as_posix()}'", encoding='utf-8')
+                                for x in (f"file '{p.as_posix()}'", f'duration {d * scale:.3f}')),
+                      encoding='utf-8')
         #   ⚠️ ffmpeg 인자는 **한 리스트 안에** 둔다 — `tests/test_card9.py` 가 소스에서 이 호출을
         #      통째로 찾아 `-af apad -shortest` 인지 검사한다(끝 잘림 재발 방지). 쪼개면 검사를 피한다.
         _run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(vl), '-i', str(allwav),

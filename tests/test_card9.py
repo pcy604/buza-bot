@@ -310,3 +310,46 @@ def test_the_finished_video_is_as_long_as_the_voice(tmp_path):
     body = [ln for ln in src.splitlines()
             if ".replace('ffmpeg', 'ffprobe')" in ln and not ln.lstrip().startswith(('#', '⚠', '`'))]
     assert not body, body
+
+
+def test_every_cut_shows_up_at_the_time_it_was_planned_for(tmp_path):
+    """#58 실물 — 영상 끝에 마지막 화면이 **9초**나 걸려 있고 컷④가 화면에서 사라졌다.
+
+    원인은 concat 목록 끝의 '마지막 파일 한 번 더' 관용구다. 옛 ffmpeg 는 마지막 `duration` 을
+    무시해서 그 줄이 필요했지만, 지금은 지킨다 — 적으면 그 duration 만큼 **더** 붙는다.
+    길이만 재면 이걸 못 잡는다(전체를 줄여서 맞추면 숫자는 맞고 컷은 밀린다).
+    그래서 **각 컷이 제 시각에 화면에 있는지**를 픽셀로 본다.
+    """
+    import shutil
+    import subprocess
+    from pathlib import Path as _P
+    from PIL import Image
+    ff, fp = shutil.which('ffmpeg'), shutil.which('ffprobe')
+    if not (ff and fp):
+        pytest.skip('ffmpeg 없음')
+    cols = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255)]
+    pngs = []
+    for i, c in enumerate(cols):
+        f = tmp_path / f'{i}.png'
+        Image.new('RGB', (216, 384), c).save(f)
+        pngs.append(f)
+    lst = tmp_path / 'v.txt'
+    lst.write_text('\n'.join(x for p in pngs
+                             for x in (f"file '{p.as_posix()}'", 'duration 2.0')), encoding='utf-8')
+    out = tmp_path / 'o.mp4'
+    subprocess.run([ff, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-c:v', 'libx264',
+                    '-preset', 'ultrafast', '-crf', '0', '-pix_fmt', 'yuv420p', '-r', '30',
+                    '-s', '216x384', str(out)], capture_output=True, check=True)
+    sec = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration',
+                                '-of', 'csv=p=0', str(out)], capture_output=True, text=True).stdout.strip())
+    assert abs(sec - 10.0) <= 0.3, f'10초짜리가 {sec:.2f}초 — 끝에 꼬리가 붙었다'
+    for i in range(5):
+        t = i * 2.0 + 1.0
+        f = tmp_path / f't{i}.png'
+        subprocess.run([ff, '-v', 'error', '-ss', str(t), '-i', str(out),
+                        '-frames:v', '1', str(f), '-y'], check=True)
+        got = Image.open(f).convert('RGB').getpixel((108, 192))
+        near = all(abs(a - b) <= 6 for a, b in zip(got, cols[i]))
+        assert near, f'{t}초에 컷{i + 1} 이 아니라 {got} 이 보인다(컷이 밀렸다)'
+    src = _P(__import__('social.render', fromlist=['x']).__file__).read_text(encoding='utf-8')
+    assert "rows[-1][0].as_posix()" not in src, 'concat 목록 끝에 반복 프레임이 다시 생겼다'

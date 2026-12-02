@@ -961,10 +961,12 @@ def test_the_voice_takes_its_numbers_from_the_screen_when_the_facts_are_empty():
     from social import shots as S
     base = dict(kind='kr', regime='up', flow_today={}, sectors_up=[('전선', 6.4)], sectors_dn=[],
                 themes_full=[], gainers=[], limit_up={}, hilo_weekly=[], us_sectors=[])
-    assert '뚜렷' in SC.cut_hilo(base).say, '이 테스트의 전제(군말)가 깨졌다'
+    # (2026-12-02 이후 업종이라도 있으면 군말 대신 업종을 주어로 쓴다 — 그래서 전제를
+    #   '숫자가 없다'로 둔다. 화면에서 읽어 오면 **수급 숫자**가 주어가 되어야 한다.)
+    assert '외국인' not in SC.cut_hilo(base).say, '이 테스트의 전제가 깨졌다'
     fixed = S.reconcile(base, {'flow_fgn': ('외국인', 7828.0)})
     say = SC.cut_hilo(fixed).say
-    assert '뚜렷' not in say and '7,828억' in say, say
+    assert '7,828억' in say and say.startswith('외국인'), say
     # 조 단위도 사람이 쓰는 대로
     big = S.reconcile(base, {'flow_fgn': ('외국인', 29000.0)})
     assert '2.9조' in SC.cut_hilo(big).say
