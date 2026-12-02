@@ -1,68 +1,5 @@
 [
  {
-  "at": "2026-11-24T19:03:37+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-11-24T19:04:52+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 8,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 74.4,
-  "why": ""
- },
- {
-  "at": "2026-11-24T19:04:54+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 7,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 2546,
-  "fallback": false
- },
- {
-  "at": "2026-11-24T19:05:05+00:00",
-  "ticker": "LLY",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 9.9,
-  "why": "이미 알려진 LoQus23 인수 건 외에 주주가 알아야 할 주요 신규 경영 사건이 없습니다."
- },
- {
-  "at": "2026-11-24T19:05:05+00:00",
-  "ticker": "LLY",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-11-24T23:03:26+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 170.5,
-  "why": "LG에너지솔루션 관련 주요 실적, 수주, 경영상 변화 등 투자자가 참고할 만한 중요 보도가 없습니다."
- },
- {
-  "at": "2026-11-24T23:03:27+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 1
- },
- {
   "at": "2026-11-24T23:03:40+00:00",
   "ticker": "PFE",
   "lang": "ko",
@@ -1859,5 +1796,70 @@
   "links_shown": 0,
   "chars": 622,
   "fallback": false
+ },
+ {
+  "at": "2026-12-02T19:12:12+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 77.5,
+  "why": "단순 주가 등락 및 11월 하락 종목 목록 관련 보도 외에 실적·계약 등 투자자가 알아야 할 주요 경영 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-02T19:12:12+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-02T19:13:32+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 9,
+  "result": "ok",
+  "digest": 3,
+  "model": "gemini-3.6-flash",
+  "sec": 79.1,
+  "why": ""
+ },
+ {
+  "at": "2026-12-02T19:13:33+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 5,
+  "digest": 3,
+  "links_shown": 5,
+  "chars": 3252,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-02T19:14:18+00:00",
+  "ticker": "036930.KQ",
+  "events": 3,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 43.6
+ },
+ {
+  "at": "2026-12-02T19:15:39+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 80.8,
+  "why": "대표이사의 산업포장 수훈 소식은 기업 재무나 경영 실적에 직접적인 영향이 없는 단순 수상 건으로 투자 판단에 유의미한 정보가 없습니다."
+ },
+ {
+  "at": "2026-12-02T19:15:41+00:00",
+  "ticker": "417840.KQ",
+  "stage": "skip",
+  "events": 1
  }
 ]
