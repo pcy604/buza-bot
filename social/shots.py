@@ -209,7 +209,15 @@ def _keep(path, frac: float, band: float = 0.12):
 # 시장별 캡처 키 (2026-12-02 #53) — 종합 탭에는 한·미 카드가 **나란히** 있다.
 #   키를 한국으로 고정해 두었더니 미국판 쇼츠 2페이지에 한국 상승 비율이 들어갔다.
 #   미국 주간 52주 차트는 아래 끊을 글자가 없어(마지막 요소) 클립이 안 된다 → 미국판에선 뺀다.
-MKT_KEY = {'US': {'trend_kr': 'trend_us', 'week52_kr': None}}
+MKT_KEY = {'US': {'trend_kr': 'trend_us', 'week52_kr': None,
+                  # 미국 화면에는 '투자자별 매매' 카드가 없다. 그런데 `div.hm-box` 를 '수급' 으로
+                  #   거르면 **한국 장 마감 요약 카드**가 걸려, 미국판 컷③에 한국 지수 글이 들어갔다
+                  #   (2026-12-02 #66 실물). 미국판에서는 뺀다 — 그 컷은 업종이 주어다.
+                  'flow': None}}
+
+# 컷 순서 — 한 영상 안에서 **같은 카드를 두 번 쓰지 않으려고** 순서가 필요하다.
+#   #66 실물에서 '52주 신고가' 가 컷④와 컷⑤에 둘 다 들어갔다(미국판은 후보가 적어 겹친다).
+CUT_ORDER = ('hook', 'heat', 'breadth', 'hilo', 'leaders', 'rule')
 
 
 def _for_mkt(cand, mkt: str):
@@ -260,8 +268,14 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
         if k in raw and not k.startswith('ix_'):
             raw[k] = _keep(raw[k], frac)
     out = {}
-    for k in {c for cs in need.values() for c in cs}:
-        got_paths = [raw[sk] for sk in _for_mkt(CUT_SHOT[k][0], mkt) if sk in raw]
+    want_cuts = {c for cs in need.values() for c in cs}
+    used = set()          # 이미 다른 컷이 쓴 캡처 — 같은 카드를 두 번 보여 주지 않는다
+    for k in [c for c in CUT_ORDER if c in want_cuts] + sorted(want_cuts - set(CUT_ORDER)):
+        keys = [sk for sk in _for_mkt(CUT_SHOT[k][0], mkt) if sk in raw]
+        fresh = [sk for sk in keys if sk not in used]
+        keys = fresh or keys          # 전부 쓰였으면 어쩔 수 없이 겹친다(빈 컷보다 낫다)
+        used.update(keys)
+        got_paths = [raw[sk] for sk in keys]
         if got_paths:
             one = _stack(out_dir, k, got_paths)     # 여러 장이면 미리 한 장으로 합친다
             if one:

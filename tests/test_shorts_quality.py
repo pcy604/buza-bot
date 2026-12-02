@@ -973,3 +973,19 @@ def test_the_voice_takes_its_numbers_from_the_screen_when_the_facts_are_empty():
     # 재료에 이미 있으면 덮지 않는다 — 화면 읽기는 **빈 칸을 메우는 것**이지 덮어쓰기가 아니다
     had = dict(base, flow_today={'외국인': [100.0, '+100억']})
     assert '100억' in SC.cut_hilo(S.reconcile(had, {'flow_fgn': ('외국인', 9999.0)})).say
+
+
+def test_no_card_is_shown_twice_in_one_video():
+    """#66 실물 — 미국판에서 '52주 신고가' 가 컷④와 컷⑤에 **둘 다** 들어갔다.
+
+    후보가 적은 판(미국)에서는 예비 카드가 겹친다. 같은 카드를 두 번 보여 주면
+    '사이트에 더 있다'는 말이 거짓말처럼 보인다.
+    """
+    import inspect
+    from social import shots as S
+    src = inspect.getsource(S.grab)
+    assert 'used' in src and 'CUT_ORDER' in src, '겹침을 막는 장치가 없다'
+    # 미국 화면에 없는 카드는 아예 찾지 않는다 — '수급' 으로 거르면 한국 요약 카드가 걸린다
+    assert S.MKT_KEY['US']['flow'] is None
+    for k in S.CUT_SHOT:
+        assert S._for_mkt(S.CUT_SHOT[k][0], 'US'), f'{k}: 미국판에 쓸 캡처가 하나도 없다'
