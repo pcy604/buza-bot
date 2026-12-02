@@ -1,79 +1,5 @@
 [
  {
-  "at": "2026-11-24T23:03:40+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 11.9,
-  "why": "이미 알려진 CAR-T 라이선스 계약 관련 소식이거나 단순 주가 변동 및 애널리스트 투자의견 재확인 기사만 있어 추릴 주요 사건이 없습니다."
- },
- {
-  "at": "2026-11-24T23:03:40+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-11-24T23:03:45+00:00",
-  "ticker": "LLY",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 4.1,
-  "why": "투자 판단에 직결되는 주요 실적, M&A, 규제 등 핵심 사건 보도가 없습니다."
- },
- {
-  "at": "2026-11-24T23:03:45+00:00",
-  "ticker": "LLY",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-11-25T07:10:40+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 12.1,
-  "why": "단순 주가 등락 및 차익 실현에 관한 보도만 존재하여 추릴 만한 주요 기업 사건이 없습니다."
- },
- {
-  "at": "2026-11-25T07:10:40+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-11-25T07:10:53+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 9,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 12.0,
-  "why": ""
- },
- {
-  "at": "2026-11-25T07:10:53+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 8,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 3290,
-  "fallback": false
- },
- {
   "at": "2026-11-25T07:11:10+00:00",
   "ticker": "036930.KQ",
   "lang": "ko",
@@ -1861,5 +1787,97 @@
   "ticker": "417840.KQ",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-02T23:03:43+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 4,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 173.3,
+  "why": ""
+ },
+ {
+  "at": "2026-12-02T23:03:44+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 3,
+  "digest": 1,
+  "links_shown": 3,
+  "chars": 1389,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-02T23:03:46+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 0.8,
+  "why": ""
+ },
+ {
+  "at": "2026-12-02T23:03:47+00:00",
+  "ticker": "089970.KQ",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 1,
+  "digest": 1,
+  "links_shown": 1,
+  "chars": 885,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-02T23:03:49+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 8,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 1.4,
+  "why": ""
+ },
+ {
+  "at": "2026-12-02T23:03:50+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 4,
+  "digest": 2,
+  "links_shown": 4,
+  "chars": 2725,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-02T23:03:52+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 1,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 1.5,
+  "why": ""
+ },
+ {
+  "at": "2026-12-02T23:03:53+00:00",
+  "ticker": "LLY",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 0,
+  "digest": 1,
+  "links_shown": 0,
+  "chars": 784,
+  "fallback": false
  }
 ]
