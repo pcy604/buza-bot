@@ -179,21 +179,29 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
           facts: dict | None = None, png_only: bool = False) -> dict:
     """대본부터 mp4 까지. 돌려주는 값 {mp4, pngs, script, sec}."""
     FF = ffmpeg()
-    s = SC.build(facts, kind=kind) if facts else SC.build(kind=kind)
+    from . import sources as SRC
+    fa = facts if facts else SRC.facts(kind)
+    out_dir = Path(out_dir or (OUT / f"sihwang_{fa.get('kind') or kind}_{fa.get('date')}"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # ── 그림은 **사이트 화면 캡처**가 원칙이다 (2026-12-01 차니).
+    #   쇼츠가 히트맵·막대·칩을 다시 그리는 바람에 사이트와 다른 그림이 나갔고, 캡처였으면
+    #   없었을 버그(넘침·줄바꿈·라벨 크기)를 열 번 넘게 고쳤다. 캡처를 못 하면 그때만 직접 그린다.
+    # ⚠️ 캡처가 **대본보다 먼저**다 (2026-12-02 차니 1). 화면에서 읽은 값으로 재료를 덮은 뒤
+    #   대본을 쓴다 — 그래야 "테마는 X가 앞섰습니다" 의 X 가 화면의 그 X 다.
+    seen = {}
+    shots = SHOTS.grab(list(SHOTS.CUT_SHOT), out_dir / 'shots',
+                       'US' if (fa.get('kind') or kind) == 'daily' else 'KR', seen=seen)
+    fa = SHOTS.reconcile(fa, seen)
+
+    s = SC.build(fa, kind=kind)
     problems = SC.lint(s)
     if problems:
         raise ScriptError(problems)
-    out_dir = Path(out_dir or (OUT / f'sihwang_{s.kind}_{s.date}'))
-    out_dir.mkdir(parents=True, exist_ok=True)
     doc = s.dump()
     (out_dir / 'script.json').write_text(json.dumps(doc, ensure_ascii=False, indent=1), encoding='utf-8')
 
     cuts = doc['cuts']
-    # ── 그림은 **사이트 화면 캡처**가 원칙이다 (2026-12-01 차니).
-    #   쇼츠가 히트맵·막대·칩을 다시 그리는 바람에 사이트와 다른 그림이 나갔고, 캡처였으면
-    #   없었을 버그(넘침·줄바꿈·라벨 크기)를 열 번 넘게 고쳤다. 캡처를 못 하면 그때만 직접 그린다.
-    shots = SHOTS.grab([c['key'] for c in cuts] + ['heat'], out_dir / 'shots',
-                       'US' if s.kind == 'daily' else 'KR')
     n = SHOTS.apply(cuts, shots)
     print(f'  그림: 사이트 캡처 {n}컷 · 직접 그린 것 {len(cuts) - n}컷', flush=True)
     frames = C9.shoot(cuts, out_dir, s.date, frames=not png_only)     # 넘치면 여기서 Overflow
@@ -234,10 +242,20 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
                             for x in (f"file '{p.as_posix()}'", f'duration {d * scale:.3f}'))
                   + f"\nfile '{rows[-1][0].as_posix()}'", encoding='utf-8')
     mp4 = out_dir / f'sihwang_{s.kind}_{s.date}.mp4'
+    # ── 느린 줌(켄 번스) — 2026-12-02 차니 5 "멈춘 사진처럼 보이지 않게".
+    #   컷마다 따로 인코딩해 붙이는 대신 **전체에 아주 느린 확대** 하나를 건다. 글자가 주인공이라
+    #   폭이 크면 떨려 보인다 — 1.00 → 1.035 (27초에 3.5%) 면 '흐른다'로 읽히고 글자는 멀쩡하다.
+    #   끄려면 SHORTS_ZOOMPAN=0.
+    zp = float(os.environ.get('SHORTS_ZOOMPAN', '0.035'))
+    dur = max(total, 1.0)
+    vf = (f"zoompan=z='min(1+{zp}*on/{dur * 30:.0f},{1 + zp:.3f})':d=1"
+          f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={C9.W}x{C9.H}:fps=30") if zp > 0 else ''
+    #   ⚠️ ffmpeg 인자는 **한 리스트 안에** 둔다 — `tests/test_card9.py` 가 소스에서 이 호출을
+    #      통째로 찾아 `-af apad -shortest` 인지 검사한다(끝 잘림 재발 방지). 쪼개면 검사를 피한다.
     _run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(vl), '-i', str(allwav),
           '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
-          '-s', f'{C9.W}x{C9.H}', '-af', 'apad', '-shortest',
-          '-c:a', 'aac', '-b:a', '160k', str(mp4)])
+          *(('-vf', vf) if vf else ('-s', f'{C9.W}x{C9.H}')),
+          '-af', 'apad', '-shortest', '-c:a', 'aac', '-b:a', '160k', str(mp4)])
     # ⚠️ 길이 맞추기 — **자르지 않고 늘린다**(2026-12-01).
     #   프레임 체류 시간은 위 `scale` 로 이미 음성 길이에 맞췄지만, concat 데먹서가 목록 끝
     #   반복 프레임 때문에 영상을 조금 더 길게 낸다(실측 v2 +3.0초). 그 차이를 `-t`·`-shortest`

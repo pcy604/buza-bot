@@ -445,7 +445,7 @@ def test_hook_uses_global_only_when_our_index_is_quiet():
     quiet = dict(base, regime='flat', mag='보합', lead=dict(name='코스피', d1=0.2, close=5155),
                  breadth=dict(rate=52.0))
     say = cut_hook(quiet).say
-    assert '나스닥' in say and '제자리' in say, say
+    assert '나스닥' in say and ('보합' in say or '제자리' in say), say
 
 
 def test_breadth_cut_matches_its_capture_topic():
@@ -461,12 +461,12 @@ def test_breadth_cut_matches_its_capture_topic():
               hilo=dict(nh=13, nl=367, nl_over_nh_weeks=7),
               flow_today={'외국인': [28857.0, '+2.9조']})
     c = cut_breadth(fa)
-    assert '44%' in c.say and '밑돕니다' in c.say, c.say
+    assert '44%' in c.say and '아래' in c.say, c.say
     assert '신저가' in c.say and '367' in c.say, c.say
     assert '외국인' not in c.say, '수급은 컷③ 이 말한다'
     strong = cut_breadth(dict(fa, breadth=dict(rate=81.0, up=810, down=190, flat=0,
                                                universe=1000)))
-    assert '웃돕니다' in strong.say, strong.say
+    assert '위' in strong.say, strong.say
 
 
 def test_money_cut_names_a_real_stock_not_just_a_sector():
@@ -476,7 +476,7 @@ def test_money_cut_names_a_real_stock_not_just_a_sector():
                          sector_leads=[dict(sector='전선', ret=10.0, lead='가온전선',
                                             lead_ret=15.6, n=7)],
                          featured=[], new_high_names=[], us_sectors=[], leaders=[]))
-    assert '가온전선이' in c.say and '15.6%' in c.say, c.say
+    assert '가온전선' in c.say and '15.6%' in c.say, c.say
     assert '돈은 전선으로' in c.say
 
 
@@ -873,7 +873,9 @@ def test_a_card_is_never_shrunk_below_readable():
 def test_subtitle_box_is_pushed_to_the_bottom():
     """차니 ⑤: 자막 상자를 최대한 아래로 — 그림이 쓸 공간이 그만큼 늘어난다."""
     from social import card9 as C9
-    assert '.foot{flex:0 0 auto;margin-top:auto' in C9.CSS
+    # 2026-12-02 차니 2 — 바닥에서 13%(쇼츠 UI 자리)를 비우고, 자막 자리를 **고정 높이**로.
+    assert '.foot{flex:0 0 %(foot)dpx;margin-top:auto' in C9.CSS
+    assert C9.BOTTOM_SAFE / C9.H >= 0.12, '하단 안전영역이 12% 미만 — 쇼츠 UI 에 자막이 가린다'
 
 
 def test_stacked_hero_image_does_not_crowd_out_the_main_one(tmp_path):
@@ -902,3 +904,29 @@ def test_stacked_hero_image_does_not_crowd_out_the_main_one(tmp_path):
     head = int(dh * sw * LEAD_MAX['heat'] / dw) + int(sw * 0.018)
     shown = (fh - head) / (1250 * sw / 1520)
     assert shown >= 0.75, f'히트맵이 {shown:.0%} 밖에 안 보인다'
+
+
+def test_card_crops_land_between_lines_not_through_them(tmp_path):
+    """비율만 믿고 자르면 **숫자가 반으로 잘린다** (2026-12-02 실측: 규칙 카드 521px).
+
+    '확정 코스피 4,915.70' 의 아랫부분만 보이는 화면은 없느니만 못하다.
+    글줄 사이의 **연속된 빈 띠**로 당겨 자른다.
+    """
+    from PIL import Image, ImageDraw, ImageFont
+    from social import shots as S
+    try:
+        f = ImageFont.truetype('/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf', 44)
+    except OSError:
+        import pytest as _p
+        _p.skip('나눔폰트 없음')
+    im = Image.new('RGB', (1290, 1170), 'white')
+    dr = ImageDraw.Draw(im)
+    lines = [(40 + 95 * i, 40 + 95 * i + 50) for i in range(12)]
+    for top, _ in lines:
+        dr.text((40, top), '확정 코스피 4,915.70 · 5주선 5,173.30', font=f, fill='#111111')
+    src = tmp_path / 'rule.png'
+    im.save(src)
+    for frac in (0.3, 0.46, 0.6, 0.75):
+        cut = Image.open(S._keep(str(src), frac)).height
+        assert not any(t < cut < b for t, b in lines), f'frac={frac} 에서 글자 한가운데({cut}px)를 잘랐다'
+        assert abs(cut - 1170 * frac) <= 1170 * 0.13, f'frac={frac} 목표에서 너무 멀다: {cut}'

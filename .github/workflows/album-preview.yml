@@ -110,6 +110,8 @@ jobs:
         run: |
           mkdir -p .fonts && bash tools/apt_install.sh fonts-nanum
           cp /usr/share/fonts/truetype/nanum/NanumGothic*.ttf .fonts/ || { echo '::error::나눔폰트 없음 — 한글이 깨진다'; exit 1; }
+          # TTS 진단을 **먼저** 찍는다 — 기계음으로 떨어지면 그 이유가 로그 맨 앞에 있어야 한다.
+          python tools/tts_probe.py || true
           python -m social.auto dry "${{ inputs.kind }}"
           # 묶음을 **먼저** 올린다 (2026-12-01 #33).
           #   텔레그램 발송이 먼저였더니 OWNER_CHAT 이 비어 거기서 멈췄고, 영상을 받을

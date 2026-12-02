@@ -65,7 +65,11 @@ SITE = _site()
 #   1504 는 416px 을 비워 두는 값이라 과했다 — 유튜브 쇼츠 UI 는 대개 230px 안쪽이다.
 #   2026-12-01: 캡처가 들어오면서 자막 아래 420px 이 통째로 비었다 → 1680(아래 240px).
 #   2026-12-02 차니: 위아래 흰 공백을 더 줄여 그림 자리를 키운다 → 76 ~ 1772.
-SAFE = dict(left=40, right=940, top=76, bottom=1772)
+# 2026-12-02 차니 2 — **유튜브 쇼츠·릴스 하단 UI**(채널명·버튼)에 자막이 가리지 않게
+#   바닥에서 13%(250px)를 비운다. 전에는 148px(7.7%)이라 자막 아래가 UI 에 걸쳤다.
+BOTTOM_SAFE = 250
+FOOT_H = 300          # 자막 상자 자리 — **모든 컷에서 같은 높이**. 그래야 그림 자리도 같다.
+SAFE = dict(left=40, right=940, top=76, bottom=H - BOTTOM_SAFE)
 FPS = 30
 ANIM_MS = 600                                             # 등장 모션 전체 길이
 
@@ -152,7 +156,7 @@ body{font-family:%(family)s;color:var(--ink);-webkit-font-smoothing:antialiased}
 /* 오른쪽 144px 은 좋아요·댓글 버튼 자리 — 글자가 들어가면 손가락에 가린다 */
 /* 2026-12-02 차니 1-1: 위아래 흰 공백을 줄여 그림 자리를 키운다(140/420 → 76/148).
    아래 148px 은 쇼츠 UI(설명·버튼)에 비워 둔다. */
-.stage{position:absolute;inset:0;padding:76px 144px 148px var(--pad);display:flex;flex-direction:column;overflow:hidden}
+.stage{position:absolute;inset:0;padding:76px 144px %(bsafe)dpx var(--pad);display:flex;flex-direction:column;overflow:hidden}
 .stage::after{ /* 오른쪽 버튼 영역 — 글자가 침범하지 않게 눈으로도 보이게 하지 않는다(투명) */
   content:'';position:absolute;top:0;right:0;width:144px;height:100%%}
 .top{display:flex;align-items:center;gap:20px;height:52px;flex:0 0 auto}
@@ -165,7 +169,7 @@ h1{font-size:76px;font-weight:900;letter-spacing:-.03em;line-height:1.14;margin-
 body.wide h1{font-size:64px;margin-top:24px}
 body.shot h1{font-size:58px;margin-top:10px}
 body.shot .viz{margin-top:14px}
-body.shot .foot{margin-top:auto;padding-top:14px}
+body.shot .foot{padding-top:14px}
 body.wide .hero{margin-top:18px}
 body.wide .lab{font-size:34px;margin-top:8px}
 body.wide .viz{margin-top:22px}
@@ -179,7 +183,7 @@ body.wide .viz{margin-top:22px}
 .num.sm{font-size:112px;letter-spacing:-.03em;line-height:1.06}
 .num.up{color:var(--up)} .num.dn{color:var(--dn)} .num.flat{color:var(--ink)}
 .lab{font-size:40px;color:var(--ink2);margin-top:14px;font-weight:700}
-.viz{zoom:var(--vz,1);   /* 넘치면 _fit_page 가 이걸 줄인다 — 모든 컷에 통하는 손잡이 */
+.viz{position:relative;zoom:var(--vz,1);   /* 넘치면 _fit_page 가 이걸 줄인다 — 모든 컷에 통하는 손잡이 */
      flex:1 1 auto;margin-top:36px;min-height:0;overflow:hidden;
      display:flex;flex-direction:column;justify-content:center;gap:22px}
 .row{display:flex;align-items:center;gap:22px;min-height:96px}
@@ -192,6 +196,25 @@ body.wide .viz{margin-top:22px}
 .row.dn .track i,.row.dn .vl{color:var(--dn)} .row.dn .track i{background:var(--dn)}
 .zero{position:absolute;top:-10px;bottom:-10px;width:3px;background:var(--line)}
 .spark{width:100%%;flex:1 1 auto;min-height:240px;max-height:420px;display:block}
+/* ── 첫 3초 훅 배지 (2026-12-02 차니 4) ──────────────────────────────
+   컷①은 정적인 카드뿐이라 스크롤을 멈추는 힘이 약했다. **대비되는 두 숫자**를
+   그림 위에 겹쳐 박는다. 겹쳐 두는 이유는 세로를 한 픽셀도 안 먹기 때문이다 —
+   9:16 에서 높이를 내주면 히트맵이 그만큼 잘린다. */
+ /* 2026-12-02 실측 — top:0 에 두었더니 코스피·코스닥 카드의 지수값을 **가렸다**.
+    아래로 내린다. 그 자리(히트맵 맨 아랫줄)는 칸이 너무 작아 어차피 못 읽는 영역이다. */
+.hookbar{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:18px;
+         animation:pop .36s cubic-bezier(.2,.9,.25,1) .04s both}
+.hookbar .hb{flex:1 1 0;background:rgba(255,255,255,.95);border-radius:18px;padding:14px 22px;
+             box-shadow:0 3px 18px rgba(22,24,29,.14)}
+.hookbar .hb u{display:block;font-size:28px;font-weight:700;color:var(--ink3);text-decoration:none}
+.hookbar .hb b{display:block;font-size:62px;font-weight:900;letter-spacing:-.035em;line-height:1.08;
+                font-variant-numeric:tabular-nums}
+.hookbar .hb.up b{color:var(--up)} .hookbar .hb.dn b{color:var(--dn)} .hookbar .hb.flat b{color:var(--ink)}
+.hookbar .vs{align-self:center;font-size:30px;font-weight:900;color:var(--ink3)}
+/* 중간 컷 유입 넛지 (차니 4) — 마지막 컷에만 두면 거기까지 안 본 사람은 길을 모른다 */
+.nudge{position:absolute;right:0;bottom:0;z-index:3;background:rgba(22,24,29,.86);color:#fff;
+       font-size:27px;font-weight:800;padding:11px 20px;border-radius:999px;letter-spacing:-.01em;
+       animation:rise .3s ease-out .5s both}
 /* 사이트 캡처 — 비율 그대로, 남는 쪽을 비운다(잘라 내면 숫자가 사라진다) */
 /* 캡처가 자리보다 작으면 **세로 가운데**에 둔다 — 위에 붙이면 아래가 통째로 비어 보인다 */
 .shot{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -262,7 +285,9 @@ body.wide .viz{margin-top:22px}
 .mark{font-size:120px;font-weight:900;color:var(--gold);letter-spacing:.04em;line-height:1.1}
 .mark small{display:block;font-size:54px;color:var(--ink);letter-spacing:0;margin-top:26px;font-weight:800}
 /* 2026-12-02 차니 ⑤: 자막 상자를 최대한 아래로 — 그림이 쓸 공간이 그만큼 늘어난다 */
-.foot{flex:0 0 auto;margin-top:auto;padding-top:22px}
+/* 자막 자리는 **고정 높이**다(2026-12-02). 컷마다 높이가 달라지면 그림 자리도 달라져
+   같은 캡처가 컷마다 다른 크기로 보인다 — 차니 2: "허용 영역(safe box)을 고정하라". */
+.foot{flex:0 0 %(foot)dpx;margin-top:auto;padding-top:22px;display:flex;flex-direction:column;justify-content:flex-end}
 .note{font-size:34px;color:var(--ink3);margin-bottom:12px;line-height:1.35}
 .sub{background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:20px 26px}
 /* 자막 줄바꿈 (2026-12-01) — keep-all 이 없으면 브라우저가 '올랐' / '는데' 로 음절을 쪼갠다.
@@ -831,7 +856,16 @@ def _subtitle(say: str) -> str:
 
 
 # 캡처가 들어갈 자리(px). 세로는 컷마다 조금 다르지만 이 비율에 맞춰 이미지를 **직접 자른다**.
-SHOT_W, SHOT_H = 900, 1240   # 캡션·워터마크를 빼고 여백을 줄인 뒤의 그림 자리(2026-12-02)
+# 그림 자리 = 1080 − 좌우 여백 × 세로(헤더·제목·자막·하단 안전영역을 뺀 나머지).
+#   손으로 적어 두면 CSS 를 고칠 때마다 어긋난다 — `tests/test_card9.py` 가 **브라우저에서 재서**
+#   이 값과 3% 안으로 같은지 검사한다(2026-12-02).
+# 실제 content box 폭 = 1080 − padding-right 144 − padding-left --pad(72). SAFE 는 글자 검사용
+#   경계라 이보다 조금 느슨하다 — 그걸 그림 자리로 쓰면 36px 어긋난다(2026-12-02 브라우저 실측).
+SHOT_W = W - 144 - 72                                       # 864
+SHOT_H = (H - 76 - BOTTOM_SAFE                              # stage 위·아래 여백
+          - 52                                              # 머리줄
+          - 76                                              # 제목(h1 58px · margin 10)
+          - FOOT_H - 14)                                     # 자막 자리 + viz margin-top
 SHOT_CROP = 0.30        # 원본 세로의 이만큼까지만 버린다. 더 버려야 하면 그냥 작게 넣는다.
 
 
@@ -937,6 +971,30 @@ def _note_of(cut: dict) -> str:
     return str(cut.get('note') or '')
 
 
+# 중간 컷 유입 넛지 — 어느 컷에 무엇을 적을지. 컷 키로 고른다(2026-12-02 차니 4).
+NUDGE = {'hilo': '전체 업종 → 프로필 링크', 'leaders': '실시간 히트맵 → 프로필 링크'}
+
+
+def _nudge(cut: dict) -> str:
+    t = NUDGE.get(cut.get('key') or '')
+    return f"<div class='nudge'>{_esc(t)}</div>" if t else ''
+
+
+def _hookbar(cut: dict) -> str:
+    """컷① 위에 겹치는 **대비 두 숫자** (차니 4: "스크롤을 멈추는 힘").
+
+    `badge` 는 [(라벨, 값, 색), …] 2개다. 대본이 만든다 — 화면에 쓰는 숫자와 말하는 숫자가
+    같은 곳에서 나와야 어긋나지 않는다.
+    """
+    bs = cut.get('badge') or []
+    if len(bs) < 2:
+        return ''
+    cells = f"<div class='hb {bs[0][2]}'><u>{_esc(bs[0][0])}</u><b>{_esc(bs[0][1])}</b></div>" \
+            f"<span class='vs'>vs</span>" \
+            f"<div class='hb {bs[1][2]}'><u>{_esc(bs[1][0])}</u><b>{_esc(bs[1][1])}</b></div>"
+    return f"<div class='hookbar'>{cells}</div>"
+
+
 def html(cut: dict, idx: int, total: int, date: str) -> str:
     """컷 하나 → 완결된 1080×1920 문서."""
     big = str(cut.get('big') or '')
@@ -967,13 +1025,13 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
         hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
                 f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
-<style>{CSS % dict(family=FAMILY)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '')}">
+<style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '')}">
 <div class="stage">
   <div class="top"><span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
     <span class="dots">{dots}</span></div>
   {f'<h1 data-fit="title">{_esc(cut.get("title"))}</h1>' if cut.get('title') else ''}
   {hero}
-  <div class="viz">{_viz(cut.get('viz'))}</div>
+  <div class="viz">{_hookbar(cut)}{_viz(cut.get('viz'))}{_nudge(cut)}</div>
   <div class="foot">
     {'' if vz == 'shot' else f'<div class="wm" data-fit="wm"><b>STOCK STUDIAN</b><span>{_esc(SITE)}</span></div>'}
     {f'<div class="note" data-fit="note">{_esc(_note_of(cut))}</div>' if _note_of(cut) else ''}

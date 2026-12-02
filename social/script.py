@@ -27,21 +27,31 @@ from . import josa as J
 from . import sources as SRC
 from . import speech as SP
 
-# 컷 길이 — 목표는 35~45자다. 아래위 5자는 살아 있는 숫자(자리수·종목명)가 만드는 폭이라 허용하고,
-# 그 밖으로 나가면 lint 가 막는다. 50자를 넘으면 한 컷이 9초를 넘어 숏츠 리듬이 깨진다.
-MIN_CH, MAX_CH = 30, 50
+# 컷 길이 — 2026-12-02 차니 5: **전체 25~28초**로 압축한다(#51 은 36.9초였다).
+#   5컷이면 컷당 5~5.6초, 한국어 TTS 가 초당 6.5자쯤이니 **24~36자**다.
+#   예전 목표(35~45자)는 컷당 7.4초라 37초가 나왔다 — 쇼츠에서 그건 느리다.
+MIN_CH, MAX_CH = 20, 32
 # 마지막 문장 — 차니가 정한 문구. 바꾸려면 여기만 고친다.
 #   2026-12-01: '종목' 은 막연하다. **거기 가면 무엇이 있는지**를 적는다 — 쇼츠에서 일부만
 #   보여 준 것(히트맵 전체·특징주·수급)을 그대로 가리켜야 누를 이유가 된다.
-CTA = '전체 히트맵과 특징주, 실시간 수급은 프로필 링크 대시보드에서 무료입니다.'
-AIM_LO, AIM_HI = 35, 45
+#   2026-12-02: 25~28초로 줄이면서 CTA 도 짧게. 무엇이 있는지는 컷③④의 유입 배지
+#   (card9 `.nudge`)가 화면으로 계속 말한다 — 말로 다 읊을 필요가 없다.
+CTA = '전체 히트맵은 프로필 링크에서 무료.'
+AIM_LO, AIM_HI = 24, 34
 # 결론 컷(⑤)만 한도가 넓다 — **판정과 CTA 를 둘 다** 실어야 한다.
 #   CTA 가 길이에 밀려 빠지면 쇼츠를 본 사람이 사이트로 올 길이 없다(유입 0).
-RULE_MAX = 66
+RULE_MAX = 52
+# 컷마다 한도가 다르다 — 그 컷이 **반드시 실어야 하는 것**이 다르기 때문이다.
+#   hook    : 코스피·코스닥 둘 다(2026-12-01 차니 "코스닥은 왜 언급 없는데?")
+#   leaders : 업종 + **종목 이름 하나**(2026-12-01 차니 "'전선'이 아니라 '가온전선 15.6%'")
+#   rule    : 판정 + CTA. 둘 중 하나라도 빠지면 그 컷이 할 일을 못 한다.
+#   한도를 하나로 두고 깎았더니 그때마다 이것들이 조용히 빠졌다.
+CUT_MAX = {'hook': 42, 'leaders': 36, 'rule': RULE_MAX}
+HOOK_MAX = CUT_MAX['hook']      # 옛 이름 — 테스트가 가리킨다
 # 컷 하나가 6.6~9.4초. 총 길이는 **컷 수에 비례**해서 잰다 — 4컷인데 5컷 기준으로
 #   재면 멀쩡한 대본이 '너무 짧다' 로 막힌다(2026-12-01).
-SEC_LO, SEC_HI = 6.6, 9.4
-TOTAL_LO, TOTAL_HI = 33.0, 47.0        # 5컷 기준(문서·테스트가 쓰는 값)
+SEC_LO, SEC_HI = 4.0, 6.4
+TOTAL_LO, TOTAL_HI = 23.0, 29.0        # 5컷 기준(문서·테스트가 쓰는 값)
 
 # 발행 전 금지어 — 개별 종목 매수·매도 권유(유사투자자문). 사실 기술은 허용.
 BAN = re.compile(r'사세요|사야|사라|매수하세요|매수하라|매도하세요|팔아라|파세요|추천|담으|담아|'
@@ -65,6 +75,7 @@ class Cut:
     big_tone: str = 'auto'        # auto(부호대로 색) | flat(등락이 아닌 값은 칠하지 않는다)
     note: str = ''               # 화면 보조 한 줄(출처·주도주)
     duo: dict | None = None      # 큰 숫자를 둘 나란히(코스피·코스닥) — 사이트 글로벌 마켓처럼
+    badge: list = field(default_factory=list)   # 훅 배지 [(라벨, 값, 색)×2] — 그림 위에 겹친다
     viz: dict = field(default_factory=dict)
 
     @property
@@ -98,15 +109,22 @@ class Script:
 
 
 # ── 문장 조립 ────────────────────────────────────────────────────────────────
-def _fit(primary: str, extras: list) -> str:
-    """주 문장 + 덧붙일 문장들 → 35~45자에 들어가게. 짧으면 더 붙이고, 넘치면 안 붙인다."""
+def _fit(primary: str, extras: list, cap: int = None) -> str:
+    """주 문장 + 덧붙일 문장들 → 한도 안에 들어가게. 짧으면 더 붙이고, 넘치면 안 붙인다.
+
+    `cap` 은 그 컷의 글자 한도(없으면 MAX_CH). 훅은 코스피·코스닥을 **둘 다** 실어야 해서
+    한도가 넓은데(HOOK_MAX), 여기서 MAX_CH 로 자르면 둘째 지수가 조용히 빠진다
+    — 2026-12-02 템포 압축 때 실제로 그렇게 빠졌다.
+    """
+    cap = MAX_CH if cap is None else cap
+    aim_hi = max(AIM_HI, cap - 2)
     out = primary.strip()
     for e in extras:
         e = (e or '').strip()
         if not e or len(out) >= AIM_LO:
-            if not e or len(out) + 1 + len(e) > AIM_HI:
+            if not e or len(out) + 1 + len(e) > aim_hi:
                 continue
-        if len(out) + 1 + len(e) <= MAX_CH:
+        if len(out) + 1 + len(e) <= cap:
             out = out + ' ' + e
     return out
 
@@ -173,9 +191,11 @@ def _heat_note(hm: list, basis: str) -> str:
 # ── 컷 ①  훅 — 질문 + 업종 히트맵 ──────────────────────────────────────────
 # 2026-12-02 차니: 훅에서 **질문형·구어체를 쓰지 않는다**('지금 사도 될까요?' 를 빼라).
 #   사실을 먼저 놓고, 그 사실이 왜 이상한지는 다음 문장이 말한다.
-_MOVE = {('up', '급등'): '급등했습니다', ('up', '상승'): '올랐습니다',
-         ('down', '급락'): '급락했습니다', ('down', '하락'): '내렸습니다',
-         ('flat', '보합'): '제자리였습니다'}
+#   2026-12-02 템포 — 반전이 아닌 날의 훅은 **명사형**이다(25~28초 압축). 날짜·지수 카드는
+#   화면에 있고, 대비 숫자는 `card9` 의 훅 배지가 크게 박는다. 말은 짧을수록 센다.
+_MOVE = {('up', '급등'): '급등', ('up', '상승'): '상승',
+         ('down', '급락'): '급락', ('down', '하락'): '하락',
+         ('flat', '보합'): '보합'}
 # 양보절('…했는데도') — **regime 이 아니라 세기 낱말(mag)** 로 고른다.
 #   2026-12-01 #34: 오늘 +1.1% 인데 컷③ 이 '급등했는데도' 라고 했다. regime 'up' 은 +0.7%
 #   부터이고 '급등' 은 +2.0% 부터다(sources.FLAT_BAND·BIG_MOVE). 컷① 은 같은 날을
@@ -220,11 +240,11 @@ def cut_hook(fa: dict) -> Cut:
         p = f"간밤 나스닥이 {_ab(nd)}% {'올랐습니다' if nd >= 0 else '내렸습니다'}."
         # 글로벌로 열어도 **우리 지수 서술**은 반드시 남는다 — 안 그러면 보합일도 상승일도
         #   같은 문장이 되고, 쇼츠가 '오늘' 을 말하지 않게 된다(2026-12-01 테스트가 잡았다).
-        ex.append(f"{nm}{J.eun(nm)} 제자리였습니다." if reg == 'flat' else
-                  f"{nm}{J.eun(nm)} {_ab(d1)}% {'올랐습니다' if (d1 or 0) >= 0 else '내렸습니다'}.")
+        ex.append(f"{nm}{J.eun(nm)} 보합." if reg == 'flat' else
+                  f"{nm} {_ab(d1)}% {'상승' if (d1 or 0) >= 0 else '하락'}.")
     else:
-        verb = _MOVE.get((reg, fa['mag']), '움직였습니다')
-        p = f"오늘 {nm}{J.eun(nm)} {_ab(d1)}% {verb}."
+        verb = _MOVE.get((reg, fa['mag']), '변동')
+        p = f"{nm} {_ab(d1)}% {verb}."
         # 상승 비율은 **컷②가 할 말**이다 — 여기서 쓰면 둘째 지수가 길이에 밀린다
     sec2 = fa.get('second') or {}
     #   둘째 지수(코스닥·나스닥)는 **빠지면 안 된다**(2026-12-01 차니: "코스닥은 왜 언급 없는데?").
@@ -234,10 +254,22 @@ def cut_hook(fa: dict) -> Cut:
         same = (sec2['d1'] >= 0) == ((d1 or 0) >= 0)
         nm2 = sec2.get('name') or ''
         #   글로벌 훅에서는 우리 지수 서술이 먼저다 — 그래서 뒤에 붙인다.
+        #   2026-12-02 템포 압축 — '올랐습니다'(5자) 대신 명사형 '상승'(2자).
+        #   공개 문구 규칙(명사형·전문 용어)과도 맞는다.
         ex.append(f"{nm2}{J.also(nm2, same)} {_ab(sec2['d1'])}% "
-                  f"{'올랐습니다' if sec2['d1'] >= 0 else '내렸습니다'}.")
+                  f"{'상승' if sec2['d1'] >= 0 else '하락'}.")
     hm = fa.get('heatmap') or []
-    return Cut('hook', '오늘의 시장', _fit(p, ex),
+    # 첫 3초 훅 배지 (2026-12-02 차니 4) — **대비되는 두 숫자**를 그림 위에 겹쳐 박는다.
+    #   지수는 올랐는데 오른 종목은 절반도 안 된다는 그 간극이 이 쇼츠의 주제다.
+    #   체감(상승 비율)이 없는 날엔 둘째 지수를 쓴다 — 배지가 통째로 빠지면 훅이 다시 밋밋해진다.
+    _t = lambda v: 'up' if (v or 0) > 0 else ('dn' if (v or 0) < 0 else 'flat')
+    if rate is not None and d1 is not None:
+        badge = [(nm, _pct(d1), _t(d1)), ('오른 종목', f'{rate:.0f}%', 'up' if rate >= 50 else 'dn')]
+    elif sec2.get('d1') is not None and d1 is not None:
+        badge = [(nm, _pct(d1), _t(d1)), (sec2.get('name') or '', _pct(sec2['d1']), _t(sec2['d1']))]
+    else:
+        badge = []
+    return Cut('hook', '오늘의 시장', _fit(p, ex, cap=HOOK_MAX), badge=badge,
                big=_pct(d1), big_label=f"{nm} {lead.get('close'):,.0f}" if lead.get('close') else nm,
                # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥)
                duo=(dict(lab=sec2.get('name'), big=_pct(sec2.get('d1')),
@@ -300,8 +332,9 @@ def cut_breadth(fa: dict) -> Cut | None:
            if len(bh) >= 10 else None)
     if avg is not None:
         bull = rate >= avg
-        p = (f"오른 종목은 {rate:.0f}%로 {len(bh)}거래일 평균을 "
-             f"{'웃돕니다' if bull else '밑돕니다'}.")
+        # 2026-12-02 템포 압축 — '30거래일'은 **화면 카드가 적어 놓는다**('최근 30거래일 평균 46%').
+        #   말로 또 읊으면 숫자를 읽느라 1.5초가 더 든다. 말은 판정만 한다.
+        p = f"오른 종목 {rate:.0f}%, 평균 {'위' if bull else '아래'}입니다."
     else:
         p = f"오른 종목은 {rate:.0f}%입니다."
     rows = fa.get('hilo_weekly') or []
@@ -309,11 +342,11 @@ def cut_breadth(fa: dict) -> Cut | None:
     nh, nl = (rows[-1][1], rows[-1][2]) if rows else (hl.get('nh'), hl.get('nl'))
     ex = []
     if nh is not None and nl is not None:
-        ex.append(f"주간 52주 신저가는 {nl}종입니다." if nl > nh
-                  else f"주간 52주 신고가는 {nh}종입니다.")
+        # '주간 52주' 는 **화면 카드 제목이 그대로 말한다**('주간 52주 신고가 · 신저가').
+        #   말에서 빼야 종목 수가 한도에 밀려 사라지지 않는다(2026-12-02).
+        ex.append(f"신저가 {nl}종." if nl > nh else f"신고가 {nh}종.")
         wk = hl.get('nl_over_nh_weeks')
-        ex.append(f"신저가가 더 많은 주가 {wk}주째입니다." if (nl > nh and wk)
-                  else f"신고가는 {nh}종입니다.")
+        ex.append(f"신저가 우위 {wk}주째." if (nl > nh and wk) else f"신고가 {nh}종.")
     else:                       # 주간 자료가 없는 판 — 그래도 30자는 채운다(린트가 막는다)
         ex.append(f"내린 종목은 {b['down']:,}종입니다." if b.get('down') else
                   f"{b.get('universe', 0):,}종목을 셌습니다.")
@@ -337,14 +370,16 @@ def cut_megacaps(fa: dict) -> Cut | None:
         return None
     top = max(mg, key=lambda x: abs(x.get('d1') or 0))
     up_n = sum(1 for x in mg if (x.get('d1') or 0) >= 0)
+    # 2026-12-02 템포 — 명사형. 긴 문장 둘을 넣으면 **종목 이름이 통째로 빠진다**
+    #   (한도 32자에서 '대형주는 하나도 빠지지 않았습니다.' 19자 + 이름 17자 = 37자).
     if up_n == len(mg):
-        p = '대형주는 하나도 빠지지 않았습니다.'
+        p = '대형주 전원 상승입니다.'
     elif up_n == 0:
-        p = '대형주는 전부 내렸습니다.'
+        p = '대형주 전원 하락입니다.'
     else:
-        p = f"대형주는 {up_n}종이 올랐습니다."
-    ex = [f"{top['name']}{J.i(top['name'])} {_ab(top['d1'])}% "
-          f"{'올랐습니다' if (top.get('d1') or 0) >= 0 else '내렸습니다'}."]
+        p = f"대형주 {up_n}종 상승입니다."
+    ex = [f"{top['name']} {_ab(top['d1'])}% "
+          f"{'상승' if (top.get('d1') or 0) >= 0 else '하락'}."]
     return Cut('breadth', '대형주', _fit(p, ex),
                big=_pct(top.get('d1')), big_label=top['name'],
                note=_note([f"시총 상위 {len(mg)}종",
@@ -370,10 +405,10 @@ def cut_hilo(fa: dict) -> Cut | None:
     ex = []
     if secs and SP.readable(secs[0][0]):
         nm = secs[0][0]
-        ex.append(f"업종은 {nm}{J.i(nm)} 가장 셌습니다.")
+        ex.append(f"업종은 {nm}{J.i(nm)} 선두.")
     dn = fa['sectors_dn'] if fa['regime'] != 'down' else fa['sectors_up']
     if dn and SP.readable(dn[0][0]):
-        ex.append(f"반대로 {dn[0][0]}{J.eun(dn[0][0])} 밀렸습니다.")
+        ex.append(f"반대로 {dn[0][0]}{J.eun(dn[0][0])} 약세.")
     big = (f"{lu['up']}종" if lu.get('up') else
            (f"{secs[0][1]:+.1f}%" if secs else ''))
     lab = ('오늘 상한가' if lu.get('up') else (secs[0][0] if secs else ''))
@@ -415,21 +450,20 @@ def cut_leaders(fa: dict) -> Cut | None:
     if t0 and SP.readable(t0):
         p = f"테마는 {t0}{J.i(t0)} 앞섰습니다."
     elif SP.readable(nm_s):
-        p = f"오늘 돈은 {nm_s}{J.ro(nm_s)} 갔습니다."
+        p = f"돈은 {nm_s}{J.ro(nm_s)} 갔습니다."
     else:
-        p = '오늘 돈이 몰린 곳이 뚜렷했습니다.'
+        p = '돈이 몰린 곳이 뚜렷했습니다.'
     #   ⚠️ **읽을 수 없는 이름은 음성에 넣지 않는다**(2026-12-01 #35) — 이름은 화면에 남는다.
     if gn and SP.readable(gn[0]['name']):
-        ex = [f"{gn[0]['name']}{J.eun(gn[0]['name'])} {_ab(gn[0]['ret'])}% 올랐습니다."]
+        ex = [f"{gn[0]['name']} {_ab(gn[0]['ret'])}% 상승."]
     elif (top := next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None
                        and SP.readable(x.get('lead'))), None)):
-        ex = [f"{top['lead']}{J.i(top['lead'])} {_ab(top['lead_ret'])}% 올랐습니다."]
+        ex = [f"{top['lead']} {_ab(top['lead_ret'])}% 상승."]
     else:
-        ex = [f"업종 전체가 {_ab(lead_s[1], 0)}% "
-              f"{'올랐습니다' if lead_s[1] >= 0 else '내렸습니다'}."]
+        ex = [f"업종 전체 {_ab(lead_s[1], 0)}% " + ("상승." if lead_s[1] >= 0 else "하락.")]
     # 보조줄(개수)은 **카드가 직접 센다**(`card9._leaders_note`) — 넘치면 재료를 덜어 내므로
     #   대본이 미리 셀 수가 없고, 따로 세면 또 어긋난다(2026-12-01 #31 의 병).
-    return Cut('leaders', '돈이 간 곳', _fit(p, ex),
+    return Cut('leaders', '돈이 간 곳', _fit(p, ex, cap=CUT_MAX['leaders']),
                big=_pct(lead_s[1]), big_label=nm_s, note='',
                viz=dict(type='leaders', themes=th, sectors=secs3, stocks=feat, gainers=gn))
 
@@ -566,12 +600,13 @@ def lint(s: Script) -> list:
     if s.cuts:
         if s.cuts[-1].key != 'rule':
             bad.append('마지막 컷이 내 규칙이 아니다 — 결론과 유입이 거기 있다')
-        if not re.search(r'대시보드|사이트', s.cuts[-1].say):
+        # 2026-12-02: CTA 를 줄이면서 '대시보드' 가 빠졌다 — 유입 경로를 가리키는 말이면 된다.
+        if not re.search(r'대시보드|사이트|프로필 링크', s.cuts[-1].say):
             bad.append('마지막 컷에 사이트 안내가 없다 — 쇼츠만 보고 끝난다(유입 0)')
     for i, c in enumerate(s.cuts, 1):
         tag = f'컷{i}({c.key})'
         n = len(c.say)
-        hi = RULE_MAX if c.key == 'rule' else MAX_CH
+        hi = CUT_MAX.get(c.key, MAX_CH)
         if not (MIN_CH <= n <= hi):
             bad.append(f'{tag} {n}자 — {MIN_CH}~{hi}자를 벗어났다: {c.say}')
         if BAN.search(c.say):

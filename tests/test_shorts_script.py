@@ -131,7 +131,8 @@ def test_last_cut_sends_people_to_the_site(name):
     마지막 말이 **사이트에 무엇이 더 있는지**여야 한다. 길이에 밀려 빠지면 린트가 막는다.
     """
     last = SC.build(CASES[name]).cuts[-1]
-    assert '대시보드' in last.say and '무료' in last.say, last.say
+    # 2026-12-02 템포 압축으로 문구가 짧아졌다 — 검사하는 건 **유입 경로와 공짜라는 사실**이다.
+    assert re.search(r'대시보드|프로필 링크', last.say) and '무료' in last.say, last.say
     assert not SC.BAN.search(last.say), '유입 문구가 권유로 넘어갔다'
 
 
@@ -181,7 +182,7 @@ def test_weekly_highs_are_stated_in_the_breadth_cut():
     2026-12-02: 그 말은 컷②('시장 폭')로 옮겼다 — 그 컷의 화면이 상승 비율 + 주간 신고/신저다.
     """
     c = next(x for x in SC.build(CASES['급등·부분허용']).cuts if x.key == 'breadth')
-    assert '신저가' in c.say and '종입니다' in c.say, c.say
+    assert '신저가' in c.say and re.search(r'\d+종', c.say), c.say
 
 
 def test_regime_wording_actually_differs():
@@ -189,7 +190,7 @@ def test_regime_wording_actually_differs():
     up = SC.build(CASES['급등·부분허용'])
     dn = SC.build(CASES['급락·매수중지'])
     assert up.cuts[0].say != dn.cuts[0].say
-    assert '급등했습니다' in up.cuts[0].say and '급락했습니다' in dn.cuts[0].say
+    assert '급등' in up.cuts[0].say and '급락' in dn.cuts[0].say
     assert up.cuts[3].say != dn.cuts[3].say                          # 주도 업종 서술이 다르다
     # 상승장 대본에 하락 서술이 섞이면 안 된다
     joined = ' '.join(c.say for c in up.cuts)
@@ -250,7 +251,8 @@ def test_us_breadth_cut_fills_when_log_is_long_enough():
                           for d in range(1, 31)]
     cuts = SC.build(fa).cuts
     assert [c.viz['type'] for c in cuts] == ['heat', 'b30', 'hilo', 'leaders', 'gauge']
-    assert '30거래일' in next(c for c in cuts if c.key == 'breadth').say
+    # '30거래일'은 화면 카드가 적는다(2026-12-02 템포) — 말은 판정만 한다
+    assert '평균' in next(c for c in cuts if c.key == 'breadth').say
 
 
 def test_us_version_is_five_cuts_not_three():
@@ -270,7 +272,7 @@ def test_us_version_is_five_cuts_not_three():
 
 def test_flat_day_does_not_claim_a_direction():
     s = SC.build(CASES['보합·매수가능'])
-    assert '제자리' in s.cuts[0].say or '움직였는데' in s.cuts[0].say
+    assert '보합' in s.cuts[0].say or '제자리' in s.cuts[0].say
     assert '급하게' not in ' '.join(c.say for c in s.cuts)
 
 

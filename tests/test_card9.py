@@ -202,3 +202,49 @@ def test_no_assembler_truncates_the_video():
             if not (has_apad and has_short):
                 bad.append(f'{f}: 길이 맞추기가 `-af apad -shortest` 가 아니다')
     assert bad == [], '\n'.join(bad)
+
+
+def test_the_image_slot_really_is_the_size_the_code_thinks(tmp_path):
+    """`SHOT_W/SHOT_H` 를 손으로 적어 두면 CSS 를 고칠 때마다 어긋난다 (2026-12-02).
+
+    #43 이 바로 그 사고였다 — 슬롯 높이를 900 으로 어림잡았는데 실제는 700 이어서
+    24% 잘릴 줄 알았던 히트맵이 39% 잘렸다. 그래서 **브라우저에서 재서** 비교한다.
+    컷마다 같은 크기여야 한다는 것도 같이 본다(차니 2: "허용 영역을 고정하라").
+    """
+    from PIL import Image
+    f = tmp_path / 'shot.png'
+    Image.new('RGB', (1290, 1700), 'white').save(f)
+    seen = []
+    with playwright.sync_playwright() as pw:
+        b = C9._launch(pw)
+        pg = b.new_page(viewport={'width': C9.W, 'height': C9.H}, device_scale_factor=1)
+        for say in ('짧은 자막 한 줄입니다.',
+                    '자막이 길어져서 세 줄까지 내려가는 날도 있습니다. 그래도 그림 자리는 같아야 합니다.'):
+            h = C9.html(dict(key='hook', title='오늘의 시장', say=say,
+                             viz=dict(type='shot', path=str(f))), 1, 5, '2026-12-02')
+            p = tmp_path / 'c.html'
+            p.write_text(h, encoding='utf-8')
+            pg.goto(p.as_uri())
+            # ⚠️ `.shot` 은 body 에도 붙는 클래스다 — `.viz .shot` 으로 집어야 한다
+            box = pg.evaluate("() => { const e = document.querySelector('.viz .shot');"
+                              "const r = e.getBoundingClientRect(); return [r.width, r.height]; }")
+            seen.append(box)
+        b.close()
+    for w, h in seen:
+        assert abs(w - C9.SHOT_W) <= C9.SHOT_W * 0.03, f'그림 자리 폭 {w} ≠ SHOT_W {C9.SHOT_W}'
+        assert abs(h - C9.SHOT_H) <= C9.SHOT_H * 0.03, f'그림 자리 높이 {h} ≠ SHOT_H {C9.SHOT_H}'
+    assert abs(seen[0][1] - seen[1][1]) <= 2, f'자막 길이에 따라 그림 자리가 달라진다: {seen}'
+
+
+def test_cut1_carries_the_contrast_badge_and_mid_cuts_carry_a_nudge():
+    """차니 4 — 첫 3초 대비 숫자 · 중간 컷 유입 배지. 둘 다 그림 **위에 겹쳐** 세로를 안 먹는다."""
+    h = C9.html(dict(key='hook', title='오늘의 시장', say='코스피 1.1% 상승. 코스닥도 0.3% 상승.',
+                     badge=[('코스피', '+1.1%', 'up'), ('오른 종목', '44%', 'dn')],
+                     viz=dict(type='heat', rows=[], h=660)), 1, 5, '2026-12-02')
+    assert "class='hookbar'" in h and '+1.1%' in h and '44%' in h
+    assert 'position:absolute' in C9.CSS.split('.hookbar{')[1][:80], '배지가 겹치지 않으면 세로를 먹는다'
+    for key in ('hilo', 'leaders'):
+        g = C9.html(dict(key=key, title='x', say='짧은 자막입니다.', viz={}), 3, 5, '2026-12-02')
+        assert "class='nudge'" in g and '프로필 링크' in g, key
+    g = C9.html(dict(key='breadth', title='x', say='짧은 자막입니다.', viz={}), 2, 5, '2026-12-02')
+    assert "class='nudge'" not in g, '모든 컷에 배지를 달면 배지가 아니라 배경이 된다'

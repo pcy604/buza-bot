@@ -29,16 +29,21 @@ CUT_SHOT = {
     'breadth': (('trend_kr', 'week52_kr', 'newhigh', 'breadth'), '상승 종목 비율과 주간 신고가·신저가'),
     'hilo':    (('flow', 'sector_strong', 'sector_weak', 'breadth'), '수급과 업종'),
     'leaders': (('theme', 'bigcap', 'featured', 'newhigh'), '돈이 간 곳'),
-    'rule':    (('rule', 'breadth'), '이번 주 시장 신호'),
+    #   rule 카드는 꼬리를 46%만 남겨(KEEP) 글자를 키웠다 — 그만큼 짧아져서 뒤에 두 장을 더 받는다.
+    'rule':    (('rule', 'breadth', 'newhigh'), '이번 주 시장 신호'),
 }
 # `ix_duo` 는 캡처 키가 아니라 **합성물**이다 — 코스피·코스닥 카드를 나란히 붙인다.
 DUO = ('ix_kr', 'ix_kq')
 
 
-# 지수 카드에서 **차트까지만** 쓴다. 아래 3줄(5일·1개월·고점)은 쇼츠에서 뺀다 —
-#   그 세 줄이 카드 높이의 1/3을 먹고, 그만큼 히트맵이 잘렸다(2026-12-02 #46 실물).
-#   차니의 1순위는 "히트맵 훨씬 더 크게" 다.
-DUO_KEEP = 0.55
+# 카드에서 **위에서부터 이만큼만** 쓴다(세로 비율). 나머지는 쇼츠에 필요 없는 꼬리다.
+#   ix_* : 이름·지수·등락률·스파크라인까지. 아래 3줄(5일·1개월·고점)은 뺀다.
+#          2026-12-02 차니 2: 0.55 로 두었더니 **스파크라인 아래가 잘렸다**. 0.70 으로 연다.
+#   rule : 판정 한 줄 + 확정/5주선 수치까지. 그 아래 '진행 중·오늘 시장' 10줄은 뺀다
+#          (차니 2: "10줄짜리 작은 본문을 그대로 넣지 말고 핵심 판정 + 5주선 수치만 크게").
+#          잘라낸 만큼 같은 자리에서 글자가 두 배로 커진다.
+KEEP = {'ix_kr': 0.70, 'ix_kq': 0.70, 'rule': 0.46}
+DUO_KEEP = KEEP['ix_kr']      # 옛 이름 — 테스트·문서가 가리킨다
 
 
 
@@ -53,8 +58,8 @@ def _duo(out_dir: Path, got: dict):
     try:
         from PIL import Image
         with Image.open(a) as ia0, Image.open(b) as ib0:
-            ia = ia0.crop((0, 0, ia0.width, int(ia0.height * DUO_KEEP)))
-            ib = ib0.crop((0, 0, ib0.width, int(ib0.height * DUO_KEEP)))
+            ia = Image.open(_keep(a, KEEP['ix_kr'])).convert('RGB')
+            ib = Image.open(_keep(b, KEEP['ix_kq'])).convert('RGB')
             h = max(ia.height, ib.height)
             ia2 = ia.resize((int(ia.width * h / ia.height), h))
             ib2 = ib.resize((int(ib.width * h / ib.height), h))
@@ -77,8 +82,14 @@ def _duo(out_dir: Path, got: dict):
 #   폰 폭이면 카드가 세로로 접혀 쌓기만 하면 그림 자리와 비율이 맞는다.
 WIDE: dict = {}      # 전부 폰 폭. 넓게 찍으면 2열이 되어 클립도 비율도 다 깨진다(#48).
 
-# 그림 자리의 세로/가로 (card9.SHOT_H / SHOT_W). 쌓은 그림을 여기에 맞춘다.
-TARGET = 1240 / 900
+# 그림 자리의 세로/가로. **card9 에서 가져온다** — 손으로 두 군데 적으면 CSS 를 고칠 때
+#   어긋난다(2026-12-02 하단 안전영역을 13% 로 넓히면서 1240 → 1152 가 됐다).
+def _target():
+    from . import card9 as _C9
+    return _C9.SHOT_H / _C9.SHOT_W
+
+
+TARGET = _target()
 MIN_N = {'hook': 2, 'heat': 2}        # 이 컷은 지수 카드와 히트맵을 **둘 다** 넣는다
 LEAD_MAX = {'hook': 0.82, 'heat': 0.82}   # 맨 위 그림이 가질 수 있는 최대 폭 비율
 # 맨 위 그림을 줄일 수 있는 **하한**. 컷①은 지수 카드가 더 줄면 숫자를 못 읽으므로
@@ -89,7 +100,103 @@ LEAD_MIN = {'hook': 0.82, 'heat': 0.82}
 LEAD_MIN_DEF = 0.72
 
 
-def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
+def reconcile(fa: dict, seen: dict) -> dict:
+    """대본 재료를 **화면에서 읽은 값**으로 덮는다 (2026-12-02 차니 1).
+
+    #51 에서 음성은 "테마는 2026 하반기 신규상장이 앞섰습니다" 라고 했는데, 화면의 강세 테마
+    카드에는 고체산화물 연료전지·요소수·페라이트만 있었다. 둘 다 `themes_top` 을 읽지만
+    **읽는 시점이 다르다** — 리포트 재료는 그때 새로 뽑고, 사이트는 배포된 산출물을 본다.
+    필드 이름을 맞추는 걸로는 못 막는다. 쇼츠에 들어가는 그림이 사이트 화면 그 자체이므로,
+    **말도 그 화면에서 읽어** 와야 100% 같다.
+
+    바꾼 항목은 로그에 남긴다 — 조용히 덮으면 왜 달라졌는지 알 수 없다.
+    """
+    if not seen:
+        return fa
+    chg = []
+
+    def _pair(key, cur_name, cur_ret):
+        got = seen.get(key)
+        if not got or not got[0]:
+            return None
+        if got[0] != cur_name:
+            chg.append(f'{key}: {cur_name or "-"} → {got[0]}')
+        return got
+
+    th = list(fa.get('themes_full') or [])
+    if th:
+        got = _pair('theme', (th[0] or {}).get('name'), (th[0] or {}).get('ret'))
+        if got:
+            th[0] = dict(th[0], name=got[0], ret=got[1])
+            # 화면 1위가 바뀌면 그 아래 '구성 종목'은 다른 테마의 것이다 — 지운다.
+            if got[0] != (fa.get('themes_full') or [{}])[0].get('name'):
+                th[0]['members'], th[0]['lead'] = [], []
+            fa = dict(fa, themes_full=th)
+    for key, fld in (('sector_up', 'sectors_up'), ('sector_dn', 'sectors_dn')):
+        rows = list(fa.get(fld) or [])
+        if not rows:
+            continue
+        got = _pair(key, rows[0][0], rows[0][1])
+        if got:
+            rows[0] = (got[0], got[1])
+            fa = dict(fa, **{fld: rows})
+    gn = list(fa.get('gainers') or [])
+    if gn:
+        got = _pair('gainer', (gn[0] or {}).get('name'), (gn[0] or {}).get('ret'))
+        if got:
+            gn[0] = dict(gn[0], name=got[0], ret=got[1])
+            fa = dict(fa, gainers=gn)
+    print('  화면과 맞춤: ' + ('; '.join(chg) if chg else '다를 것 없음'), flush=True)
+    return fa
+
+
+def _keep(path, frac: float, band: float = 0.12):
+    """카드 위에서 frac 만큼만 남긴다 — 꼬리를 버린 만큼 같은 자리에서 글자가 커진다.
+
+    자르는 자리는 **줄과 줄 사이의 빈 줄**로 당긴다(목표의 ±band 안에서 가장 하얀 행).
+    비율만 믿고 자르면 글자 가운데가 잘린다 — 2026-12-02 실측에서 규칙 카드의
+    '확정 코스피 4,915.70' 줄이 반으로 잘렸다. 숫자가 반만 보이는 건 없느니만 못하다.
+    """
+    try:
+        from PIL import Image
+        src = Path(path)
+        with Image.open(src) as im0:
+            im = im0.convert('RGB')
+            h, w = im.height, im.width
+            aim = max(1, int(h * frac))
+            lo, hi = max(1, int(h * (frac - band))), min(h, int(h * (frac + band)))
+            gray = im.convert('L')
+            px = gray.load()
+            step = max(1, w // 120)                       # 가로는 듬성듬성 봐도 충분하다
+            # 카드 **테두리**는 세로로 끝까지 이어진다 — 가장자리를 같이 보면 '완전히 빈 줄'이
+            #   하나도 없어 목표 비율 그대로 잘린다(2026-12-02 실측). 안쪽만 본다.
+            xs = list(range(int(w * 0.06), int(w * 0.94), step))
+            # **연속으로 비어 있는 띠**를 찾는다. 한 줄만 보면 글자의 획 사이를 지나가는 행이
+            #   '하얗다'로 집계돼 숫자가 반으로 잘린다(2026-12-02 실측: 521px = 글자 한가운데).
+            #   글줄 사이의 진짜 여백은 세로로 여러 픽셀 이어진다.
+            NEED = 8
+            empty = [all(px[x, y] >= 250 for x in xs) for y in range(lo, hi)]
+            runs, i = [], 0
+            while i < len(empty):
+                if empty[i]:
+                    j = i
+                    while j < len(empty) and empty[j]:
+                        j += 1
+                    if j - i >= NEED:
+                        runs.append(lo + (i + j) // 2)
+                    i = j
+                else:
+                    i += 1
+            best = min(runs, key=lambda y: abs(y - aim)) if runs else aim
+            out = src.with_name(src.stem + '_keep.png')
+            im.crop((0, 0, w, best)).save(out)
+            return str(out)
+    except Exception as e:
+        print(f'::warning::카드 자르기 실패({path}): {type(e).__name__}: {e}', flush=True)
+        return str(path)
+
+
+def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
     """필요한 캡처만. 돌려주는 값 {쇼츠 키: 경로} — 못 찍은 키는 빠진다.
 
     폭이 다른 것은 따로 찍는다(Streamlit 은 뷰포트를 바꾸면 화면을 다시 그린다 —
@@ -115,6 +222,7 @@ def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
         try:
             from . import shot as SH
             kw = dict(out_dir=out_dir, mkt=mkt)
+            kw['seen'] = seen if seen is not None else {}
             got = SH.shot_cards(ks, width=width, **kw) if width else \
                 SH.shot_cards(ks, mobile=True, **kw)
         except Exception as e:
@@ -127,6 +235,9 @@ def grab(keys, out_dir: Path, mkt: str = 'KR') -> dict:
     duo = _duo(out_dir, raw)
     if duo:
         raw['ix_duo'] = duo
+    for k, frac in KEEP.items():          # 지수 카드는 _duo 가 이미 잘랐다
+        if k in raw and not k.startswith('ix_'):
+            raw[k] = _keep(raw[k], frac)
     out = {}
     for k in {c for cs in need.values() for c in cs}:
         got_paths = [raw[sk] for sk in CUT_SHOT[k][0] if sk in raw]

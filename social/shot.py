@@ -18,6 +18,8 @@ Streamlit Cloud 는 래퍼 페이지 안에 iframe 으로 앱을 띄우므로 �
   → 라벨 대신 **① Streamlit 실행 표시가 사라졌는지 ② 호출자가 원하는 요소가 떴는지** 를 본다.
      라벨은 `label_visibility` 로 언제든 숨겨질 수 있으므로 다시는 기준으로 쓰지 않는다.
 """
+import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -148,12 +150,70 @@ def _page(pw, url, width=1300, height=1100, mobile=False, ready=None, dsf=2):
     return b, p
 
 
+# 캡처 글자 배율 (2026-12-02 차니 3: "모바일 쇼츠 화면에서 너무 작다").
+#   폰 폭 캡처를 9:16 카드 폭(900px)에 맞추면 글자가 작아진다. 사이트 CSS 는 px 고정이라
+#   뷰포트를 넓히면 글자가 **더** 작아진다 — 반대로 `zoom` 으로 키운다.
+#   카드가 그만큼 길어지므로 한 컷에 들어가는 카드 수는 줄어든다(shots._stack 이 알아서 줄인다).
+#   그게 맞는 교환이다 — 8개를 못 읽게 넣느니 4개를 읽히게 넣는다.
+ZOOM = float(os.environ.get('SHOT_ZOOM', '1.3'))
+
+
+def _zoom(p, z: float = None):
+    """사이트 카드(.hm)와 히트맵을 통째로 확대. 실패해도 캡처는 계속한다."""
+    z = ZOOM if z is None else z
+    if z == 1.0:
+        return
+    try:
+        p.evaluate("""(z) => {
+          for (const el of document.querySelectorAll('.hm, .hm-hero')) el.style.zoom = z;
+        }""", z)
+        time.sleep(2)      # 다시 그릴 여유(plotly 포함)
+    except Exception as e:
+        print(f'[글자 키우기 실패 — 원래 크기로] {type(e).__name__}: {e}', file=sys.stderr)
+
+
 def _save(loc, out: Path, pad=10):
     """요소 하나를 파일로. locator.screenshot 이 스크롤·클리핑을 알아서 한다."""
     loc.scroll_into_view_if_needed(timeout=30_000)
     time.sleep(1)
     out.parent.mkdir(parents=True, exist_ok=True)
     loc.screenshot(path=str(out))
+    return out
+
+
+# 화면에서 **직접 읽어 오는** 값 — 쇼츠 음성이 화면과 어긋나지 않게 (2026-12-02 차니 1).
+#   #51 에서 음성은 "테마는 2026 하반기 신규상장이 앞섰습니다" 라고 했는데 화면의 강세 테마
+#   카드에는 고체산화물 연료전지·요소수·페라이트만 있었다. 둘 다 `themes_top` 을 읽지만
+#   **읽는 시점이 다르다**(리포트 재료는 새로 뽑고, 사이트는 배포된 산출물을 본다).
+#   필드 이름을 맞추는 걸로는 못 막는다 — 같은 DOM 에서 읽어야 100% 같다.
+READ_BOX = {
+    'theme':      '강세 테마',
+    'sector_up':  '강세 업종',
+    'sector_dn':  '약세 업종',
+    'gainer':     '상승 상위',
+}
+# '<b>이름</b> +7.2% <em>12/15종 상승</em>' → ('고체산화물 연료전지', 7.2)
+_ROW = re.compile(r'^\s*(.+?)\s+([+-]\d+(?:\.\d+)?)%', re.M)
+
+
+def read_facts(p) -> dict:
+    """지금 화면의 카드에서 1위 이름·등락률을 읽는다. 못 읽은 항목은 빠진다."""
+    out = {}
+    for key, title in READ_BOX.items():
+        try:
+            loc = p.locator('div.hm-box').filter(has_text=title).first
+            if not loc.count():
+                continue
+            txt = loc.inner_text(timeout=5_000)
+            body = txt.split('\n', 1)[1] if '\n' in txt else ''
+            m = _ROW.search(body)
+            if m:
+                # '전력기기 18종 · LS ELECTRIC·효성중공업 ▶' → '전력기기'
+                #   업종 줄은 이름 뒤에 종목 수와 대장주가 붙는다. 테마·상승 상위는 이름뿐이다.
+                nm = re.sub(r'\s+\d+종\b.*$', '', m.group(1)).strip(' ·▶')
+                out[key] = (nm, float(m.group(2)))
+        except Exception as e:
+            print(f'[화면 읽기 실패 {key}] {type(e).__name__}: {e}', file=sys.stderr)
     return out
 
 
@@ -174,8 +234,14 @@ def list_cards(mobile=False) -> list:
         return got, extra
 
 
-def shot_cards(keys=None, mobile=False, out_dir: Path = OUT, mkt: str = 'KR', expect: str = None, width: int = None) -> dict:
-    """🏠 종합 탭 카드를 키별 PNG 로. 돌려주는 값 {키: 경로} — 못 찾은 키는 빠진다."""
+def shot_cards(keys=None, mobile=False, out_dir: Path = OUT, mkt: str = 'KR', expect: str = None,
+               width: int = None, seen: dict = None) -> dict:
+    """🏠 종합 탭 카드를 키별 PNG 로. 돌려주는 값 {키: 경로} — 못 찾은 키는 빠진다.
+
+    `seen` 을 주면 **화면에서 읽은 값**(강세 테마·업종 1위 …)을 거기에 채워 준다.
+    쇼츠 음성이 화면과 어긋나지 않게 하려는 것이다 — `read_facts` 의 주석을 볼 것.
+    """
+    seen = {} if seen is None else seen
     from playwright.sync_api import sync_playwright
     want = list(keys) if keys else list(CARDS) + list(REGIONS) + list(REGION_TEXT)
     done, miss = {}, []
@@ -196,6 +262,9 @@ def shot_cards(keys=None, mobile=False, out_dir: Path = OUT, mkt: str = 'KR', ex
         # 2026-11-26 미국 화면은 주소로 연다(?home=US) — 토글 버튼 클릭이 실패해 미국판에 한국 화면이 찍혔다
         b, p = _page(pw, APP + ('?home=US' if mkt == 'US' else ''), ready='div.hm-box', **size)
         tag = 'm' if mobile else 'w'
+        # 화면 값은 **확대 전에** 읽는다(글자만 커질 뿐 내용은 같지만, 읽기 실패 위험을 줄인다)
+        seen.update(read_facts(p))
+        _zoom(p)
         if expect:
             # 2026-11-26 사이트가 새 결과를 아직 안 읽었으면(배포 직후) 어제 화면을 찍게 된다 — 오늘 날짜가 보일 때까지 다시 연다
             for i in range(4):

@@ -240,7 +240,9 @@ if __name__ == '__main__':   # python -m social.auto dry kr — 쇼츠 생성·�
             import subprocess, json as _json
             rd = Path(os.environ['REVIEW_DIR']); rd.mkdir(parents=True, exist_ok=True)
             from social.voice import ffmpeg as _ff
-            subprocess.run([_ff(), '-y', '-i', str(mp4), '-vf', 'fps=1/3,scale=360:640', str(rd / 'f_%02d.png')], check=True, capture_output=True)
+            # 2026-12-02 — 360x640 은 **글자를 평가할 수 없는 크기**다. 차니가 "글씨가 작다" 를
+            #   지적했을 때 검사자(사람·AI)도 작은 프레임만 보고 있었다. 1/2 크기(540x960)로 올린다.
+            subprocess.run([_ff(), '-y', '-i', str(mp4), '-vf', 'fps=1/3,scale=540:960', str(rd / 'f_%02d.png')], check=True, capture_output=True)
             import shutil as _sh
             _sh.copy(str(mp4), str(rd / 'shorts.mp4'))
             # 2026-11-30 — 영상은 v3 인데 대본만 옛 v2(6컷)를 저장하고 있었다. 검사자가 **다른 대본**을
@@ -255,6 +257,15 @@ if __name__ == '__main__':   # python -m social.auto dry kr — 쇼츠 생성·�
                 _json.dump(dict(version='v2(폴백)', cuts=[dict(title=c[0], subtitles=c[2],
                                                              spoken=S2.spoken(' '.join(c[2]))) for c in cs]),
                            open(rd / 'script.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+            # 사이트 캡처 원본도 같이 둔다 — '왜 잘렸나·왜 작나' 는 합성물이 아니라 **원본**을 봐야 안다.
+            try:
+                sd = Path(mp4).parent / 'shots'
+                if sd.is_dir():
+                    (rd / 'shots').mkdir(exist_ok=True)
+                    for f in sorted(sd.glob('*.png')):
+                        __import__('shutil').copy(str(f), str(rd / 'shots' / f.name))
+            except Exception as e:
+                print('[검사 묶음] 캡처 복사 실패', e)
             print('검사 묶음', rd)
         url = public_url(str(mp4))
         print('URL', url)
