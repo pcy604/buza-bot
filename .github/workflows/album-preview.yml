@@ -21,7 +21,7 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 32   # 2026-12-02 — TTS 한도 대기(65초) + 진단 + 컷 위치 확인이 붙어 20분을 넘겼다(#65 cancelled)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
