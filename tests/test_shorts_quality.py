@@ -949,3 +949,25 @@ def test_the_us_version_does_not_show_korean_charts():
     # 미국판도 컷은 그대로 5개여야 한다 — 그림이 빠져도 직접 그린 그림으로 채운다
     for k in S.CUT_SHOT:
         assert S._for_mkt(S.CUT_SHOT[k][0], 'US'), f'{k}: 미국판에 쓸 캡처가 하나도 없다'
+
+
+def test_the_voice_takes_its_numbers_from_the_screen_when_the_facts_are_empty():
+    """#56 실물 — 컷③ 음성이 "오늘 돈이 몰린 업종이 뚜렷했습니다" 라는 **군말**로 나갔다.
+
+    화면에는 '코스피 외국인 +7,828억' 이 또렷한데 재료(flow_today)가 비어 있었다.
+    쇼츠의 그림이 사이트 화면 그 자체이므로, 말도 그 화면에서 읽어 오면 군말이 사라진다.
+    """
+    from social import script as SC
+    from social import shots as S
+    base = dict(kind='kr', regime='up', flow_today={}, sectors_up=[('전선', 6.4)], sectors_dn=[],
+                themes_full=[], gainers=[], limit_up={}, hilo_weekly=[], us_sectors=[])
+    assert '뚜렷' in SC.cut_hilo(base).say, '이 테스트의 전제(군말)가 깨졌다'
+    fixed = S.reconcile(base, {'flow_fgn': ('외국인', 7828.0)})
+    say = SC.cut_hilo(fixed).say
+    assert '뚜렷' not in say and '7,828억' in say, say
+    # 조 단위도 사람이 쓰는 대로
+    big = S.reconcile(base, {'flow_fgn': ('외국인', 29000.0)})
+    assert '2.9조' in SC.cut_hilo(big).say
+    # 재료에 이미 있으면 덮지 않는다 — 화면 읽기는 **빈 칸을 메우는 것**이지 덮어쓰기가 아니다
+    had = dict(base, flow_today={'외국인': [100.0, '+100억']})
+    assert '100억' in SC.cut_hilo(S.reconcile(had, {'flow_fgn': ('외국인', 9999.0)})).say

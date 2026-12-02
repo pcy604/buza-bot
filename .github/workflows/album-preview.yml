@@ -110,8 +110,6 @@ jobs:
         run: |
           mkdir -p .fonts && bash tools/apt_install.sh fonts-nanum
           cp /usr/share/fonts/truetype/nanum/NanumGothic*.ttf .fonts/ || { echo '::error::나눔폰트 없음 — 한글이 깨진다'; exit 1; }
-          # TTS 진단을 **먼저** 찍는다 — 기계음으로 떨어지면 그 이유가 로그 맨 앞에 있어야 한다.
-          python tools/tts_probe.py || true
           python -m social.auto dry "${{ inputs.kind }}"
           # 묶음을 **먼저** 올린다 (2026-12-01 #33).
           #   텔레그램 발송이 먼저였더니 OWNER_CHAT 이 비어 거기서 멈췄고, 영상을 받을
@@ -128,3 +126,7 @@ jobs:
           #   실패해도 False 를 **돌려줄 뿐 예외를 내지 않는다** → OWNER_CHAT 이 비어도 '영상 발송'이
           #   찍혔다. 보낸 적 없는 것을 보냈다고 적는 로그는 없느니만 못하다. 이제 실패하면 멈춘다.
           python tools/send_review_video.py /tmp/review/shorts.mp4
+          # TTS 진단은 **영상을 만든 뒤**에 찍는다 (2026-12-02).
+          #   앞에 두었더니 진단이 분당 한도를 먼저 써 버려 **영상이 기계음으로 떨어졌다** —
+          #   진단이 진단 대상을 망가뜨린 셈이다. 왜 떨어졌는지는 이 줄이 답한다.
+          python tools/tts_probe.py || true

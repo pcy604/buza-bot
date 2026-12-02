@@ -142,6 +142,14 @@ def reconcile(fa: dict, seen: dict) -> dict:
         if got:
             rows[0] = (got[0], got[1])
             fa = dict(fa, **{fld: rows})
+    # 수급 — 재료가 비어 있을 때만 채운다(화면에서 읽은 값이 유일한 출처가 된다).
+    #   이게 없으면 컷③ 이 "오늘 돈이 몰린 업종이 뚜렷했습니다" 라는 군말로 열린다.
+    fg = seen.get('flow_fgn')
+    if fg and not (fa.get('flow_today') or {}).get('외국인'):
+        amt = fg[1]
+        txt = f"{amt / 1e4:+.1f}조" if abs(amt) >= 1e4 else f"{amt:+,.0f}억"
+        fa = dict(fa, flow_today=dict(fa.get('flow_today') or {}, 외국인=[amt, txt]))
+        chg.append(f'수급(외국인): 화면에서 {txt}')
     gn = list(fa.get('gainers') or [])
     if gn:
         got = _pair('gainer', (gn[0] or {}).get('name'), (gn[0] or {}).get('ret'))

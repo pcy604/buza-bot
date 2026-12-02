@@ -175,6 +175,34 @@ def _timeline(frames: list, secs: list) -> list:
     return rows
 
 
+def media_sec(FF: str, path) -> float:
+    """미디어 길이(초). 못 재면 0.0.
+
+    ⚠️ `FF.replace('ffmpeg', 'ffprobe')` 로 경로를 만들지 말 것 (2026-12-02 실측).
+       이 저장소의 ffmpeg 는 imageio-ffmpeg 가 받아 둔 바이너리라
+       `.../imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.1` 같은 이름이다 —
+       치환하면 **없는 파일**을 가리켜 길이를 못 재고 경고만 찍힌다(그래서 33초짜리를
+       27.9초라고 적었다). ffprobe 가 없으면 ffmpeg 자신에게 묻는다.
+    """
+    import shutil
+    fp = shutil.which('ffprobe')
+    if fp:
+        try:
+            out = subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration',
+                                  '-of', 'csv=p=0', str(path)], capture_output=True, text=True).stdout
+            return float((out or '').strip() or 0)
+        except Exception:
+            pass
+    try:   # ffmpeg 는 반드시 있다 — 헤더를 읽고 'Duration: 00:00:33.27' 을 찍는다
+        err = subprocess.run([FF, '-i', str(path)], capture_output=True, text=True).stderr
+        m = re.search(r'Duration:\s*(\d+):(\d\d):(\d\d(?:\.\d+)?)', err or '')
+        if m:
+            return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    except Exception as e:
+        print(f'::warning::영상 길이를 재지 못했다: {type(e).__name__}: {e}', flush=True)
+    return 0.0
+
+
 def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None,
           facts: dict | None = None, png_only: bool = False) -> dict:
     """대본부터 mp4 까지. 돌려주는 값 {mp4, pngs, script, sec}."""
@@ -236,48 +264,49 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
 
     # ── 프레임 타임라인 — 영상 길이를 음성 길이에 정확히 맞춘다
     rows = _timeline(frames, secs)
-    scale = total / sum(d for _, d in rows)
-    vl = out_dir / '_v.txt'
-    vl.write_text('\n'.join(x for p, d in rows
-                            for x in (f"file '{p.as_posix()}'", f'duration {d * scale:.3f}'))
-                  + f"\nfile '{rows[-1][0].as_posix()}'", encoding='utf-8')
     mp4 = out_dir / f'sihwang_{s.kind}_{s.date}.mp4'
     # ── 느린 줌(켄 번스) — 2026-12-02 차니 5 "멈춘 사진처럼 보이지 않게".
     #   컷마다 따로 인코딩해 붙이는 대신 **전체에 아주 느린 확대** 하나를 건다. 글자가 주인공이라
-    #   폭이 크면 떨려 보인다 — 1.00 → 1.035 (27초에 3.5%) 면 '흐른다'로 읽히고 글자는 멀쩡하다.
+    #   폭이 크면 떨려 보인다 — 1.00 → 1.035 면 '흐른다'로 읽히고 글자는 멀쩡하다.
     #   끄려면 SHORTS_ZOOMPAN=0.
     zp = float(os.environ.get('SHORTS_ZOOMPAN', '0.035'))
-    dur = max(total, 1.0)
     #   ⚠️ **`fps=30` 을 zoompan 앞에 둬야 한다**(2026-12-02 실측). concat 데먹서는 사진마다
     #      `duration` 으로 체류 시간을 주는데, zoompan 은 입력 PTS 를 버리고 `d` 프레임씩만
     #      내보낸다 → 사진 80장이 80프레임(2.7초)이 돼 **24.6초 영상이 3.4초로 잘렸다.**
     #      앞에서 fps 로 실제 프레임을 채워 두면 체류 시간이 보존된다.
-    vf = (f"fps=30,zoompan=z='min(1+{zp}*on/{dur * 30:.0f},{1 + zp:.3f})':d=1"
+    vf = (f"fps=30,zoompan=z='min(1+{zp}*on/{max(total, 1.0) * 30:.0f},{1 + zp:.3f})':d=1"
           f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={C9.W}x{C9.H}:fps=30") if zp > 0 else ''
-    #   ⚠️ ffmpeg 인자는 **한 리스트 안에** 둔다 — `tests/test_card9.py` 가 소스에서 이 호출을
-    #      통째로 찾아 `-af apad -shortest` 인지 검사한다(끝 잘림 재발 방지). 쪼개면 검사를 피한다.
-    _run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(vl), '-i', str(allwav),
-          '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
-          *(('-vf', vf) if vf else ('-s', f'{C9.W}x{C9.H}')),
-          '-af', 'apad', '-shortest', '-c:a', 'aac', '-b:a', '160k', str(mp4)])
-    # ⚠️ 길이 맞추기 — **자르지 않고 늘린다**(2026-12-01).
-    #   프레임 체류 시간은 위 `scale` 로 이미 음성 길이에 맞췄지만, concat 데먹서가 목록 끝
-    #   반복 프레임 때문에 영상을 조금 더 길게 낸다(실측 v2 +3.0초). 그 차이를 `-t`·`-shortest`
-    #   단독으로 자르면 **마지막 컷(결론·CTA)이 날아간다** — 이게 'v1 끝 4.76초 잘림'의 기전이었다.
-    #   `-af apad -shortest` 는 음성이 모자라면 무음으로 늘리고 영상 길이에서 끊는다 → 그림 보존.
-    # ── 만든 영상의 **실제 길이**를 잰다 (2026-12-02).
-    #   지금까지 로그는 '음성 길이'를 쇼츠 길이로 찍었다. 그래서 zoompan 이 프레임 체류 시간을
-    #   먹어 24.6초 영상이 3.4초로 나온 날에도 로그는 "쇼츠 24.6초" 라고 적었다.
-    #   보낸 적 없는 것을 보냈다고 적는 로그와 같은 죄다 — 만든 파일을 직접 묻는다.
-    vsec = 0.0
-    try:
-        vsec = float(subprocess.run(
-            [FF.replace('ffmpeg', 'ffprobe'), '-v', 'error', '-show_entries', 'format=duration',
-             '-of', 'csv=p=0', str(mp4)], capture_output=True, text=True).stdout.strip() or 0)
-    except Exception as e:
-        print(f'::warning::영상 길이를 재지 못했다: {type(e).__name__}: {e}', flush=True)
+
+    # ── 길이 맞추기 — **자르지 않고, 재서 맞춘다** (2026-12-02).
+    #   concat 데먹서는 목록 끝의 반복 프레임 때문에 영상을 더 길게 낸다(실측 +5.4초:
+    #   음성 27.9초인데 파일은 33.3초 — 마지막 화면이 5초 넘게 소리 없이 멈춰 있었다).
+    #   그 차이를 `-t`·`-shortest` 단독으로 자르면 **마지막 컷(결론·CTA)이 날아간다**
+    #   — 'v1 끝 4.76초 잘림'의 기전이 그거였다. 그래서 자르는 대신 **체류 시간을 줄여
+    #   다시 인코딩**한다. 한 번 더 인코딩하는 값은 5초지만, 5초짜리 멈춘 꼬리는 안 남는다.
+    vl = out_dir / '_v.txt'
+    scale, vsec = total / sum(d for _, d in rows), 0.0
+    for k in range(3):
+        vl.write_text('\n'.join(x for p, d in rows
+                                for x in (f"file '{p.as_posix()}'", f'duration {d * scale:.3f}'))
+                      + f"\nfile '{rows[-1][0].as_posix()}'", encoding='utf-8')
+        #   ⚠️ ffmpeg 인자는 **한 리스트 안에** 둔다 — `tests/test_card9.py` 가 소스에서 이 호출을
+        #      통째로 찾아 `-af apad -shortest` 인지 검사한다(끝 잘림 재발 방지). 쪼개면 검사를 피한다.
+        _run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(vl), '-i', str(allwav),
+              '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', '30',
+              *(('-vf', vf) if vf else ('-s', f'{C9.W}x{C9.H}')),
+              '-af', 'apad', '-shortest', '-c:a', 'aac', '-b:a', '160k', str(mp4)])
+        vsec = media_sec(FF, mp4)
+        if not vsec:
+            print('::warning::영상 길이를 못 쟀다 — 길이 맞추기를 건너뛴다', flush=True)
+            break
+        off = vsec - total
+        if abs(off) <= max(0.8, total * 0.04):
+            break
+        print(f'  길이 {vsec:.1f}초 ≠ 음성 {total:.1f}초({off:+.1f}) — '
+              f'체류 시간을 {total / vsec:.3f}배로 줄여 다시 ({k + 1}/3)', flush=True)
+        scale *= total / vsec
     if vsec and abs(vsec - total) > max(1.5, total * 0.1):
-        print(f'::error::영상 {vsec:.1f}초 ≠ 음성 {total:.1f}초 — 어느 한쪽이 잘렸다. '
+        print(f'::error::영상 {vsec:.1f}초 ≠ 음성 {total:.1f}초 — 맞추지 못했다. '
               f'필터(zoompan)가 프레임 체류 시간을 먹었는지 먼저 볼 것.', flush=True)
     for f in (al, vl, raw):
         f.unlink(missing_ok=True)

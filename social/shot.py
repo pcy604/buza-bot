@@ -158,7 +158,7 @@ def _page(pw, url, width=1300, height=1100, mobile=False, ready=None, dsf=2):
 #   뷰포트를 넓히면 글자가 **더** 작아진다 — 반대로 `zoom` 으로 키운다.
 #   카드가 그만큼 길어지므로 한 컷에 들어가는 카드 수는 줄어든다(shots._stack 이 알아서 줄인다).
 #   그게 맞는 교환이다 — 8개를 못 읽게 넣느니 4개를 읽히게 넣는다.
-ZOOM = float(os.environ.get('SHOT_ZOOM', '1.3'))
+ZOOM = float(os.environ.get('SHOT_ZOOM', '1.22'))
 
 
 def _zoom(p, z: float = None):
@@ -194,7 +194,13 @@ READ_BOX = {
     'sector_up':  '강세 업종',
     'sector_dn':  '약세 업종',
     'gainer':     '상승 상위',
+    # 2026-12-02 — 컷③ 음성이 "오늘 돈이 몰린 업종이 뚜렷했습니다" 라는 **군말**로 나갔다.
+    #   화면에는 '코스피 외국인 +7,828억' 이 또렷이 있는데 재료 쪽 flow_today 가 비어 있어서다.
+    #   화면에 있는 숫자를 화면에서 읽어 쓴다 — 그게 이 파일이 존재하는 이유다.
+    'flow':       '수급 — 투자자별 매매',
 }
+# '코스피 외국인 +7,828억 · 외국인 5일 …' → ('코스피 외국인', +7828, '억')
+_FLOW = re.compile(r'코스피\s*외국인\s*([+-][\d,]+)\s*(억|조)')
 # '<b>이름</b> +7.2% <em>12/15종 상승</em>' → ('고체산화물 연료전지', 7.2)
 _ROW = re.compile(r'^\s*(.+?)\s+([+-]\d+(?:\.\d+)?)%', re.M)
 
@@ -204,6 +210,14 @@ def read_facts(p) -> dict:
     out = {}
     for key, title in READ_BOX.items():
         try:
+            if key == 'flow':
+                loc = p.locator('div.hm-box').filter(has_text=title).first
+                if loc.count():
+                    m = _FLOW.search(loc.inner_text(timeout=5_000))
+                    if m:
+                        v = float(m.group(1).replace(',', '')) * (1e4 if m.group(2) == '조' else 1)
+                        out['flow_fgn'] = ('외국인', v)       # 단위: 억원
+                continue
             loc = p.locator('div.hm-box').filter(has_text=title).first
             if not loc.count():
                 continue

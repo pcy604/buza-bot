@@ -289,3 +289,24 @@ def test_a_video_filter_does_not_eat_the_frame_durations(tmp_path):
     src = _P(R.__file__).read_text(encoding="utf-8")
     assert 'fps=30,zoompan' in src, 'zoompan 앞에 fps 가 없으면 영상이 통째로 잘린다'
     assert 'format=duration' in src, '만든 영상의 실제 길이를 재지 않는다'
+
+
+def test_the_finished_video_is_as_long_as_the_voice(tmp_path):
+    """2026-12-02 — 로그는 27.9초인데 파일은 **33.3초**였다. 마지막 화면이 5초 넘게
+    소리 없이 멈춰 있었다는 뜻이다(concat 목록 끝의 반복 프레임).
+
+    `-t` 로 자르면 마지막 컷(결론·CTA)이 날아가므로, **재서 체류 시간을 줄여 다시 만든다.**
+    여기서는 그 되먹임이 소스에 있는지와, 길이 재기가 경로를 추측하지 않는지를 본다.
+    """
+    from pathlib import Path as _P
+    import social.render as R
+    src = _P(R.__file__).read_text(encoding='utf-8')
+    assert "scale *= total / vsec" in src, '길이가 어긋나도 다시 만들지 않는다'
+    assert 'def media_sec' in src and 'Duration:' in src, \
+        'ffprobe 가 없을 때 ffmpeg 자신에게 묻는 길이 없다'
+    # ffprobe 는 **찾아서** 쓴다 — 경로를 치환으로 만들면 imageio 바이너리에서 못 찾는다
+    assert "shutil.which('ffprobe')" in src
+    # (설명 주석에는 그 틀린 방법이 '하지 말 것' 으로 적혀 있다 — 실행되는 줄만 본다)
+    body = [ln for ln in src.splitlines()
+            if ".replace('ffmpeg', 'ffprobe')" in ln and not ln.lstrip().startswith(('#', '⚠', '`'))]
+    assert not body, body
