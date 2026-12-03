@@ -1,61 +1,5 @@
 [
  {
-  "at": "2026-11-26T11:02:44+00:00",
-  "ticker": "089970.KQ",
-  "events": 6,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 48.4
- },
- {
-  "at": "2026-11-26T19:07:58+00:00",
-  "ticker": "AXTI",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 447.4
- },
- {
-  "at": "2026-11-26T19:08:28+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 5,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 29.1,
-  "why": ""
- },
- {
-  "at": "2026-11-26T19:08:29+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 3,
-  "digest": 1,
-  "links_shown": 3,
-  "chars": 1918,
-  "fallback": false
- },
- {
-  "at": "2026-11-26T19:08:45+00:00",
-  "ticker": "031980.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 15.1,
-  "why": "투자자가 알아야 할 실적, 수주, M&A 등 기업 경영상의 주요 사건 관련 보도가 없습니다."
- },
- {
-  "at": "2026-11-26T19:08:46+00:00",
-  "ticker": "031980.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
   "at": "2026-11-26T19:08:51+00:00",
   "ticker": "036930.KQ",
   "lang": "ko",
@@ -1879,5 +1823,62 @@
   "ticker": "LLY",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-03T23:00:42+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 9.5,
+  "why": "새로운 실적, 계약, 규제 등 보유자가 알아야 할 주요 변동 사항이 없습니다."
+ },
+ {
+  "at": "2026-12-03T23:00:44+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-03T23:00:45+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 1.2,
+  "why": "주가 등락 관련 테마주 상승 및 이미 알려진 최대주주 지분 전량 처분 건 외에 새롭게 확인할 만한 실적, 계약, 공시 등의 중요 뉴스가 없습니다."
+ },
+ {
+  "at": "2026-12-03T23:00:46+00:00",
+  "ticker": "089970.KQ",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-03T23:00:54+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 3,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 6.5,
+  "why": ""
+ },
+ {
+  "at": "2026-12-03T23:00:55+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 2,
+  "digest": 1,
+  "links_shown": 2,
+  "chars": 1633,
+  "fallback": false
  }
 ]
