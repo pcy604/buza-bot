@@ -1,51 +1,5 @@
 [
  {
-  "at": "2026-11-25T19:02:59+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 16,
-  "digest": 4,
-  "links_shown": 6,
-  "chars": 3181,
-  "fallback": false
- },
- {
-  "at": "2026-11-25T19:03:08+00:00",
-  "ticker": "LLY",
-  "lang": "ko",
-  "events": 5,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 8.2,
-  "why": ""
- },
- {
-  "at": "2026-11-25T19:03:09+00:00",
-  "ticker": "LLY",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 4,
-  "digest": 1,
-  "links_shown": 4,
-  "chars": 2305,
-  "fallback": false
- },
- {
-  "at": "2026-11-25T23:00:35+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 14,
-  "result": "ok",
-  "digest": 3,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 6.6,
-  "why": ""
- },
- {
   "at": "2026-11-25T23:00:35+00:00",
   "ticker": "TSLA",
   "stage": "send",
@@ -1896,5 +1850,38 @@
   "ticker": "417840.KQ",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-12-03T11:01:11+00:00",
+  "ticker": "373220.KS",
+  "events": 12,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 38.4
+ },
+ {
+  "at": "2026-12-03T11:02:42+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 89.5,
+  "why": "채권 프로필에 관한 일반 정보 외에 투자자가 주목할 만한 주요 기업 이벤트나 뉴스가 없습니다."
+ },
+ {
+  "at": "2026-12-03T11:02:42+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-03T11:08:02+00:00",
+  "ticker": "LLY",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 319.7
  }
 ]
