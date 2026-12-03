@@ -1166,5 +1166,20 @@
    "qna_notable": [],
    "tone": "신중 (제공된 전문 텍스트에 경영진의 구체적 발언 및 수치가 포함되지 않고 웹사이트 내비게이션 메뉴 및 기사 제목만 존재하여 상세한 어조 판단이 제한됨)"
   }
+ },
+ "LLY": {
+  "https://www.fool.com/earnings/call-transcripts/2026/10/29/eli-lilly-lly-q3-2026-earnings-call-transcript/": {
+   "relevant": true,
+   "one_liner": "",
+   "summary": [],
+   "tickers": [],
+   "key_points": [],
+   "actionable": [],
+   "highlights": [
+    "블록버스터 비만 치료제 수요와 강력한 해외 성장에 힘입어 매출이 39% 급증함."
+   ],
+   "qna_notable": [],
+   "tone": "제공된 발췌문이 매우 짧아 경영진의 전반적인 어조를 판단하기에 충분한 표현이나 근거가 부족함."
+  }
  }
 }
