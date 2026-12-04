@@ -30,7 +30,10 @@ from . import speech as SP
 # 컷 길이 — 2026-12-02 차니 5: **전체 25~28초**로 압축한다(#51 은 36.9초였다).
 #   5컷이면 컷당 5~5.6초, 한국어 TTS 가 초당 6.5자쯤이니 **24~36자**다.
 #   예전 목표(35~45자)는 컷당 7.4초라 37초가 나왔다 — 쇼츠에서 그건 느리다.
-MIN_CH, MAX_CH = 20, 32
+# 아래 한도는 **리듬** 기준이지 사실 기준이 아니다. 2026-12-04 #67 에서
+#   '외국인은 6,854억원을 샀습니다.'(19자)가 20자 미달로 **영상을 통째로 막았다.**
+#   완결된 한 문장이 한 글자 짧다고 그날 쇼츠를 못 내는 건 비용이 이득보다 크다.
+MIN_CH, MAX_CH = 18, 32
 # 마지막 문장 — 차니가 정한 문구. 바꾸려면 여기만 고친다.
 #   2026-12-01: '종목' 은 막연하다. **거기 가면 무엇이 있는지**를 적는다 — 쇼츠에서 일부만
 #   보여 준 것(히트맵 전체·특징주·수급)을 그대로 가리켜야 누를 이유가 된다.
@@ -46,11 +49,12 @@ RULE_MAX = 52
 #   leaders : 업종 + **종목 이름 하나**(2026-12-01 차니 "'전선'이 아니라 '가온전선 15.6%'")
 #   rule    : 판정 + CTA. 둘 중 하나라도 빠지면 그 컷이 할 일을 못 한다.
 #   한도를 하나로 두고 깎았더니 그때마다 이것들이 조용히 빠졌다.
-CUT_MAX = {'hook': 42, 'leaders': 36, 'rule': RULE_MAX}
+#   hilo    : 수급 + 업종. 둘 다 실어야 하고, 업종이 빈 날엔 수급 둘째 주체가 들어간다.
+CUT_MAX = {'hook': 42, 'hilo': 36, 'leaders': 36, 'rule': RULE_MAX}
 HOOK_MAX = CUT_MAX['hook']      # 옛 이름 — 테스트가 가리킨다
 # 컷 하나가 6.6~9.4초. 총 길이는 **컷 수에 비례**해서 잰다 — 4컷인데 5컷 기준으로
 #   재면 멀쩡한 대본이 '너무 짧다' 로 막힌다(2026-12-01).
-SEC_LO, SEC_HI = 4.0, 6.4
+SEC_LO, SEC_HI = 3.4, 6.4
 TOTAL_LO, TOTAL_HI = 23.0, 29.0        # 5컷 기준(문서·테스트가 쓰는 값)
 
 # 발행 전 금지어 — 개별 종목 매수·매도 권유(유사투자자문). 사실 기술은 허용.
@@ -306,13 +310,20 @@ def _flow_line(fa: dict) -> tuple:
     ft = fa.get('flow_today') or {}
     rows = [(k, v[0], v[1]) for k, v in ft.items() if isinstance(v, (list, tuple)) and v and v[0] is not None]
     if not rows:
-        return '', ''
-    who, amt, txt = max(rows, key=lambda r: abs(r[1]))
+        return '', '', ''
+    rows.sort(key=lambda r: -abs(r[1]))
+    who, amt, txt = rows[0]
     verb = '샀습니다' if amt >= 0 else '팔았습니다'
     say = f"{who}{J.eun(who)} {txt.lstrip('+-−')}원을 {verb}."
     screen = ' · '.join(f"{k} {v[1]}" for k, v in ft.items()
                         if k in ('외국인', '기관') and isinstance(v, (list, tuple)) and len(v) > 1)
-    return say, screen
+    # 둘째 주체 — 업종 재료가 빈 날에 컷③이 한 문장(19자)으로 쪼그라들어 **대본 린트가
+    #   영상을 통째로 막았다**(2026-12-04 #67). 늘 있는 예비 문장을 하나 들고 있는다.
+    alt = ''
+    if len(rows) > 1:
+        w2, a2, t2 = rows[1]
+        alt = f"{w2} {t2.lstrip('+-−')} {'순매수' if a2 >= 0 else '순매도'}."
+    return say, screen, alt
 
 
 def cut_breadth(fa: dict) -> Cut | None:
@@ -394,7 +405,7 @@ def cut_hilo(fa: dict) -> Cut | None:
     컷 키는 `hilo` 그대로다(캡처 매핑·테스트가 이 키를 쓴다). 내용은 화면과 맞췄다 —
     2026-12-02 까지 화면은 수급·업종인데 말은 주간 신고가였다.
     """
-    say, screen = _flow_line(fa)
+    say, screen, alt = _flow_line(fa)
     secs = (fa['sectors_dn'] if fa['regime'] == 'down' else fa['sectors_up']) \
         or fa['sectors_up'] or fa['sectors_dn'] \
         or sorted(fa.get('us_sectors') or [], key=lambda x: -x[1])[:3]
@@ -418,10 +429,12 @@ def cut_hilo(fa: dict) -> Cut | None:
     dn = fa['sectors_dn'] if fa['regime'] != 'down' else fa['sectors_up']
     if dn and SP.readable(dn[0][0]):
         ex.append(f"반대로 {dn[0][0]}{J.eun(dn[0][0])} 약세.")
+    if alt:
+        ex.append(alt)         # 업종이 비는 날의 예비 — 길이 미달로 영상이 막히지 않게
     big = (f"{lu['up']}종" if lu.get('up') else
            (f"{secs[0][1]:+.1f}%" if secs else ''))
     lab = ('오늘 상한가' if lu.get('up') else (secs[0][0] if secs else ''))
-    return Cut('hilo', '수급과 업종', _fit(p, ex),
+    return Cut('hilo', '수급과 업종', _fit(p, ex, cap=CUT_MAX['hilo']),
                big=big or '-', big_label=lab, big_tone='up' if lu.get('up') else 'auto',
                note=_note([screen, f"하한가 {lu['down']}종" if lu.get('down') is not None else ''],
                           limit=46),

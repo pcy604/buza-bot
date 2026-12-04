@@ -995,3 +995,22 @@ def test_no_card_is_shown_twice_in_one_video():
     assert S.MKT_KEY['US']['flow'] is None
     for k in S.CUT_SHOT:
         assert S._for_mkt(S.CUT_SHOT[k][0], 'US'), f'{k}: 미국판에 쓸 캡처가 하나도 없다'
+
+
+def test_a_sparse_day_does_not_block_the_whole_video():
+    """#67 실물 — 업종 재료가 빈 날 컷③이 '외국인은 6,854억원을 샀습니다.'(19자) 하나가 됐고,
+    20자 미달이라 **대본 린트가 영상을 통째로 막았다.** 그날 쇼츠가 안 나갔다.
+
+    완결된 한 문장이 한 글자 짧다고 발행을 막는 건 비용이 이득보다 크다. 그리고 애초에
+    수급 둘째 주체를 예비로 들고 있으면 그런 날에도 할 말이 남는다.
+    """
+    from social import script as SC
+    sparse = dict(kind='kr', regime='up', sectors_up=[], sectors_dn=[], themes_full=[],
+                  gainers=[], limit_up={}, hilo_weekly=[], us_sectors=[],
+                  flow_today={'외국인': [6854.0, '+6,854억'], '기관': [-4545.0, '-4,545억']})
+    c = SC.cut_hilo(sparse)
+    assert c and len(c.say) >= SC.MIN_CH, (len(c.say), c.say)
+    assert '기관' in c.say, f'둘째 주체를 안 썼다: {c.say}'
+    # 둘째 주체조차 없으면 한 문장이지만, 그래도 막히지는 않아야 한다
+    one = SC.cut_hilo(dict(sparse, flow_today={'외국인': [6854.0, '+6,854억']}))
+    assert one and len(one.say) >= SC.MIN_CH, (len(one.say), one.say)
