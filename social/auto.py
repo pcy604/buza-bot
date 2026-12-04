@@ -164,10 +164,14 @@ def draft_from_market(rec: dict, photos: list) -> list:
         import traceback
         print('[social auto] 쇼츠 실패:', traceback.format_exc()[-1500:])   # 2026-11-30 11-30 판 쇼츠가 조용히 빠졌다 — 로그에 남긴다
         preview.append(f'⚠️ 쇼츠 생성 실패: {tg_esc(type(e).__name__ + ": " + str(e)[:300])}')
-    # 네이버 — API 없음 → 마크다운 초안을 텔레그램으로(복사해 붙여넣기)
+    # 네이버 — API 없음(사람이 복사해 붙여넣는다). 2026-12-04 차니 "메시지 대대적 정리":
+    #   한 판에 3통(영상 · 네이버 초안 3,800자 · SNS 초안)이 오던 걸 2통으로 줄인다.
+    #   네이버 글은 **큐에 넣어 두고** 필요할 때 `/naver` 로 꺼낸다 — 매번 밀어 넣을 글이 아니다.
     try:
+        from .models import Post as _P
         nv = adapt(c, ['naver'])[0].texts[0].replace(DASH, DASH + '?src=naver')
-        tg.send_message(config.OWNER_CHAT, '📗 <b>네이버 블로그 초안</b> (복사해 붙여넣기)\n\n' + tg_esc(nv)[:3800])
+        nid = queue.enqueue(c.slug, _P('naver', [nv], [], note='복사해 붙여넣기'))
+        preview.append(f"<b>[naver #{nid}]</b> 블로그 초안 {len(nv):,}자 — <code>/naver</code> 로 꺼내기")
     except Exception as e:
         import traceback
         print('[social auto] 네이버 초안 실패', traceback.format_exc()[-800:])
@@ -189,7 +193,20 @@ def handle_owner_text(chat, text: str) -> bool:
     """차니(OWNER_CHAT)의 '✅ 발행 #12,13' · '🗑 버리기 #12' · '/ok 12 13' · '/no 12'. 처리했으면 True."""
     if str(chat) != str(config.OWNER_CHAT):
         return False
-    m = _CMD.match((text or '').strip())
+    t = (text or '').strip()
+    if t.lower() in ('/naver', '네이버'):
+        # 2026-12-04 — 초안을 매번 밀어 넣지 않고 필요할 때 꺼낸다(메시지 수 줄이기).
+        from . import queue
+        import tg as _tg
+        rows = [r for r in (queue.list_by(platform='naver') or [])]
+        if not rows:
+            _tg.send_message(chat, '📗 쌓인 네이버 초안이 없다.')
+            return True
+        last = rows[-1]
+        body = (last.get('texts') or [''])[0]
+        _tg.send_message(chat, '📗 <b>네이버 블로그 초안</b> (복사해 붙여넣기)\n\n' + tg_esc(body)[:3800])
+        return True
+    m = _CMD.match(t)
     if not m:
         return False
     ok = bool(m.group(1) and m.group(1).startswith('✅')) or m.group(2) == 'ok'

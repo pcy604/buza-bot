@@ -13,10 +13,11 @@ def get(pid: int):
     r = _sb.table(T).select('*').eq('id', pid).execute()
     return r.data[0] if r.data else None
 
-def list_by(status: str = None, slug: str = None):
+def list_by(status: str = None, slug: str = None, platform: str = None):
     q = _sb.table(T).select('*')
     if status: q = q.eq('status', status)
     if slug:   q = q.eq('content_slug', slug)
+    if platform: q = q.eq('platform', platform)   # 2026-12-04 `/naver` 가 마지막 초안을 꺼낸다
     return q.order('id').execute().data or []
 
 def set_status(pid: int, status: str, external_id: str = None, error: str = None):
