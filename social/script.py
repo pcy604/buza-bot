@@ -406,9 +406,17 @@ def cut_hilo(fa: dict) -> Cut | None:
     2026-12-02 까지 화면은 수급·업종인데 말은 주간 신고가였다.
     """
     say, screen, alt = _flow_line(fa)
-    secs = (fa['sectors_dn'] if fa['regime'] == 'down' else fa['sectors_up']) \
-        or fa['sectors_up'] or fa['sectors_dn'] \
-        or sorted(fa.get('us_sectors') or [], key=lambda x: -x[1])[:3]
+    # ⚠️ 2026-12-04 실물(#69) — 급락일에 `sectors_dn` 을 집어 놓고 "업종은 기타 전기장비가
+    #   선두" 라고 말했다. 화면의 **약세 업종 1위(-11.1%)** 를 선두라고 부른 것이다.
+    #   사실이 뒤집힌다. 강세/약세는 **부호로 판단**하고, 말도 부호에 맞춘다.
+    ups = [x for x in (fa.get('sectors_up') or []) if (x[1] or 0) > 0]
+    dns = [x for x in (fa.get('sectors_dn') or []) if (x[1] or 0) < 0]
+    if not ups and not dns:
+        _us = sorted(fa.get('us_sectors') or [], key=lambda x: -x[1])
+        ups = [x for x in _us if (x[1] or 0) > 0][:3]
+        dns = [x for x in _us if (x[1] or 0) < 0][-3:][::-1]
+    secs = ups or dns          # 말할 주인공 — 오른 업종이 있으면 그쪽, 없으면 내린 쪽
+    lead_up = bool(ups)
     lu = fa.get('limit_up') or {}
     if not say and not secs:
         return None
@@ -417,18 +425,20 @@ def cut_hilo(fa: dict) -> Cut | None:
         p = say
         if secs and SP.readable(secs[0][0]):
             nm = secs[0][0]
-            ex.append(f"업종은 {nm}{J.i(nm)} 선두.")
+            ex.append(f"업종은 {nm}{J.i(nm)} 선두." if lead_up
+                      else f"업종은 {nm}{J.i(nm)} 가장 크게 내렸습니다.")
     elif secs and SP.readable(secs[0][0]):
         # 수급 카드가 없는 판(미국)에서는 **업종이 주어**다. 군말로 열지 않는다 —
         #   "오늘 돈이 몰린 업종이 뚜렷했습니다" 는 아무것도 말하지 않는다(2026-12-02 #59).
         #   등락률까지 붙인다 — 이름만으로는 얼마나 센지 모르고, 20자 하한에도 못 미친다.
         nm = secs[0][0]
-        p = f"업종은 {nm}{J.i(nm)} {_ab(secs[0][1], 0)}%로 가장 셌습니다."
+        p = (f"업종은 {nm}{J.i(nm)} {_ab(secs[0][1], 0)}%로 가장 셌습니다." if lead_up
+             else f"업종은 {nm}{J.i(nm)} {_ab(secs[0][1], 0)}% 내렸습니다.")
     else:
         p = '오늘 돈이 몰린 업종이 뚜렷했습니다.'
-    dn = fa['sectors_dn'] if fa['regime'] != 'down' else fa['sectors_up']
-    if dn and SP.readable(dn[0][0]):
-        ex.append(f"반대로 {dn[0][0]}{J.eun(dn[0][0])} 약세.")
+    other = dns if lead_up else ups      # 반대쪽도 부호로 고른다
+    if other and SP.readable(other[0][0]):
+        ex.append(f"반대로 {other[0][0]}{J.eun(other[0][0])} {'약세' if lead_up else '강세'}.")
     if alt:
         ex.append(alt)         # 업종이 비는 날의 예비 — 길이 미달로 영상이 막히지 않게
     big = (f"{lu['up']}종" if lu.get('up') else

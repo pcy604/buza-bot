@@ -1014,3 +1014,46 @@ def test_a_sparse_day_does_not_block_the_whole_video():
     # 둘째 주체조차 없으면 한 문장이지만, 그래도 막히지는 않아야 한다
     one = SC.cut_hilo(dict(sparse, flow_today={'외국인': [6854.0, '+6,854억']}))
     assert one and len(one.say) >= SC.MIN_CH, (len(one.say), one.say)
+
+
+def test_a_down_day_does_not_call_the_worst_sector_the_leader():
+    """#69 실물(한국 급락일) — 음성이 "업종은 기타 전기장비가 선두" 라고 했는데,
+    화면에서 기타 전기장비는 **약세 업종 1위(-11.1%)** 였다. 사실이 뒤집힌 셈이다.
+
+    강세·약세는 `regime` 이 아니라 **부호**로 판단한다.
+    """
+    from social import script as SC
+    fa = dict(kind='kr', regime='down', themes_full=[], gainers=[], limit_up={},
+              hilo_weekly=[], us_sectors=[], flow_today={'외국인': [6854.0, '+6,854억']},
+              sectors_up=[('가정용 기기', 10.7)], sectors_dn=[('기타 전기장비', -11.1)])
+    say = SC.cut_hilo(fa).say
+    assert '기타 전기장비가 선두' not in say, say
+    assert '가정용 기기' in say, say
+    # 오른 업종이 하나도 없는 날이면 내린 쪽을 말하되 **내렸다고** 말한다
+    only_dn = SC.cut_hilo(dict(fa, sectors_up=[], flow_today={}))
+    assert '내렸' in only_dn.say and '선두' not in only_dn.say, only_dn.say
+
+
+def test_the_screen_fills_an_empty_fact_not_just_corrects_a_wrong_one():
+    """#70 실물(미국판) — 화면엔 강세 업종·상승 상위가 또렷한데 재료가 비어 있어
+    컷③·④가 "돈이 몰린 곳이 뚜렷했습니다" 라는 **군말**로 나갔다.
+    빈 칸이야말로 화면에서 채워야 할 자리다.
+    """
+    from social import script as SC
+    from social import shots as S
+    empty = dict(kind='daily', regime='flat', sectors_up=[], sectors_dn=[], themes_full=[],
+                 gainers=[], limit_up={}, hilo_weekly=[], us_sectors=[], flow_today={})
+    fixed = S.reconcile(empty, {'sector_up': ('IT서비스', 5.6), 'sector_dn': ('광고', -3.9),
+                                'gainer': ('NTSK', 30.8), 'theme': ('반도체', 4.1)})
+    assert fixed['sectors_up'] == [('IT서비스', 5.6)] and fixed['gainers'][0]['name'] == 'NTSK'
+    assert '뚜렷' not in SC.cut_hilo(fixed).say, SC.cut_hilo(fixed).say
+    assert 'NTSK' in SC.cut_leaders(fixed).say or '반도체' in SC.cut_leaders(fixed).say
+
+
+def test_the_index_cards_match_the_market_of_the_video():
+    """#70 실물 — **미국판 제목 옆에 코스피·코스닥 카드**가 붙어 있었다."""
+    from social import shot as SH
+    from social import shots as S
+    assert S._duo_keys('KR') == ('ix_kr', 'ix_kq')
+    assert S._duo_keys('US') == ('ix_sp', 'ix_nq')
+    assert SH.REGION_TEXT['ix_sp'][1] == 'S&P500' and SH.REGION_TEXT['ix_nq'][1] == '나스닥'

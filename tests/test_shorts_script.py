@@ -347,8 +347,17 @@ def test_lint_catches_wrong_last_cut():
     assert any('내 규칙' in x for x in SC.lint(s))
 
 
-def test_lint_catches_unknown_english():
-    assert any('LEX' in x for x in _broken(say='코스피가 4.9% 올랐습니다. SOXL 흐름이 좋았습니다.'))
+def test_unknown_english_is_spelled_out_not_left_raw():
+    """2026-12-04 — 사전에 없는 **대문자 약어·미국 티커**는 한글 철자로 읽는다.
+
+    전엔 음성에서 통째로 뺐는데(그래서 미국판 컷④가 "업종 전체 6% 상승" 군말만 남았다),
+    한국 뉴스가 미국 티커를 읽는 방식이 철자 읽기다. 다만 **회사 이름**(소문자 섞임·6글자
+    이상)은 철자로 읽으면 더 나쁘므로 그대로 두고 린트가 잡는다.
+    """
+    assert SP.read('SOXL 흐름이 좋았습니다.').startswith('에스오엑스엘')
+    assert SP.readable('NTSK') and SP.read('NTSK') == '엔티에스케이'
+    assert not SP.readable('Advanced Micro Devices')
+    assert any('LEX' in x for x in _broken(say='코스피가 4.9% 올랐습니다. Nvidia 흐름이 좋았습니다.'))
 
 
 # ── 음성 변환 ────────────────────────────────────────────────────────────────

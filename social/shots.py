@@ -37,8 +37,13 @@ CUT_SHOT = {
 # `ix_duo` 는 캡처 키가 아니라 **합성물**이다 — 코스피·코스닥 카드를 나란히 붙인다.
 #   이제 컷의 그림이 아니라 **제목 옆 띠**로 쓰인다(`apply` 가 `cut['ixbar']` 에 넣는다).
 DUO = ('ix_kr', 'ix_kq')
+DUO_US = ('ix_sp', 'ix_nq')        # 미국판은 S&P500·나스닥(2026-12-04 #70 — 코스피가 붙어 있었다)
 # 어떤 컷의 후보에도 없지만 **늘 찍는** 것 — 제목 옆 지수 카드 재료다.
 ALWAYS = DUO
+
+
+def _duo_keys(mkt: str):
+    return DUO_US if mkt == 'US' else DUO
 
 
 # 카드에서 **위에서부터 이만큼만** 쓴다(세로 비율). 나머지는 쇼츠에 필요 없는 꼬리다.
@@ -52,19 +57,20 @@ DUO_KEEP = KEEP['ix_kr']      # 옛 이름 — 테스트·문서가 가리킨다
 
 
 
-def _duo(out_dir: Path, got: dict):
+def _duo(out_dir: Path, got: dict, mkt: str = 'KR'):
     """코스피·코스닥 카드 두 장을 **나란히** 한 장으로 (차니: 히트맵 위에 이쁘게).
 
     각 카드는 위에서 DUO_KEEP 만큼만 쓴다 — 이름·지수·등락률·차트까지.
     """
-    a, b = got.get('ix_kr'), got.get('ix_kq')
+    ka, kb = _duo_keys(mkt)
+    a, b = got.get(ka), got.get(kb)
     if not (a and b):
         return a or b
     try:
         from PIL import Image
         with Image.open(a) as ia0, Image.open(b) as ib0:
             ia = Image.open(_keep(a, KEEP['ix_kr'])).convert('RGB')
-            ib = Image.open(_keep(b, KEEP['ix_kq'])).convert('RGB')
+            ib = Image.open(_keep(b, KEEP['ix_kr'])).convert('RGB')
             h = max(ia.height, ib.height)
             ia2 = ia.resize((int(ia.width * h / ia.height), h))
             ib2 = ib.resize((int(ib.width * h / ib.height), h))
@@ -122,30 +128,36 @@ def reconcile(fa: dict, seen: dict) -> dict:
         return fa
     chg = []
 
-    def _pair(key, cur_name, cur_ret):
+    def _pair(key, cur_name):
         got = seen.get(key)
         if not got or not got[0]:
             return None
         if got[0] != cur_name:
-            chg.append(f'{key}: {cur_name or "-"} → {got[0]}')
+            chg.append(f'{key}: {cur_name or "(비어 있음)"} → {got[0]}')
         return got
 
+    # ⚠️ 2026-12-04 #70 — 재료가 **비어 있으면** 그냥 넘어갔다. 그래서 미국판 컷③·④가
+    #   화면에 강세 업종·상승 상위가 또렷한데도 "돈이 몰린 곳이 뚜렷했습니다" 라는
+    #   군말로 나갔다. 빈 칸이야말로 화면에서 채워야 할 자리다.
     th = list(fa.get('themes_full') or [])
-    if th:
-        got = _pair('theme', (th[0] or {}).get('name'), (th[0] or {}).get('ret'))
-        if got:
+    got = _pair('theme', (th[0] or {}).get('name') if th else None)
+    if got:
+        if th:
+            same = got[0] == (th[0] or {}).get('name')
             th[0] = dict(th[0], name=got[0], ret=got[1])
-            # 화면 1위가 바뀌면 그 아래 '구성 종목'은 다른 테마의 것이다 — 지운다.
-            if got[0] != (fa.get('themes_full') or [{}])[0].get('name'):
+            if not same:   # 화면 1위가 바뀌면 그 아래 '구성 종목'은 다른 테마의 것이다
                 th[0]['members'], th[0]['lead'] = [], []
-            fa = dict(fa, themes_full=th)
+        else:
+            th = [dict(name=got[0], ret=got[1], n=None, up=None, members=[], lead=[])]
+        fa = dict(fa, themes_full=th)
     for key, fld in (('sector_up', 'sectors_up'), ('sector_dn', 'sectors_dn')):
         rows = list(fa.get(fld) or [])
-        if not rows:
-            continue
-        got = _pair(key, rows[0][0], rows[0][1])
+        got = _pair(key, rows[0][0] if rows else None)
         if got:
-            rows[0] = (got[0], got[1])
+            if rows:
+                rows[0] = (got[0], got[1])
+            else:
+                rows = [(got[0], got[1])]
             fa = dict(fa, **{fld: rows})
     # 수급 — 재료가 비어 있을 때만 채운다(화면에서 읽은 값이 유일한 출처가 된다).
     #   이게 없으면 컷③ 이 "오늘 돈이 몰린 업종이 뚜렷했습니다" 라는 군말로 열린다.
@@ -156,11 +168,13 @@ def reconcile(fa: dict, seen: dict) -> dict:
         fa = dict(fa, flow_today=dict(fa.get('flow_today') or {}, 외국인=[amt, txt]))
         chg.append(f'수급(외국인): 화면에서 {txt}')
     gn = list(fa.get('gainers') or [])
-    if gn:
-        got = _pair('gainer', (gn[0] or {}).get('name'), (gn[0] or {}).get('ret'))
-        if got:
+    got = _pair('gainer', (gn[0] or {}).get('name') if gn else None)
+    if got:
+        if gn:
             gn[0] = dict(gn[0], name=got[0], ret=got[1])
-            fa = dict(fa, gainers=gn)
+        else:
+            gn = [dict(name=got[0], ret=got[1])]
+        fa = dict(fa, gainers=gn)
     print('  화면과 맞춤: ' + ('; '.join(chg) if chg else '다를 것 없음'), flush=True)
     return fa
 
@@ -239,7 +253,7 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
     if os.environ.get('SHORTS_NOSHOT'):
         return {}
     need = {}                       # 캡처 키 → 그 키를 쓰는 쇼츠 컷들
-    for sk in ALWAYS:
+    for sk in _duo_keys(mkt):
         need.setdefault(sk, set())
     for k in keys:
         if k not in CUT_SHOT:
@@ -268,7 +282,7 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
         for k, v in (got or {}).items():
             if k in need and v and Path(v).exists():
                 raw[k] = str(v)
-    duo = _duo(out_dir, raw)
+    duo = _duo(out_dir, raw, mkt)
     for k, frac in KEEP.items():          # 지수 카드는 _duo 가 이미 잘랐다
         if k in raw and not k.startswith('ix_'):
             raw[k] = _keep(raw[k], frac)
@@ -280,8 +294,11 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
         # 안 쓴 것 먼저, 이미 쓴 것은 **뒤에 예비로**. `_stack` 은 자리가 찰 때까지만 담으므로
         #   예비는 자리가 남을 때만 들어간다. 2026-12-04 #68: 겹침을 막았더니 컷⑤가
         #   규칙 카드 한 장(자리의 45%)만 남아 아래가 하얗게 비었다.
+        #   예비(이미 쓴 카드)는 **한 장까지만** 빌린다. 2026-12-04 #70 에서 미국판의
+        #   '52주 신고가' 가 컷②·④·⑤ 세 곳에 똑같이 나왔다 — 그러면 "전체는 사이트에"
+        #   라는 말이 거짓말처럼 보인다. 빈자리를 메우는 용도지 내용을 늘리는 용도가 아니다.
         fresh = [sk for sk in keys if sk not in used]
-        keys = fresh + [sk for sk in keys if sk not in fresh]
+        keys = fresh + [sk for sk in keys if sk not in fresh][:1]
         used.update(fresh)
         got_paths = [raw[sk] for sk in keys]
         if got_paths:
