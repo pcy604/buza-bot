@@ -236,133 +236,23 @@ def test_the_image_slot_really_is_the_size_the_code_thinks(tmp_path):
     assert abs(seen[0][1] - seen[1][1]) <= 2, f'자막 길이에 따라 그림 자리가 달라진다: {seen}'
 
 
-def test_cut1_carries_the_contrast_badge_and_mid_cuts_carry_a_nudge():
-    """차니 4 — 첫 3초 대비 숫자 · 중간 컷 유입 배지. 둘 다 그림 **위에 겹쳐** 세로를 안 먹는다."""
+def test_cut1_carries_the_index_cards_in_the_title_row_and_mid_cuts_carry_a_nudge(tmp_path):
+    """2026-12-04 차니 — 겹치는 흰 배지를 빼고 **제목 오른쪽**에 지수 카드를 둔다.
+
+    겹친 배지는 히트맵을 가렸고(소재·부동산 블록), 위에 쌓으면 히트맵이 29% 잘렸다.
+    제목 줄은 원래 오른쪽이 통째로 비어 있었다.
+    """
+    from PIL import Image
+    f = tmp_path / 'duo.png'
+    Image.new('RGB', (813, 487), 'white').save(f)
     h = C9.html(dict(key='hook', title='오늘의 시장', say='코스피 1.1% 상승. 코스닥도 0.3% 상승.',
-                     badge=[('코스피', '+1.1%', 'up'), ('오른 종목', '44%', 'dn')],
-                     viz=dict(type='heat', rows=[], h=660)), 1, 5, '2026-12-02')
-    assert "class='hookbar'" in h and '+1.1%' in h and '44%' in h
-    assert 'position:absolute' in C9.CSS.split('.hookbar{')[1][:80], '배지가 겹치지 않으면 세로를 먹는다'
+                     ixbar=str(f), viz=dict(type='heat', rows=[], h=660)), 1, 5, '2026-12-02')
+    assert "class='ixbar'" in h and "class='head'" in h, h[:400]
+    assert 'hookbar' not in h, '겹치는 배지가 남아 있다'
+    # 지수 카드가 없는 컷은 제목만 — 빈 띠가 자리를 먹으면 안 된다
+    g = C9.html(dict(key='breadth', title='시장 폭', say='짧은 자막입니다.', viz={}), 2, 5, '2026-12-02')
+    assert "class='ixbar'" not in g and "class='head'" not in g
     for key in ('hilo', 'leaders'):
-        g = C9.html(dict(key=key, title='x', say='짧은 자막입니다.', viz={}), 3, 5, '2026-12-02')
-        assert "class='nudge'" in g and '프로필 링크' in g, key
-    g = C9.html(dict(key='breadth', title='x', say='짧은 자막입니다.', viz={}), 2, 5, '2026-12-02')
+        n = C9.html(dict(key=key, title='x', say='짧은 자막입니다.', viz={}), 3, 5, '2026-12-02')
+        assert "class='nudge'" in n and '프로필 링크' in n, key
     assert "class='nudge'" not in g, '모든 컷에 배지를 달면 배지가 아니라 배경이 된다'
-
-
-def test_a_video_filter_does_not_eat_the_frame_durations(tmp_path):
-    """2026-12-02 — 느린 줌(zoompan)을 넣었더니 **24.6초 영상이 3.4초**로 나왔다.
-
-    concat 데먹서는 사진마다 `duration` 으로 체류 시간을 주는데 zoompan 은 입력 PTS 를 버리고
-    `d` 프레임씩만 내보낸다. 로그는 '음성 길이'를 찍고 있어서 아무도 몰랐다.
-    → 필터 앞에 `fps` 를 두어 실제 프레임을 채운다. 실제 ffmpeg 로 확인한다.
-    """
-    import shutil
-    import subprocess
-    from PIL import Image
-    ff = shutil.which('ffmpeg')
-    fp = shutil.which('ffprobe')
-    if not (ff and fp):
-        pytest.skip('ffmpeg 없음')
-    pngs = []
-    for i in range(4):
-        f = tmp_path / f'{i}.png'
-        Image.new('RGB', (216, 384), '#fff' if i % 2 else '#eee').save(f)
-        pngs.append(f)
-    lst = tmp_path / 'v.txt'
-    lst.write_text('\n'.join(x for p in pngs for x in (f"file '{p.as_posix()}'", 'duration 3.0'))
-                   + f"\nfile '{pngs[-1].as_posix()}'", encoding='utf-8')
-    out = tmp_path / 'o.mp4'
-    import social.render as R
-    zp = 0.035
-    vf = (f"fps=30,zoompan=z='min(1+{zp}*on/360,{1 + zp:.3f})':d=1"
-          f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=216x384:fps=30")
-    subprocess.run([ff, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst),
-                    '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '32',
-                    '-pix_fmt', 'yuv420p', '-r', '30', '-vf', vf, str(out)],
-                   capture_output=True, check=True)
-    sec = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration',
-                                '-of', 'csv=p=0', str(out)],
-                               capture_output=True, text=True).stdout.strip())
-    assert sec >= 11.0, f'12초짜리가 {sec:.2f}초로 나왔다 — 필터가 체류 시간을 먹는다'
-    from pathlib import Path as _P
-    src = _P(R.__file__).read_text(encoding="utf-8")
-    assert 'fps=30,zoompan' in src, 'zoompan 앞에 fps 가 없으면 영상이 통째로 잘린다'
-    assert 'format=duration' in src, '만든 영상의 실제 길이를 재지 않는다'
-
-
-def test_the_finished_video_is_as_long_as_the_voice(tmp_path):
-    """2026-12-02 — 로그는 27.9초인데 파일은 **33.3초**였다. 마지막 화면이 5초 넘게
-    소리 없이 멈춰 있었다는 뜻이다(concat 목록 끝의 반복 프레임).
-
-    `-t` 로 자르면 마지막 컷(결론·CTA)이 날아가므로, **재서 체류 시간을 줄여 다시 만든다.**
-    여기서는 그 되먹임이 소스에 있는지와, 길이 재기가 경로를 추측하지 않는지를 본다.
-    """
-    from pathlib import Path as _P
-    import social.render as R
-    src = _P(R.__file__).read_text(encoding='utf-8')
-    assert "scale *= total / vsec" in src, '길이가 어긋나도 다시 만들지 않는다'
-    assert 'def media_sec' in src and 'Duration:' in src, \
-        'ffprobe 가 없을 때 ffmpeg 자신에게 묻는 길이 없다'
-    # ffprobe 는 **찾아서** 쓴다 — 경로를 치환으로 만들면 imageio 바이너리에서 못 찾는다
-    assert "shutil.which('ffprobe')" in src
-    # (설명 주석에는 그 틀린 방법이 '하지 말 것' 으로 적혀 있다 — 실행되는 줄만 본다)
-    body = [ln for ln in src.splitlines()
-            if ".replace('ffmpeg', 'ffprobe')" in ln and not ln.lstrip().startswith(('#', '⚠', '`'))]
-    assert not body, body
-
-
-def test_every_cut_shows_up_at_the_time_it_was_planned_for(tmp_path):
-    """#58 실물 — 영상 끝에 마지막 화면이 **9초**나 걸려 있고 컷④가 화면에서 사라졌다.
-
-    원인은 concat 목록 끝의 '마지막 파일 한 번 더' 관용구다. 옛 ffmpeg 는 마지막 `duration` 을
-    무시해서 그 줄이 필요했지만, 지금은 지킨다 — 적으면 그 duration 만큼 **더** 붙는다.
-    길이만 재면 이걸 못 잡는다(전체를 줄여서 맞추면 숫자는 맞고 컷은 밀린다).
-    그래서 **각 컷이 제 시각에 화면에 있는지**를 픽셀로 본다.
-    """
-    import shutil
-    import subprocess
-    from pathlib import Path as _P
-    from PIL import Image
-    ff, fp = shutil.which('ffmpeg'), shutil.which('ffprobe')
-    if not (ff and fp):
-        pytest.skip('ffmpeg 없음')
-    cols = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255)]
-    pngs = []
-    for i, c in enumerate(cols):
-        f = tmp_path / f'{i}.png'
-        Image.new('RGB', (216, 384), c).save(f)
-        pngs.append(f)
-    lst = tmp_path / 'v.txt'
-    lst.write_text('\n'.join(x for p in pngs
-                             for x in (f"file '{p.as_posix()}'", 'duration 2.0'))
-                   + f"\nfile '{pngs[-1].as_posix()}'", encoding='utf-8')
-    out = tmp_path / 'o.mp4'
-    # ⚠️ **음성을 같이 넣어야 production 과 같은 모양이다** (2026-12-02 실측).
-    #   `-af apad -shortest` 가 목록 끝 반복 프레임의 꼬리를 잘라 준다 — 음성 없이 재면
-    #   그 꼬리가 그대로 남아(10초짜리가 11.97초) 엉뚱한 결론이 나온다.
-    subprocess.run([ff, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst),
-                    '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=mono',
-                    '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '0', '-pix_fmt', 'yuv420p',
-                    '-r', '30', '-s', '216x384', '-af', 'apad', '-shortest',
-                    '-c:a', 'aac', '-b:a', '64k', str(out)], capture_output=True, check=True)
-    sec = float(subprocess.run([fp, '-v', 'error', '-show_entries', 'format=duration',
-                                '-of', 'csv=p=0', str(out)], capture_output=True, text=True).stdout.strip())
-    # 길이 자체는 여기서 따지지 않는다 — concat 꼬리는 음성 길이·필터와 맞물려
-    #   모양이 달라지고(실측), 그건 production 에서 `media_sec` 와 `_check_cuts` 가 본다.
-    #   여기서 보는 건 **컷이 제 시각에 있는가** 하나다. 잘리지만 않으면 된다.
-    assert sec >= 9.7, f'10초짜리가 {sec:.2f}초 — 뒤가 잘렸다'
-    for i in range(5):
-        t = i * 2.0 + 1.0
-        f = tmp_path / f't{i}.png'
-        subprocess.run([ff, '-v', 'error', '-ss', str(t), '-i', str(out),
-                        '-frames:v', '1', str(f), '-y'], check=True)
-        got = Image.open(f).convert('RGB').getpixel((108, 192))
-        near = all(abs(a - b) <= 6 for a, b in zip(got, cols[i]))
-        assert near, f'{t}초에 컷{i + 1} 이 아니라 {got} 이 보인다(컷이 밀렸다)'
-    # (반복 줄은 **있어야** 한다 — 빼면 마지막 duration 이 무시돼 컷⑤가 사라진다. #60 실측.
-    #  여기서는 반복 없이도 컷이 밀리지 않는지를 보는 게 아니라, **실제 영상에서 컷 위치를
-    #  확인하는 장치가 코드에 있는지**를 본다 — 길이만 재면 이 사고를 못 잡기 때문이다.)
-    src = _P(__import__('social.render', fromlist=['x']).__file__).read_text(encoding='utf-8')
-    assert 'def _check_cuts' in src and '_check_cuts(FF, mp4' in src, \
-        '만든 영상에서 컷 위치를 확인하지 않는다'

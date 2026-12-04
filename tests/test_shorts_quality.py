@@ -566,8 +566,7 @@ def test_capture_replaces_the_drawn_viz_and_keeps_it_as_fallback():
             dict(key='hilo', viz=dict(type='hilo', rows=[]))]
     n = apply(cuts, {'heat': '/tmp/a.png'})
     assert n == 1
-    assert cuts[0]['viz'] == dict(type='shot', path='/tmp/a.png',
-                                  caption='지수와 업종 히트맵')
+    assert cuts[0]['viz'] == dict(type='shot', path='/tmp/a.png', caption='업종 히트맵')
     assert cuts[0]['viz_drawn']['type'] == 'heat', '직접 그린 그림은 되돌아갈 자리로 남겨 둔다'
     assert cuts[1]['viz']['type'] == 'hilo', '캡처가 없는 컷은 그대로 직접 그린다'
 
@@ -794,12 +793,19 @@ def test_multiple_captures_are_merged_into_one_image(tmp_path):
     assert _stack(tmp_path, 'k', []) is None
 
 
-def test_cut1_carries_the_index_cards_and_the_heatmap():
-    """차니 ①: 코스피·코스닥 차트 카드를 히트맵 **위에** 넣는다."""
-    from social.shots import CUT_SHOT, DUO
-    keys = CUT_SHOT['heat'][0]
-    assert keys[0] == 'ix_duo' and 'heatmap' in keys, keys
-    assert DUO == ('ix_kr', 'ix_kq')
+def test_cut1_carries_the_index_cards_beside_the_title_not_above_the_heatmap():
+    """2026-12-04 차니 — 지수 카드는 **제목 오른쪽**으로. 그림 자리는 히트맵이 통째로 쓴다.
+
+    히트맵 위에 쌓던 때는 아래가 29% 잘렸다(#62). 제목 줄은 원래 오른쪽이 비어 있었으므로
+    거길 쓰면 히트맵에서 뺏는 세로가 훨씬 적다.
+    """
+    from social.shots import ALWAYS, CUT_SHOT, DUO, apply
+    assert CUT_SHOT['heat'][0] == ('heatmap',), CUT_SHOT['heat'][0]
+    assert DUO == ('ix_kr', 'ix_kq') and ALWAYS == DUO, '지수 카드를 안 찍으면 띠가 빈다'
+    cuts = [dict(key='hook', viz={})]
+    apply(cuts, {'heat': '/tmp/h.png', '_ixbar': '/tmp/duo.png'})
+    assert cuts[0]['ixbar'] == '/tmp/duo.png'
+    assert cuts[0]['viz']['path'] == '/tmp/h.png'
 
 
 def test_page2_is_breadth_then_weekly_highs_korea_only():

@@ -68,6 +68,9 @@ SITE = _site()
 # 2026-12-02 차니 2 — **유튜브 쇼츠·릴스 하단 UI**(채널명·버튼)에 자막이 가리지 않게
 #   바닥에서 13%(250px)를 비운다. 전에는 148px(7.7%)이라 자막 아래가 UI 에 걸쳤다.
 BOTTOM_SAFE = 250
+# 제목 옆 지수 카드의 **폭**(높이는 비율대로 따라온다 — 두 장 나란히라 가로 1.7:1 쯤).
+#   제목('오늘의 시장' 58px ≈ 300px) + 간격 24 + 520 = 844 < 본문 폭 864. 넘치면 _fit_page 가 줄인다.
+IX_W = 520
 FOOT_H = 300          # 자막 상자 자리 — **모든 컷에서 같은 높이**. 그래야 그림 자리도 같다.
 SAFE = dict(left=40, right=940, top=76, bottom=H - BOTTOM_SAFE)
 FPS = 30
@@ -196,21 +199,17 @@ body.wide .viz{margin-top:22px}
 .row.dn .track i,.row.dn .vl{color:var(--dn)} .row.dn .track i{background:var(--dn)}
 .zero{position:absolute;top:-10px;bottom:-10px;width:3px;background:var(--line)}
 .spark{width:100%%;flex:1 1 auto;min-height:240px;max-height:420px;display:block}
-/* ── 첫 3초 훅 배지 (2026-12-02 차니 4) ──────────────────────────────
-   컷①은 정적인 카드뿐이라 스크롤을 멈추는 힘이 약했다. **대비되는 두 숫자**를
-   그림 위에 겹쳐 박는다. 겹쳐 두는 이유는 세로를 한 픽셀도 안 먹기 때문이다 —
-   9:16 에서 높이를 내주면 히트맵이 그만큼 잘린다. */
- /* 2026-12-02 실측 — top:0 에 두었더니 코스피·코스닥 카드의 지수값을 **가렸다**.
-    아래로 내린다. 그 자리(히트맵 맨 아랫줄)는 칸이 너무 작아 어차피 못 읽는 영역이다. */
-.hookbar{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;gap:18px;
-         animation:pop .36s cubic-bezier(.2,.9,.25,1) .04s both}
-.hookbar .hb{flex:1 1 0;background:rgba(255,255,255,.95);border-radius:18px;padding:14px 22px;
-             box-shadow:0 3px 18px rgba(22,24,29,.14)}
-.hookbar .hb u{display:block;font-size:28px;font-weight:700;color:var(--ink3);text-decoration:none}
-.hookbar .hb b{display:block;font-size:62px;font-weight:900;letter-spacing:-.035em;line-height:1.08;
-                font-variant-numeric:tabular-nums}
-.hookbar .hb.up b{color:var(--up)} .hookbar .hb.dn b{color:var(--dn)} .hookbar .hb.flat b{color:var(--ink)}
-.hookbar .vs{align-self:center;font-size:30px;font-weight:900;color:var(--ink3)}
+/* ── 제목 줄 오른쪽의 지수 카드 (2026-12-04 차니) ─────────────────────
+   2026-12-02 에는 대비 두 숫자를 그림 **위에 겹쳐** 놓았는데, 히트맵을 가렸다.
+   대신 **제목 옆 빈자리**에 코스피·코스닥(미국은 S&P500·나스닥) 카드를 둔다.
+   제목은 한 줄이라 오른쪽이 늘 비어 있었다 — 거길 쓰면 히트맵에서 뺏는 세로가
+   거의 없다(제목 줄이 조금 높아질 뿐). 상승 종목 비율은 뺐다(차니).
+   그림은 사이트의 그 지수 카드 캡처 그대로다 — 차트까지 들어간다. */
+.head{display:flex;align-items:flex-end;gap:24px;flex:0 0 auto;margin-top:18px}
+.head h1{margin-top:0;flex:1 1 auto;min-width:0}
+.ixbar{flex:0 0 %(ixw)dpx;animation:pop .36s cubic-bezier(.2,.9,.25,1) .04s both}
+.ixbar img{width:100%%;height:auto;display:block;border-radius:12px;
+           box-shadow:0 2px 12px rgba(22,24,29,.10)}
 /* 중간 컷 유입 넛지 (차니 4) — 마지막 컷에만 두면 거기까지 안 본 사람은 길을 모른다 */
 .nudge{position:absolute;right:0;bottom:0;z-index:3;background:rgba(22,24,29,.86);color:#fff;
        font-size:27px;font-weight:800;padding:11px 20px;border-radius:999px;letter-spacing:-.01em;
@@ -980,19 +979,22 @@ def _nudge(cut: dict) -> str:
     return f"<div class='nudge'>{_esc(t)}</div>" if t else ''
 
 
-def _hookbar(cut: dict) -> str:
-    """컷① 위에 겹치는 **대비 두 숫자** (차니 4: "스크롤을 멈추는 힘").
+def _head(cut: dict) -> str:
+    """제목 줄 — 제목 + (있으면) **오른쪽에 지수 카드**.
 
-    `badge` 는 [(라벨, 값, 색), …] 2개다. 대본이 만든다 — 화면에 쓰는 숫자와 말하는 숫자가
-    같은 곳에서 나와야 어긋나지 않는다.
+    2026-12-04 차니: 겹치는 흰 배지를 빼고, 제목 오른쪽 빈자리에 코스피·코스닥
+    (미국은 S&P500·나스닥) 카드를 넣는다. 상승 종목 비율은 뺀다.
+    제목 줄은 원래 오른쪽이 통째로 비어 있었으므로, 히트맵에서 뺏는 세로는
+    제목 줄이 높아지는 만큼(=IX_H − 제목 높이)뿐이다.
     """
-    bs = cut.get('badge') or []
-    if len(bs) < 2:
+    t = cut.get('title')
+    if not t:
         return ''
-    cells = f"<div class='hb {bs[0][2]}'><u>{_esc(bs[0][0])}</u><b>{_esc(bs[0][1])}</b></div>" \
-            f"<span class='vs'>vs</span>" \
-            f"<div class='hb {bs[1][2]}'><u>{_esc(bs[1][0])}</u><b>{_esc(bs[1][1])}</b></div>"
-    return f"<div class='hookbar'>{cells}</div>"
+    ix = cut.get('ixbar')
+    bar = (f"<div class='ixbar'><img src='{Path(ix).resolve().as_uri()}' alt=''></div>"
+           if ix and Path(ix).exists() else '')
+    return (f"<div class='head'><h1 data-fit='title'>{_esc(t)}</h1>{bar}</div>" if bar
+            else f"<h1 data-fit='title'>{_esc(t)}</h1>")
 
 
 def html(cut: dict, idx: int, total: int, date: str) -> str:
@@ -1025,13 +1027,13 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
         hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
                 f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
-<style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '')}">
+<style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H, ixw=IX_W)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '')}">
 <div class="stage">
   <div class="top"><span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
     <span class="dots">{dots}</span></div>
-  {f'<h1 data-fit="title">{_esc(cut.get("title"))}</h1>' if cut.get('title') else ''}
+  {_head(cut)}
   {hero}
-  <div class="viz">{_hookbar(cut)}{_viz(cut.get('viz'))}{_nudge(cut)}</div>
+  <div class="viz">{_viz(cut.get('viz'))}{_nudge(cut)}</div>
   <div class="foot">
     {'' if vz == 'shot' else f'<div class="wm" data-fit="wm"><b>STOCK STUDIAN</b><span>{_esc(SITE)}</span></div>'}
     {f'<div class="note" data-fit="note">{_esc(_note_of(cut))}</div>' if _note_of(cut) else ''}

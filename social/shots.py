@@ -23,8 +23,10 @@ from pathlib import Path
 #   9:16 그림 자리(0.73:1)에 넣으면 **위아래가 절반 넘게 비었다.** 차니: "캡쳐본이 너무
 #   작아 화면에 꽉 채워줘". 폰 폭 카드 2~3장을 쌓으면 비율이 그림 자리와 거의 같아진다.
 CUT_SHOT = {
-    'hook':    (('ix_duo', 'heatmap'), '지수와 업종 히트맵'),
-    'heat':    (('ix_duo', 'heatmap'), '지수와 업종 히트맵'),
+    # 2026-12-04 차니 — 지수 카드는 그림 자리가 아니라 **제목 오른쪽**으로 갔다(card9 `.ixbar`).
+    #   그림 자리는 히트맵이 통째로 쓴다. 전에는 둘을 쌓느라 히트맵 아래가 29% 잘렸다.
+    'hook':    (('heatmap',), '업종 히트맵'),
+    'heat':    (('heatmap',), '업종 히트맵'),
     # 뒤쪽은 **짧은 날 채우는 예비** 다 — 카드가 짧게 나온 날에도 화면이 비지 않게.
     'breadth': (('trend_kr', 'week52_kr', 'newhigh', 'breadth'), '상승 종목 비율과 주간 신고가·신저가'),
     'hilo':    (('flow', 'sector_strong', 'sector_weak', 'breadth'), '수급과 업종'),
@@ -33,7 +35,10 @@ CUT_SHOT = {
     'rule':    (('rule', 'breadth', 'newhigh'), '이번 주 시장 신호'),
 }
 # `ix_duo` 는 캡처 키가 아니라 **합성물**이다 — 코스피·코스닥 카드를 나란히 붙인다.
+#   이제 컷의 그림이 아니라 **제목 옆 띠**로 쓰인다(`apply` 가 `cut['ixbar']` 에 넣는다).
 DUO = ('ix_kr', 'ix_kq')
+# 어떤 컷의 후보에도 없지만 **늘 찍는** 것 — 제목 옆 지수 카드 재료다.
+ALWAYS = DUO
 
 
 # 카드에서 **위에서부터 이만큼만** 쓴다(세로 비율). 나머지는 쇼츠에 필요 없는 꼬리다.
@@ -234,6 +239,8 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
     if os.environ.get('SHORTS_NOSHOT'):
         return {}
     need = {}                       # 캡처 키 → 그 키를 쓰는 쇼츠 컷들
+    for sk in ALWAYS:
+        need.setdefault(sk, set())
     for k in keys:
         if k not in CUT_SHOT:
             continue
@@ -262,13 +269,11 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
             if k in need and v and Path(v).exists():
                 raw[k] = str(v)
     duo = _duo(out_dir, raw)
-    if duo:
-        raw['ix_duo'] = duo
     for k, frac in KEEP.items():          # 지수 카드는 _duo 가 이미 잘랐다
         if k in raw and not k.startswith('ix_'):
             raw[k] = _keep(raw[k], frac)
     out = {}
-    want_cuts = {c for cs in need.values() for c in cs}
+    want_cuts = {c for cs in need.values() for c in cs}   # ALWAYS 는 빈 집합이라 안 들어온다
     used = set()          # 이미 다른 컷이 쓴 캡처 — 같은 카드를 두 번 보여 주지 않는다
     for k in [c for c in CUT_ORDER if c in want_cuts] + sorted(want_cuts - set(CUT_ORDER)):
         keys = [sk for sk in _for_mkt(CUT_SHOT[k][0], mkt) if sk in raw]
@@ -280,6 +285,8 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
             one = _stack(out_dir, k, got_paths)     # 여러 장이면 미리 한 장으로 합친다
             if one:
                 out[k] = one
+    if duo:
+        out['_ixbar'] = duo          # 컷이 아니라 제목 옆 띠 — `apply` 가 알아서 쓴다
     missing = sorted({c for cs in need.values() for c in cs} - set(out))
     if missing:
         print(f'::warning::캡처를 못 가져온 컷 {missing} — 그 컷만 직접 그린다', flush=True)
@@ -372,6 +379,8 @@ def apply(cuts: list, shots: dict) -> int:
         key = c.get('key')
         # 컷① 은 글로벌 마켓이 아니라 **히트맵**을 쓴다(차니: 위에 지수, 밑에 히트맵)
         k = 'heat' if key == 'hook' else key
+        if key in ('hook', 'heat') and shots.get('_ixbar'):
+            c['ixbar'] = shots['_ixbar']       # 제목 오른쪽 지수 카드(2026-12-04)
         pth = shots.get(k)
         if not pth:
             continue
