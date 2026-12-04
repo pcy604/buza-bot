@@ -277,9 +277,12 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
     used = set()          # 이미 다른 컷이 쓴 캡처 — 같은 카드를 두 번 보여 주지 않는다
     for k in [c for c in CUT_ORDER if c in want_cuts] + sorted(want_cuts - set(CUT_ORDER)):
         keys = [sk for sk in _for_mkt(CUT_SHOT[k][0], mkt) if sk in raw]
+        # 안 쓴 것 먼저, 이미 쓴 것은 **뒤에 예비로**. `_stack` 은 자리가 찰 때까지만 담으므로
+        #   예비는 자리가 남을 때만 들어간다. 2026-12-04 #68: 겹침을 막았더니 컷⑤가
+        #   규칙 카드 한 장(자리의 45%)만 남아 아래가 하얗게 비었다.
         fresh = [sk for sk in keys if sk not in used]
-        keys = fresh or keys          # 전부 쓰였으면 어쩔 수 없이 겹친다(빈 컷보다 낫다)
-        used.update(keys)
+        keys = fresh + [sk for sk in keys if sk not in fresh]
+        used.update(fresh)
         got_paths = [raw[sk] for sk in keys]
         if got_paths:
             one = _stack(out_dir, k, got_paths)     # 여러 장이면 미리 한 장으로 합친다
