@@ -211,9 +211,13 @@ body.wide .viz{margin-top:22px}
 .ixbar img{width:100%%;height:auto;display:block;border-radius:12px;
            box-shadow:0 2px 12px rgba(22,24,29,.10)}
 /* 중간 컷 유입 넛지 (차니 4) — 마지막 컷에만 두면 거기까지 안 본 사람은 길을 모른다 */
-.nudge{position:absolute;right:0;bottom:0;z-index:3;background:rgba(22,24,29,.86);color:#fff;
-       font-size:27px;font-weight:800;padding:11px 20px;border-radius:999px;letter-spacing:-.01em;
-       animation:rise .3s ease-out .5s both}
+/* 2026-12-04 #71 — 그림 위에 겹쳐 두었더니 **맨 아랫줄 숫자를 덮었다**(전선 -8.9 퍼센트).
+   보조 줄(출처·수급)과 같은 줄의 오른쪽으로 뺀다. 그림을 한 픽셀도 가리지 않는다. */
+.footrow{display:flex;align-items:center;gap:16px}
+.footrow .note{flex:1 1 auto;min-width:0}
+.nudge{flex:0 0 auto;background:rgba(22,24,29,.86);color:#fff;
+       font-size:26px;font-weight:800;padding:9px 18px;border-radius:999px;letter-spacing:-.01em;
+       white-space:nowrap;animation:rise .3s ease-out .5s both}
 /* 사이트 캡처 — 비율 그대로, 남는 쪽을 비운다(잘라 내면 숫자가 사라진다) */
 /* 캡처가 자리보다 작으면 **세로 가운데**에 둔다 — 위에 붙이면 아래가 통째로 비어 보인다 */
 .shot{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -868,6 +872,36 @@ SHOT_H = (H - 76 - BOTTOM_SAFE                              # stage 위·아래 
 SHOT_CROP = 0.30        # 원본 세로의 이만큼까지만 버린다. 더 버려야 하면 그냥 작게 넣는다.
 
 
+def _blank_near(im, aim: int, w: int, h: int, band: float = 0.06) -> int:
+    """`aim` 근처에서 **글줄 사이 빈 띠**를 찾아 그 자리로 당긴다 (2026-12-04 #71 실물).
+
+    비율대로 자르니 컷③ 맨 아래 '전선 7종 · 가온전선·대한전선 −8.9%' 줄이 반으로 잘렸다.
+    숫자가 반만 보이는 화면은 없느니만 못하다. `shots._keep` 과 같은 수법이다 —
+    카드 테두리는 세로로 이어지므로 안쪽만 본다.
+    """
+    try:
+        px = im.convert('L').load()
+        step = max(1, w // 120)
+        xs = list(range(int(w * 0.06), int(w * 0.94), step))
+        lo, hi = max(1, int(aim - h * band)), min(h, int(aim + h * band))
+        NEED = 6
+        empty = [all(px[x, y] >= 250 for x in xs) for y in range(lo, hi)]
+        runs, i = [], 0
+        while i < len(empty):
+            if empty[i]:
+                j = i
+                while j < len(empty) and empty[j]:
+                    j += 1
+                if j - i >= NEED:
+                    runs.append(lo + (i + j) // 2)
+                i = j
+            else:
+                i += 1
+        return min(runs, key=lambda y: abs(y - aim)) if runs else aim
+    except Exception:
+        return aim
+
+
 def _shot_fit(path):
     """세로로 긴 캡처를 **슬롯 비율에 맞게 위에서 잘라** 새 파일로. 못 자르면 원본 그대로.
 
@@ -889,6 +923,7 @@ def _shot_fit(path):
             if h <= want * 1.02:
                 return src                              # 이미 비슷하다 — 그냥 쓴다
             keep = max(want, int(h * (1 - SHOT_CROP)))  # 아무리 잘라도 SHOT_CROP 까지만
+            keep = _blank_near(im, keep, w, h)          # 글자 한가운데를 자르지 않게 당긴다
             out = src.with_name(src.stem + '_fit.png')
             im.crop((0, 0, w, keep)).save(out)
             return out
@@ -979,6 +1014,16 @@ def _nudge(cut: dict) -> str:
     return f"<div class='nudge'>{_esc(t)}</div>" if t else ''
 
 
+def _footrow(cut: dict) -> str:
+    """보조 줄 — 출처·수급 한 줄 + (해당 컷이면) 오른쪽에 유입 배지."""
+    note = _note_of(cut)
+    nd = _nudge(cut)
+    if not note and not nd:
+        return ''
+    body = f'<div class="note" data-fit="note">{_esc(note)}</div>' if note else '<div class="note"></div>'
+    return f'<div class="footrow">{body}{nd}</div>'
+
+
 def _head(cut: dict) -> str:
     """제목 줄 — 제목 + (있으면) **오른쪽에 지수 카드**.
 
@@ -1033,10 +1078,10 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
     <span class="dots">{dots}</span></div>
   {_head(cut)}
   {hero}
-  <div class="viz">{_viz(cut.get('viz'))}{_nudge(cut)}</div>
+  <div class="viz">{_viz(cut.get('viz'))}</div>
   <div class="foot">
     {'' if vz == 'shot' else f'<div class="wm" data-fit="wm"><b>STOCK STUDIAN</b><span>{_esc(SITE)}</span></div>'}
-    {f'<div class="note" data-fit="note">{_esc(_note_of(cut))}</div>' if _note_of(cut) else ''}
+    {_footrow(cut)}
     <div class="sub" data-fit="sub">{_subtitle(cut.get('say'))}</div>
   </div>
 </div></body></html>"""

@@ -256,3 +256,39 @@ def test_cut1_carries_the_index_cards_in_the_title_row_and_mid_cuts_carry_a_nudg
         n = C9.html(dict(key=key, title='x', say='짧은 자막입니다.', viz={}), 3, 5, '2026-12-02')
         assert "class='nudge'" in n and '프로필 링크' in n, key
     assert "class='nudge'" not in g, '모든 컷에 배지를 달면 배지가 아니라 배경이 된다'
+
+
+def test_the_nudge_badge_does_not_cover_the_picture(tmp_path):
+    """#71 실물 — 유입 배지가 컷③ **맨 아랫줄 숫자**(전선 -8.9 퍼센트)를 덮고 있었다.
+
+    배지는 그림 위가 아니라 **보조 줄 오른쪽**에 둔다. 그림을 한 픽셀도 가리지 않는다.
+    """
+    from PIL import Image
+    f = tmp_path / 's.png'
+    Image.new('RGB', (900, 1200), 'white').save(f)
+    h = C9.html(dict(key='hilo', title='수급과 업종', say='짧은 자막입니다.', note='외국인 +6,854억',
+                     viz=dict(type='shot', path=str(f))), 3, 5, '2026-12-04')
+    viz = h[h.index('<div class="viz">'):h.index('<div class="foot">')]
+    # ⚠️ 경로에 'nudge' 가 들어간다(pytest tmp_path 가 테스트 이름을 쓴다) — 클래스로 본다
+    assert "class='nudge'" not in viz, f'배지가 아직 그림 칸 안에 있다: {viz[:200]}'
+    assert "class='nudge'" in h and 'footrow' in h
+    assert 'position:absolute' not in C9.CSS.split('.nudge{')[1][:90], '겹쳐 띄우면 또 가린다'
+
+
+def test_a_capture_is_never_cut_through_a_line_of_text(tmp_path):
+    """#71 실물 — 비율대로 잘라 컷③ 맨 아랫줄이 반으로 잘렸다. 글줄 사이로 당긴다."""
+    from PIL import Image, ImageDraw, ImageFont
+    try:
+        fnt = ImageFont.truetype('/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf', 40)
+    except OSError:
+        pytest.skip('나눔폰트 없음')
+    im = Image.new('RGB', (1290, 2000), 'white')
+    dr = ImageDraw.Draw(im)
+    dr.rounded_rectangle((8, 8, 1282, 1992), 16, outline='#E5E7EB', width=3)
+    lines = [(60 + 90 * i, 60 + 90 * i + 46) for i in range(21)]
+    for top, _ in lines:
+        dr.text((60, top), '전선 7종 · 가온전선·대한전선 -8.9 퍼센트', font=fnt, fill='#111111')
+    src = tmp_path / 'tall.png'
+    im.save(src)
+    cut = Image.open(C9._shot_fit(src)).height
+    assert not any(t < cut < b for t, b in lines), f'글자 한가운데({cut}px)를 잘랐다'
