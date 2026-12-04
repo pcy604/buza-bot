@@ -1,101 +1,5 @@
 [
  {
-  "at": "2026-11-26T19:08:51+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 5.2,
-  "why": "제시된 기사들이 단순 주가 등락 및 업계 일반론·관심 종목 언급에 불과하여 주주가 알아야 할 기업의 중요한 경영·사업 관련 소식이 없습니다."
- },
- {
-  "at": "2026-11-26T19:08:52+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-11-26T19:09:03+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 12,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.6-flash",
-  "sec": 10.2,
-  "why": ""
- },
- {
-  "at": "2026-11-26T19:09:05+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 8,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 2776,
-  "fallback": false
- },
- {
-  "at": "2026-11-26T19:13:53+00:00",
-  "ticker": "089970.KQ",
-  "events": 5,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 287.9
- },
- {
-  "at": "2026-11-26T23:04:13+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 225.1,
-  "why": "업계 일반 현황 및 시장 동향 분석 기사 외에 기업 고유의 주요 공시나 신규 수주 등 핵심 소식이 없습니다."
- },
- {
-  "at": "2026-11-26T23:04:14+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-11-26T23:06:59+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 7,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 164.1,
-  "why": ""
- },
- {
-  "at": "2026-11-26T23:07:01+00:00",
-  "ticker": "089970.KQ",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 6,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 2795,
-  "fallback": false
- },
- {
-  "at": "2026-11-27T07:13:43+00:00",
-  "ticker": "AXTI",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 196.3
- },
- {
   "at": "2026-11-27T07:13:53+00:00",
   "ticker": "TSLA",
   "lang": "ko",
@@ -1880,5 +1784,96 @@
   "links_shown": 2,
   "chars": 1633,
   "fallback": false
+ },
+ {
+  "at": "2026-12-04T07:10:33+00:00",
+  "ticker": "SATL",
+  "lang": "ko",
+  "events": 4,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 3.6,
+  "why": "제공된 보도가 단순 주가 차트 및 재무 정보 페이지 링크로, 보유자가 알아야 할 주요 경영 소식이나 실적 발표가 없습니다."
+ },
+ {
+  "at": "2026-12-04T07:10:34+00:00",
+  "ticker": "SATL",
+  "stage": "skip",
+  "events": 4
+ },
+ {
+  "at": "2026-12-04T07:10:46+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 19,
+  "result": "ok",
+  "digest": 3,
+  "model": "gemini-3.6-flash",
+  "sec": 11.2,
+  "why": ""
+ },
+ {
+  "at": "2026-12-04T07:10:47+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 9,
+  "digest": 3,
+  "links_shown": 5,
+  "chars": 3799,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-04T07:10:53+00:00",
+  "ticker": "031980.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 5.9,
+  "why": "보도된 내용 중 이미 알려진 사상 최대 실적 및 전망을 단순 반복하는 업계 일반론 수준의 기사 외에 새로운 투자 판단 요소가 없어 추릴 것이 없습니다."
+ },
+ {
+  "at": "2026-12-04T07:10:54+00:00",
+  "ticker": "031980.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-04T07:10:58+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 3.4,
+  "why": "제시된 기사가 모두 단순 주가 등락에 관한 소식으로, 투자자가 참고할 만한 기업의 주요 경영·사업상 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-04T07:10:59+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 3
+ },
+ {
+  "at": "2026-12-04T07:12:24+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 84.6,
+  "why": "수출의 탑 수상 등 단순 행사성 포상 보도로 투자 판단에 중대한 영향을 미치는 사건이 없음"
+ },
+ {
+  "at": "2026-12-04T07:12:25+00:00",
+  "ticker": "417840.KQ",
+  "stage": "skip",
+  "events": 1
  }
 ]
