@@ -1,36 +1,5 @@
 [
  {
-  "at": "2026-11-27T19:07:04+00:00",
-  "ticker": "089970.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-11-27T23:00:39+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 5.7,
-  "why": "투자자의 투자 판단에 영향을 줄 만한 주요 실적, 대형 수주, 경영상의 중대한 새 소식이 없습니다."
- },
- {
-  "at": "2026-11-27T23:00:40+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-11-28T07:13:51+00:00",
-  "ticker": "AXTI",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 199.2
- },
- {
   "at": "2026-11-28T07:16:21+00:00",
   "ticker": "TSLA",
   "events": 10,
@@ -1872,6 +1841,52 @@
   "digest": 1,
   "links_shown": 6,
   "chars": 2174,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-04T23:00:38+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 2,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 7.0,
+  "why": ""
+ },
+ {
+  "at": "2026-12-04T23:00:40+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 1,
+  "digest": 1,
+  "links_shown": 1,
+  "chars": 843,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-04T23:00:50+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 3,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.6-flash",
+  "sec": 7.9,
+  "why": ""
+ },
+ {
+  "at": "2026-12-04T23:00:51+00:00",
+  "ticker": "LLY",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 2,
+  "digest": 1,
+  "links_shown": 2,
+  "chars": 1400,
   "fallback": false
  }
 ]
