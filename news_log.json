@@ -1,58 +1,5 @@
 [
  {
-  "at": "2026-11-28T11:04:32+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 7,
-  "digest": 3,
-  "links_shown": 5,
-  "chars": 3521,
-  "fallback": false
- },
- {
-  "at": "2026-11-28T11:10:08+00:00",
-  "ticker": "373220.KS",
-  "events": 2,
-  "result": "error",
-  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
-  "sec": 335.3
- },
- {
-  "at": "2026-11-28T11:15:38+00:00",
-  "ticker": "PFE",
-  "events": 3,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 329.4
- },
- {
-  "at": "2026-11-28T11:16:16+00:00",
-  "ticker": "LLY",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 37.3
- },
- {
-  "at": "2026-11-28T19:05:32+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 297.9,
-  "why": "단순 주가 급등 및 테마성 종목 선정 기사로, 투자자가 유의해야 할 기업 펀더멘털 관련 핵심 사건이 없습니다."
- },
- {
-  "at": "2026-11-28T19:05:32+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 1
- },
- {
   "at": "2026-11-28T19:07:04+00:00",
   "ticker": "TSLA",
   "events": 1,
@@ -1884,6 +1831,57 @@
  {
   "at": "2026-12-05T07:16:39+00:00",
   "ticker": "AXTI",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-05T11:00:38+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 5.8,
+  "why": "단순 주가 시황 및 업계 일반론 기사 외에 새로운 기업 고유 사건이 없음"
+ },
+ {
+  "at": "2026-12-05T11:00:39+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-05T11:00:44+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 3.6,
+  "why": "단순 주가 수익률 분석 및 종목 전망 기사 외에 새로운 주요 경영·사업 관련 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-05T11:00:44+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-05T11:00:48+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 2.9,
+  "why": "단순 선물 시세 정보 외에 투자자가 알아야 할 유의미한 사업 소식이나 기업 공시가 없습니다."
+ },
+ {
+  "at": "2026-12-05T11:00:48+00:00",
+  "ticker": "LLY",
   "stage": "skip",
   "events": 1
  }
