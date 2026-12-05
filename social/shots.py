@@ -38,8 +38,9 @@ CUT_SHOT = {
 #   이제 컷의 그림이 아니라 **제목 옆 띠**로 쓰인다(`apply` 가 `cut['ixbar']` 에 넣는다).
 DUO = ('ix_kr', 'ix_kq')
 DUO_US = ('ix_sp', 'ix_nq')        # 미국판은 S&P500·나스닥(2026-12-04 #70 — 코스피가 붙어 있었다)
-# 어떤 컷의 후보에도 없지만 **늘 찍는** 것 — 제목 옆 지수 카드 재료다.
-ALWAYS = DUO
+# 2026-12-05 — 제목 옆 지수는 **card9 가 직접 그린다**(캡처를 줄이면 숫자가 20px 이 돼
+#   못 읽는다). 그래서 지수 카드는 더 이상 찍지 않는다 — 캡처 2장·약 8초가 준다.
+ALWAYS = ()
 
 
 def _duo_keys(mkt: str):
@@ -399,8 +400,6 @@ def apply(cuts: list, shots: dict) -> int:
         key = c.get('key')
         # 컷① 은 글로벌 마켓이 아니라 **히트맵**을 쓴다(차니: 위에 지수, 밑에 히트맵)
         k = 'heat' if key == 'hook' else key
-        if key in ('hook', 'heat') and shots.get('_ixbar'):
-            c['ixbar'] = shots['_ixbar']       # 제목 오른쪽 지수 카드(2026-12-04)
         pth = shots.get(k)
         if not pth:
             continue

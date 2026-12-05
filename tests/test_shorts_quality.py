@@ -793,19 +793,18 @@ def test_multiple_captures_are_merged_into_one_image(tmp_path):
     assert _stack(tmp_path, 'k', []) is None
 
 
-def test_cut1_carries_the_index_cards_beside_the_title_not_above_the_heatmap():
-    """2026-12-04 차니 — 지수 카드는 **제목 오른쪽**으로. 그림 자리는 히트맵이 통째로 쓴다.
+def test_the_index_chips_are_drawn_not_captured():
+    """2026-12-05 — 사이트 지수 카드를 **캡처해 줄이면 숫자가 20px** 이 돼 못 읽는다.
 
-    히트맵 위에 쌓던 때는 아래가 29% 잘렸다(#62). 제목 줄은 원래 오른쪽이 비어 있었으므로
-    거길 쓰면 히트맵에서 뺏는 세로가 훨씬 적다.
+    같은 숫자·같은 색으로 card9 가 직접 그린다. 덕분에 ① 제목 줄 높이를 고정할 수 있고
+    ② 캡처 2장(약 8초)이 줄고 ③ 한·미 지수 키를 따로 관리할 필요가 없다.
     """
-    from social.shots import ALWAYS, CUT_SHOT, DUO, apply
+    from social.shots import ALWAYS, CUT_SHOT, apply
     assert CUT_SHOT['heat'][0] == ('heatmap',), CUT_SHOT['heat'][0]
-    assert DUO == ('ix_kr', 'ix_kq') and ALWAYS == DUO, '지수 카드를 안 찍으면 띠가 빈다'
+    assert ALWAYS == (), '지수 카드를 아직 찍고 있다'
     cuts = [dict(key='hook', viz={})]
-    apply(cuts, {'heat': '/tmp/h.png', '_ixbar': '/tmp/duo.png'})
-    assert cuts[0]['ixbar'] == '/tmp/duo.png'
-    assert cuts[0]['viz']['path'] == '/tmp/h.png'
+    apply(cuts, {'heat': '/tmp/h.png'})
+    assert cuts[0]['viz']['path'] == '/tmp/h.png' and 'ixbar' not in cuts[0]
 
 
 def test_page2_is_breadth_then_weekly_highs_korea_only():

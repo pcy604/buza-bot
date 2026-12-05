@@ -68,9 +68,12 @@ SITE = _site()
 # 2026-12-02 차니 2 — **유튜브 쇼츠·릴스 하단 UI**(채널명·버튼)에 자막이 가리지 않게
 #   바닥에서 13%(250px)를 비운다. 전에는 148px(7.7%)이라 자막 아래가 UI 에 걸쳤다.
 BOTTOM_SAFE = 250
-# 제목 옆 지수 카드의 **폭**(높이는 비율대로 따라온다 — 두 장 나란히라 가로 1.7:1 쯤).
-#   제목('오늘의 시장' 58px ≈ 300px) + 간격 24 + 520 = 844 < 본문 폭 864. 넘치면 _fit_page 가 줄인다.
-IX_W = 520
+# 제목 줄 높이 — **모든 컷에서 같다.** 2026-12-05 차니: "제목 위치는 항상 고정인 게 맞지 않니?"
+#   컷①만 지수 카드 때문에 제목이 아래로 밀려 컷이 넘어갈 때 제목이 튀었다.
+#   그리고 그림 자리도 컷마다 같아진다 — 같은 캡처가 컷마다 다른 크기로 보이지 않는다.
+HEAD_H = 150
+# 지수 칩 한 장의 폭. 두 장 + 간격이 제목 오른쪽에 들어가야 한다.
+IX_W = 228
 FOOT_H = 300          # 자막 상자 자리 — **모든 컷에서 같은 높이**. 그래야 그림 자리도 같다.
 SAFE = dict(left=40, right=940, top=76, bottom=H - BOTTOM_SAFE)
 FPS = 30
@@ -205,11 +208,19 @@ body.wide .viz{margin-top:22px}
    제목은 한 줄이라 오른쪽이 늘 비어 있었다 — 거길 쓰면 히트맵에서 뺏는 세로가
    거의 없다(제목 줄이 조금 높아질 뿐). 상승 종목 비율은 뺐다(차니).
    그림은 사이트의 그 지수 카드 캡처 그대로다 — 차트까지 들어간다. */
-.head{display:flex;align-items:flex-end;gap:24px;flex:0 0 auto;margin-top:18px}
+.head{display:flex;align-items:center;gap:20px;flex:0 0 %(head)dpx;margin-top:12px}
 .head h1{margin-top:0;flex:1 1 auto;min-width:0}
-.ixbar{flex:0 0 %(ixw)dpx;animation:pop .36s cubic-bezier(.2,.9,.25,1) .04s both}
-.ixbar img{width:100%%;height:auto;display:block;border-radius:12px;
-           box-shadow:0 2px 12px rgba(22,24,29,.10)}
+/* 지수 칩 — 사이트 캡처를 축소해 넣으면 숫자를 못 읽는다(실측 20px). 같은 숫자·같은 색으로
+   **우리가 그린다**. 크기를 우리가 정하니 제목 줄 높이에 정확히 맞출 수 있다. */
+.ix2{flex:0 0 auto;display:flex;gap:14px;align-items:stretch;height:100%%;
+     animation:pop .36s cubic-bezier(.2,.9,.25,1) .04s both}
+.ixc{width:%(ixw)dpx;background:var(--card);border:1px solid var(--line);border-radius:16px;
+     padding:10px 16px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.ixc u{font-size:25px;font-weight:700;color:var(--ink2);text-decoration:none;letter-spacing:-.01em}
+.ixc b{font-size:46px;font-weight:900;line-height:1.05;letter-spacing:-.035em;
+       font-variant-numeric:tabular-nums}
+.ixc.up b{color:var(--up)} .ixc.dn b{color:var(--dn)} .ixc.flat b{color:var(--ink)}
+.ixc svg{width:100%%;height:34px;display:block;margin-top:2px}
 /* 중간 컷 유입 넛지 (차니 4) — 마지막 컷에만 두면 거기까지 안 본 사람은 길을 모른다 */
 /* 2026-12-04 #71 — 그림 위에 겹쳐 두었더니 **맨 아랫줄 숫자를 덮었다**(전선 -8.9 퍼센트).
    보조 줄(출처·수급)과 같은 줄의 오른쪽으로 뺀다. 그림을 한 픽셀도 가리지 않는다. */
@@ -867,7 +878,7 @@ def _subtitle(say: str) -> str:
 SHOT_W = W - 144 - 72                                       # 864
 SHOT_H = (H - 76 - BOTTOM_SAFE                              # stage 위·아래 여백
           - 52                                              # 머리줄
-          - 76                                              # 제목(h1 58px · margin 10)
+          - HEAD_H                                           # 제목 줄(모든 컷 같은 높이)
           - FOOT_H - 14)                                     # 자막 자리 + viz margin-top
 SHOT_CROP = 0.30        # 원본 세로의 이만큼까지만 버린다. 더 버려야 하면 그냥 작게 넣는다.
 
@@ -1024,22 +1035,40 @@ def _footrow(cut: dict) -> str:
     return f'<div class="footrow">{body}{nd}</div>'
 
 
-def _head(cut: dict) -> str:
-    """제목 줄 — 제목 + (있으면) **오른쪽에 지수 카드**.
+def _spark_svg(pts: list, up: bool) -> str:
+    """지수 칩 안의 작은 선 — 사이트 스파크라인과 같은 모양, 같은 색."""
+    v = [float(x) for x in (pts or []) if x is not None][-60:]
+    if len(v) < 4:
+        return ''
+    lo, hi = min(v), max(v)
+    rng = (hi - lo) or 1.0
+    n = len(v) - 1
+    d = ' '.join(f'{i / n * 100:.1f},{(1 - (x - lo) / rng) * 100:.1f}' for i, x in enumerate(v))
+    c = 'var(--up)' if up else 'var(--dn)'
+    return (f"<svg viewBox='0 0 100 100' preserveAspectRatio='none'>"
+            f"<polyline points='{d}' fill='none' stroke='{c}' stroke-width='3.5' "
+            f"vector-effect='non-scaling-stroke' stroke-linejoin='round'/></svg>")
 
-    2026-12-04 차니: 겹치는 흰 배지를 빼고, 제목 오른쪽 빈자리에 코스피·코스닥
-    (미국은 S&P500·나스닥) 카드를 넣는다. 상승 종목 비율은 뺀다.
-    제목 줄은 원래 오른쪽이 통째로 비어 있었으므로, 히트맵에서 뺏는 세로는
-    제목 줄이 높아지는 만큼(=IX_H − 제목 높이)뿐이다.
+
+def _head(cut: dict) -> str:
+    """제목 줄 — **높이가 모든 컷에서 같다**(HEAD_H). 제목 오른쪽에 지수 칩.
+
+    2026-12-05 차니: "제목 위치는 항상 고정인 게 맞지 않니? 지수 카드 크기를 조정해서."
+      · 전에는 사이트 지수 카드 캡처를 통째로 넣어 컷①만 머리가 300px 가까이 됐고
+        제목이 아래로 밀렸다. 캡처를 칩 높이로 줄이면 숫자가 20px 이 돼 못 읽는다.
+      · 그래서 **같은 숫자·같은 색으로 우리가 그린다.** 크기를 우리가 정하니 제목 줄에
+        정확히 맞고, 그림 자리도 컷마다 같아진다.
     """
     t = cut.get('title')
     if not t:
         return ''
-    ix = cut.get('ixbar')
-    bar = (f"<div class='ixbar'><img src='{Path(ix).resolve().as_uri()}' alt=''></div>"
-           if ix and Path(ix).exists() else '')
-    return (f"<div class='head'><h1 data-fit='title'>{_esc(t)}</h1>{bar}</div>" if bar
-            else f"<h1 data-fit='title'>{_esc(t)}</h1>")
+    chips = ''
+    for x in (cut.get('ix') or [])[:2]:
+        tone = x.get('tone') or 'flat'
+        chips += (f"<div class='ixc {tone}'><u>{_esc(x.get('name'))}</u>"
+                  f"<b>{_esc(x.get('pct'))}</b>{_spark_svg(x.get('spark'), tone == 'up')}</div>")
+    bar = f"<div class='ix2'>{chips}</div>" if chips else ''
+    return f"<div class='head'><h1 data-fit='title'>{_esc(t)}</h1>{bar}</div>"
 
 
 def html(cut: dict, idx: int, total: int, date: str) -> str:
@@ -1072,7 +1101,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
         hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
                 f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
-<style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H, ixw=IX_W)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '')}">
+<style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H, ixw=IX_W, head=HEAD_H)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '')}">
 <div class="stage">
   <div class="top"><span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
     <span class="dots">{dots}</span></div>

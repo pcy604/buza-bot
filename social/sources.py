@@ -159,7 +159,11 @@ def _news(facts: dict, n_max: int = 2) -> list:
     (장중·잠정 값). 그래서 숫자는 언제나 우리 데이터에서 가져온다.
     """
     pat = re.compile(r'^(?:[^,:]{1,14}[,:]\s*)?(.{3,26}?)(?:에|로|으로|속)\s*(?:\S+\s){0,2}?'
-                     r'(?:급등|상승|반등|강세|랠리|급락|하락|약세|조정|폭락|혼조)')
+                     r'(?P<v>급등|상승|반등|강세|랠리|급락|하락|약세|조정|폭락|혼조)')
+    # 2026-12-05 — 재료를 **음성으로 말하려면 방향이 맞아야 한다.** 급락일에 '증안펀드 기대가
+    #   재료였습니다' 라고 하면 인과가 거꾸로다. 기사 제목의 동사로 방향을 같이 적어 둔다.
+    _DIR = {'급등': 'up', '상승': 'up', '반등': 'up', '강세': 'up', '랠리': 'up',
+            '급락': 'down', '하락': 'down', '약세': 'down', '조정': 'down', '폭락': 'down'}
     out, seen = [], set()
     for w in facts.get('why') or []:
         title = (w.get('title') if isinstance(w, dict) else None) or ''
@@ -176,7 +180,7 @@ def _news(facts: dict, n_max: int = 2) -> list:
         if len(cause) < 3 or cause in seen:
             continue
         seen.add(cause)
-        out.append(dict(cause=cause, source=src.strip()))
+        out.append(dict(cause=cause, source=src.strip(), dir=_DIR.get(c.group('v'), '')))
         if len(out) >= n_max:
             break
     return out

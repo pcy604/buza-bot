@@ -111,8 +111,9 @@ def test_shape(name):
     assert s.cuts[-1].key == 'rule', '마지막은 결론 컷이어야 한다'
     assert SC.TOTAL_LO <= s.sec <= SC.TOTAL_HI, f'{name} {s.sec:.1f}초'
     for c in s.cuts:
-        # 결론 컷만 한도가 넓다 — 판정과 CTA 를 둘 다 실어야 한다
-        hi = SC.RULE_MAX if c.key == 'rule' else SC.MAX_CH
+        # 컷마다 한도가 다르다 — 그 컷이 반드시 실어야 하는 것이 다르기 때문이다(SC.CUT_MAX).
+        #   rule=판정+CTA · hook=지수 둘+재료 · hilo=수급+업종 · leaders=업종+종목 이름
+        hi = SC.CUT_MAX.get(c.key, SC.MAX_CH)
         assert SC.MIN_CH <= len(c.say) <= hi, f'{name} {c.key} {len(c.say)}자: {c.say}'
         assert c.big, f'{name} {c.key} 큰 숫자 없음'
 

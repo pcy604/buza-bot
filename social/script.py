@@ -50,12 +50,16 @@ RULE_MAX = 52
 #   rule    : 판정 + CTA. 둘 중 하나라도 빠지면 그 컷이 할 일을 못 한다.
 #   한도를 하나로 두고 깎았더니 그때마다 이것들이 조용히 빠졌다.
 #   hilo    : 수급 + 업종. 둘 다 실어야 하고, 업종이 빈 날엔 수급 둘째 주체가 들어간다.
-CUT_MAX = {'hook': 42, 'hilo': 36, 'leaders': 36, 'rule': RULE_MAX}
+#   hook 은 2026-12-05 부터 **재료 한 줄**을 더 싣는다(지수 둘 + 왜). 그래서 한도가 넓다.
+CUT_MAX = {'hook': 48, 'hilo': 36, 'leaders': 36, 'rule': RULE_MAX}
 HOOK_MAX = CUT_MAX['hook']      # 옛 이름 — 테스트가 가리킨다
 # 컷 하나가 6.6~9.4초. 총 길이는 **컷 수에 비례**해서 잰다 — 4컷인데 5컷 기준으로
 #   재면 멀쩡한 대본이 '너무 짧다' 로 막힌다(2026-12-01).
 SEC_LO, SEC_HI = 3.4, 6.4
-TOTAL_LO, TOTAL_HI = 23.0, 29.0        # 5컷 기준(문서·테스트가 쓰는 값)
+# 2026-12-05 — 상한 29 → 30. 훅에 **재료 한 줄**이 들어왔고(약한 점 보완), 글로벌 훅인 날은
+#   나스닥·코스피·코스닥 세 지수를 다 말한다(차니: "코스닥은 왜 언급 없는데?").
+#   그 1초가 '숫자만 읊는 영상'과 '왜가 있는 영상'을 가른다.
+TOTAL_LO, TOTAL_HI = 23.0, 30.0        # 5컷 기준(문서·테스트가 쓰는 값)
 
 # 발행 전 금지어 — 개별 종목 매수·매도 권유(유사투자자문). 사실 기술은 허용.
 BAN = re.compile(r'사세요|사야|사라|매수하세요|매수하라|매도하세요|팔아라|파세요|추천|담으|담아|'
@@ -79,7 +83,8 @@ class Cut:
     big_tone: str = 'auto'        # auto(부호대로 색) | flat(등락이 아닌 값은 칠하지 않는다)
     note: str = ''               # 화면 보조 한 줄(출처·주도주)
     duo: dict | None = None      # 큰 숫자를 둘 나란히(코스피·코스닥) — 사이트 글로벌 마켓처럼
-    badge: list = field(default_factory=list)   # 훅 배지 [(라벨, 값, 색)×2] — 그림 위에 겹친다
+    badge: list = field(default_factory=list)   # (폐기) 그림 위에 겹치던 훅 배지
+    ix: list = field(default_factory=list)      # 제목 옆 지수 칩 [{name,pct,tone,spark}×2]
     viz: dict = field(default_factory=dict)
 
     @property
@@ -113,6 +118,12 @@ class Script:
 
 
 # ── 문장 조립 ────────────────────────────────────────────────────────────────
+def _han_jong(w: str) -> bool:
+    """마지막 글자에 받침이 있나 — '재료는 X이었습니다/였습니다' 를 고르려고."""
+    ch = (w or '').strip()[-1:]
+    return bool(ch) and '가' <= ch <= '힣' and (ord(ch) - 0xAC00) % 28 != 0
+
+
 def _fit(primary: str, extras: list, cap: int = None) -> str:
     """주 문장 + 덧붙일 문장들 → 한도 안에 들어가게. 짧으면 더 붙이고, 넘치면 안 붙인다.
 
@@ -241,7 +252,8 @@ def cut_hook(fa: dict) -> Cut:
           and fa['kind'] == 'kr'):
         # ⚠️ '우리 지수가 조용한 날' 에만 쓴다. 이 조건이 없으면 급등일에도 나스닥 이야기로
         #    시작해 장세별 문장이 전부 같아진다(2026-12-01 테스트가 잡았다).
-        p = f"간밤 나스닥이 {_ab(nd)}% {'올랐습니다' if nd >= 0 else '내렸습니다'}."
+        #   2026-12-05 — 명사형으로(재료 한 줄이 들어오면서 훅이 3문장이 됐다. 보합일 30초).
+        p = f"간밤 나스닥 {_ab(nd)}% {'상승' if nd >= 0 else '하락'}."
         # 글로벌로 열어도 **우리 지수 서술**은 반드시 남는다 — 안 그러면 보합일도 상승일도
         #   같은 문장이 되고, 쇼츠가 '오늘' 을 말하지 않게 된다(2026-12-01 테스트가 잡았다).
         ex.append(f"{nm}{J.eun(nm)} 보합." if reg == 'flat' else
@@ -267,13 +279,23 @@ def cut_hook(fa: dict) -> Cut:
     #   지수는 올랐는데 오른 종목은 절반도 안 된다는 그 간극이 이 쇼츠의 주제다.
     #   체감(상승 비율)이 없는 날엔 둘째 지수를 쓴다 — 배지가 통째로 빠지면 훅이 다시 밋밋해진다.
     _t = lambda v: 'up' if (v or 0) > 0 else ('dn' if (v or 0) < 0 else 'flat')
-    if rate is not None and d1 is not None:
-        badge = [(nm, _pct(d1), _t(d1)), ('오른 종목', f'{rate:.0f}%', 'up' if rate >= 50 else 'dn')]
-    elif sec2.get('d1') is not None and d1 is not None:
-        badge = [(nm, _pct(d1), _t(d1)), (sec2.get('name') or '', _pct(sec2['d1']), _t(sec2['d1']))]
-    else:
-        badge = []
-    return Cut('hook', '오늘의 시장', _fit(p, ex, cap=HOOK_MAX), badge=badge,
+    # 제목 옆 지수 칩 — 사이트 글로벌 마켓의 그 두 칸과 같은 숫자·같은 색.
+    #   캡처를 줄여 넣으면 숫자가 20px 이 돼 못 읽는다(2026-12-05 실측) → 우리가 그린다.
+    ix = []
+    if d1 is not None:
+        ix.append(dict(name=nm, pct=_pct(d1), tone=_t(d1), spark=lead.get('spark') or []))
+    if sec2.get('d1') is not None:
+        ix.append(dict(name=sec2.get('name') or '', pct=_pct(sec2['d1']),
+                       tone=_t(sec2['d1']), spark=sec2.get('spark') or []))
+    # ── '왜' 한 줄 (2026-12-05 차니 "약한 점 보완") — 숫자만 읊으면 끝까지 볼 이유가 없다.
+    #   ⚠️ **방향이 맞을 때만** 말한다. 급락일에 "증안펀드 기대가 재료였습니다" 는 인과가 거꾸로다.
+    #     기사 제목의 동사에서 뽑은 `dir` 로 거른다(sources._news).
+    _dir = 'up' if (d1 or 0) > 0 else ('down' if (d1 or 0) < 0 else '')
+    for _w in (fa.get('news') or [])[:1]:
+        c = (_w.get('cause') or '').strip()
+        if c and _w.get('dir') == _dir and SP.readable(c):
+            ex.append(f"재료는 {c}{J.i(c)}었습니다." if _han_jong(c) else f"재료는 {c}였습니다.")
+    return Cut('hook', '오늘의 시장', _fit(p, ex, cap=CUT_MAX['hook']), ix=ix,
                big=_pct(d1), big_label=f"{nm} {lead.get('close'):,.0f}" if lead.get('close') else nm,
                # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥)
                duo=(dict(lab=sec2.get('name'), big=_pct(sec2.get('d1')),

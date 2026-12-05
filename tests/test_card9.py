@@ -236,26 +236,27 @@ def test_the_image_slot_really_is_the_size_the_code_thinks(tmp_path):
     assert abs(seen[0][1] - seen[1][1]) <= 2, f'자막 길이에 따라 그림 자리가 달라진다: {seen}'
 
 
-def test_cut1_carries_the_index_cards_in_the_title_row_and_mid_cuts_carry_a_nudge(tmp_path):
-    """2026-12-04 차니 — 겹치는 흰 배지를 빼고 **제목 오른쪽**에 지수 카드를 둔다.
+def test_the_title_sits_at_the_same_place_on_every_cut_and_cut1_has_index_chips():
+    """2026-12-05 차니 — "제목 위치는 항상 고정인 게 맞지 않니?"
 
-    겹친 배지는 히트맵을 가렸고(소재·부동산 블록), 위에 쌓으면 히트맵이 29% 잘렸다.
-    제목 줄은 원래 오른쪽이 통째로 비어 있었다.
+    전에는 컷①만 지수 카드 캡처 때문에 머리가 300px 가까이 돼 제목이 아래로 밀렸다.
+    캡처를 칩 높이로 줄이면 숫자가 20px 이 돼 못 읽는다 → **같은 숫자로 우리가 그린다.**
+    제목 줄 높이가 고정이니 제목도, 그림 자리도 컷마다 같다.
     """
-    from PIL import Image
-    f = tmp_path / 'duo.png'
-    Image.new('RGB', (813, 487), 'white').save(f)
-    h = C9.html(dict(key='hook', title='오늘의 시장', say='코스피 1.1% 상승. 코스닥도 0.3% 상승.',
-                     ixbar=str(f), viz=dict(type='heat', rows=[], h=660)), 1, 5, '2026-12-02')
-    assert "class='ixbar'" in h and "class='head'" in h, h[:400]
-    assert 'hookbar' not in h, '겹치는 배지가 남아 있다'
-    # 지수 카드가 없는 컷은 제목만 — 빈 띠가 자리를 먹으면 안 된다
-    g = C9.html(dict(key='breadth', title='시장 폭', say='짧은 자막입니다.', viz={}), 2, 5, '2026-12-02')
-    assert "class='ixbar'" not in g and "class='head'" not in g
+    ix = [dict(name='코스피', pct='-5.0%', tone='dn', spark=[100, 99, 101, 97, 95, 96]),
+          dict(name='코스닥', pct='-5.9%', tone='dn', spark=[50, 49, 48, 47, 46, 45])]
+    h1 = C9.html(dict(key='hook', title='오늘의 시장', say='코스피 5.0% 급락.', ix=ix,
+                      viz=dict(type='heat', rows=[], h=660)), 1, 5, '2026-12-05')
+    h2 = C9.html(dict(key='breadth', title='시장 폭', say='짧은 자막입니다.', viz={}), 2, 5, '2026-12-05')
+    assert "class='ix2'" in h1 and '-5.0%' in h1 and '<svg' in h1, '지수 칩이 없다'
+    assert 'ixbar' not in h1, '옛 캡처 띠가 남아 있다'
+    assert "class='head'" in h1 and "class='head'" in h2, '제목 줄이 컷마다 다른 구조다'
+    assert "align-items:center;gap:20px;flex:0 0 %(head)dpx" in C9.CSS, \
+        '제목 줄 높이가 고정이 아니다 — 컷마다 제목이 튄다'
     for key in ('hilo', 'leaders'):
-        n = C9.html(dict(key=key, title='x', say='짧은 자막입니다.', viz={}), 3, 5, '2026-12-02')
+        n = C9.html(dict(key=key, title='x', say='짧은 자막입니다.', viz={}), 3, 5, '2026-12-05')
         assert "class='nudge'" in n and '프로필 링크' in n, key
-    assert "class='nudge'" not in g, '모든 컷에 배지를 달면 배지가 아니라 배경이 된다'
+    assert "class='nudge'" not in h2, '모든 컷에 배지를 달면 배지가 아니라 배경이 된다'
 
 
 def test_the_nudge_badge_does_not_cover_the_picture(tmp_path):
