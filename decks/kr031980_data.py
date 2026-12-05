@@ -10,8 +10,8 @@
    재무 = DART 재무제표 API · 최근실적 = None 영업(잠정)실적 공정공시
    가격·컨센서스 = Yahoo Finance
 """
-AS_OF = '2026-12-04'          # 반영한 최신 공시일(표지 라벨)
-BUILT_AT = '2026-12-04'       # 초안 생성일(신선도 게이트·차트 기준연도)
+AS_OF = '2026-12-05'          # 반영한 최신 공시일(표지 라벨)
+BUILT_AT = '2026-12-05'       # 초안 생성일(신선도 게이트·차트 기준연도)
 
 SRC = {
     'PR': 'DART 정기보고서 분기 재무(2026 3Q)',
@@ -24,26 +24,50 @@ COMPANY = {
     'name': '피에스케이홀딩스',
     'legal_name': '피에스케이홀딩스(주)',
     'exchange': 'KOSDAQ',
-    'sector': '(확인 필요)',
+    'sector': '반도체 패키징 장비',
     'cik': '00208444',
 }
 
 LOCKED = []
 
 # 표지 '- ' 짧은 줄 2~3개 — 이 회사에만 해당하는 구체 사실(2026-10-23 개정, 뻔한 줄은 deck_pages 가 거른다).
-BUSINESS = []
+BUSINESS = [
+    '반도체 패키징 Descum·Reflow 장비 제조함',
+    '반도체 공정장비 매출 비중 88.6% 차지함',
+]
 
 HISTORY = {
     'founded': 1990,
-    'listed': None,
-    'listing_type': '',
+    'listed': 1997,
+    'listing_type': 'IPO',
     'listing_date': '',
     'founders': '',
-    'timeline': [],
+    'timeline': [
+    (
+        '1990년',
+        '피에스케이홀딩스 설립',
+        True,
+    ),
+    (
+        '1997년',
+        '코스닥시장 주권 상장',
+        True,
+    ),
+    (
+        '2019년',
+        '존속법인 피에스케이홀딩스와 신설법인 피에스케이로 인적분할',
+        True,
+    ),
+    (
+        '2020년',
+        '평택 소재 비상장 피에스케이홀딩스 합병',
+        True,
+    ),
+],
     'employees': [],
     'employee_src': '',
     'chart_annotations': [],
-    'note': '',
+    'note': 'AI 산업 성장에 따른 HBM 수요 증가 및 첨단 패키징 도입 가속화로 후공정 장비 수요가 확충되는 국면임. Descum 및 Fluxless Reflow 장비 등 독자 기술을 기반으로 해외 매출 비중을 지속 확대 중임. 2024년 매출 2,155억원과 영업이익 885억원을 기록한 후 2025년에도 매출 2,078억원으로 높은 실적 수준을 유지함.',
 }
 
 PRICE_MOVES = []
@@ -66,8 +90,32 @@ LEADERSHIP = {
 SHARES = {'note': '', 'dilution': [], 'src': SRC['PR']}
 
 SEGMENTS = {
-    'by_line': [],
-    'detail': [],
+    'by_line': [
+    (
+        '반도체 공정장비 류',
+        None,
+        88.6,
+    ),
+    (
+        '기타 부품 및 용역수수료',
+        None,
+        11.4,
+    ),
+],
+    'detail': [
+    (
+        '반도체 공정장비 류',
+        'Descum, Reflow 등 반도체 패키징 장비',
+        None,
+        0,
+    ),
+    (
+        '기타 부품 및 용역수수료',
+        '반도체 장비 부속 부품 및 기술 서비스',
+        None,
+        0,
+    ),
+],
     'by_geo': [],
     'competitors': [],
     'note': '', 'src': SRC['DECK'],
@@ -123,15 +171,15 @@ CANSLIM_N = {}
 CANSLIM_N_DETAIL = {}
 CANSLIM_NOTE = ''
 
-INCOME_NOTE = ''
-BALANCE_NOTE = ''
-CASHFLOW = {'note': '', 'src': 'DART 재무제표 API'}
+INCOME_NOTE = '매출은 FY2022 728억원에서 FY2024 2,155억원으로 크게 성장한 후 FY2025 2,078억원을 기록함. 영업이익은 FY2022 169억원에서 FY2024 885억원까지 늘어난 뒤 FY2025 734억원으로 견조한 수익성을 보임.'
+BALANCE_NOTE = '자본총계는 FY2022 2,822억원에서 지속 증가하여 FY2025 5,064억원에 이름. 현금은 FY2022 463억원에서 FY2025 1,828억원으로 꾸준히 늘어나 우수한 재무 구조를 형성함.'
+CASHFLOW = {'note': '분기 영업현금흐름은 2025년 12월 260억원에서 2026년 3월 -20억원으로 잠시 둔화했으나 2026년 6월 294억원으로 반등함. 2026년 9월에도 246억원의 유입을 기록하며 양호한 흐름을 지속함.', 'src': 'DART 재무제표 API'}
 
 # estimates는 **항상 빈 배열**로 둔다. 시장조사기관 수치는 사업보고서에 금액으로
 # 실리는 일이 드물고, 없는 걸 채우면 지어낸 값이 된다 — note에 원문 서술만 남긴다.
-TAM = {'label': '', 'estimates': [],
-       'note': '',
-       'src': ''}
+TAM = {'label': '글로벌 어셈블리 및 패키징 장비 시장', 'estimates': [],
+       'note': 'SEMI 자료 기준 글로벌 어셈블리 및 패키징 장비 시장은 2023년 $4.0B에서 2027년 $7.0B 규모로 성장할 전망임.',
+       'src': 'DART 사업보고서'}
 
 CHECKPOINTS = [
     (

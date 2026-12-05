@@ -1,41 +1,5 @@
 [
  {
-  "at": "2026-11-28T07:16:21+00:00",
-  "ticker": "TSLA",
-  "events": 10,
-  "result": "error",
-  "why": "500 INTERNAL. {'error': {'code': 500, 'message': 'Internal error encountered.', 'status': 'INTERNAL'}}",
-  "sec": 149.6
- },
- {
-  "at": "2026-11-28T07:16:25+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 4,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 3.0,
-  "why": "실적 발표, 대형 수주, M&A 등 투자 판단에 유의미한 주요 사건 보도가 없습니다."
- },
- {
-  "at": "2026-11-28T07:16:26+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 4
- },
- {
-  "at": "2026-11-28T11:04:31+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 14,
-  "result": "ok",
-  "digest": 3,
-  "model": "gemini-3.8-flash",
-  "sec": 238.1,
-  "why": ""
- },
- {
   "at": "2026-11-28T11:04:32+00:00",
   "ticker": "TSLA",
   "stage": "send",
@@ -1888,5 +1852,39 @@
   "links_shown": 2,
   "chars": 1400,
   "fallback": false
+ },
+ {
+  "at": "2026-12-05T07:12:53+00:00",
+  "ticker": "SATL",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 143.0,
+  "why": "단순 티커 언급 외에 투자자가 알아야 할 실질적인 사업 소식이나 중요 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-05T07:12:53+00:00",
+  "ticker": "SATL",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-05T07:16:39+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 225.1,
+  "why": "단순 주가 하락 및 섹터 동향 기사 외에 기업의 실질적인 주요 사건이나 공시는 없습니다."
+ },
+ {
+  "at": "2026-12-05T07:16:39+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 1
  }
 ]
