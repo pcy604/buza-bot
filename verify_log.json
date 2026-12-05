@@ -1,17 +1,5 @@
 [
  {
-  "date": "2026-09-27",
-  "blocked": {
-   "CORT": "AS_OF",
-   "IONQ": "AS_OF"
-  },
-  "yt": {
-   "n24": 1,
-   "ok24": 1,
-   "errs": {}
-  }
- },
- {
   "date": "2026-09-28",
   "blocked": {
    "CORT": "AS_OF"
@@ -817,6 +805,18 @@
     "0-dsLOqTpYQ: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
     "PooEFSmwNeI: JSON 파싱"
    ]
+  }
+ },
+ {
+  "date": "2026-12-05",
+  "blocked": {
+   "031980.KQ": "BUSINESS"
+  },
+  "yt": {
+   "n24": 7,
+   "ok24": 7,
+   "errs": {},
+   "samples": []
   }
  }
 ]
