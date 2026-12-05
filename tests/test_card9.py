@@ -60,6 +60,9 @@ def test_html_shows_the_same_sentence_as_the_voice():
     # 자막은 문장마다 <p>, 그 안에서 10~12자씩 <i> 한 줄(2026-12-01). 글자는 그대로여야 하므로
     #   태그만 걷어 내고 비교한다 — 단언을 느슨하게 한 게 아니라 같은 것을 같게 비교하는 것이다.
     sub = re.search(r"<div class='subin'[^>]*>(.*?)</div>\s*</div>", h, re.S).group(1)
+    # 2026-12-05 — 숫자에 형광펜 <b class='hl'> 이 붙는다. **빈 문자열로** 걷어 낸다
+    #   (공백으로 바꾸면 '6,854억원 을' 처럼 조사 앞에 공백이 생겨 비교가 깨진다).
+    sub = re.sub(r"</?b[^>]*>", '', sub)
     txt = re.sub(r'</?[a-z]+>', ' ', re.sub(r'</i><i>|</p><p>', ' ', sub))
     txt = re.sub(r'\s+', ' ', txt).strip()
     assert txt == cs[0]['say'].replace('&', '&amp;'), f'{txt!r} != {cs[0]["say"]!r}'

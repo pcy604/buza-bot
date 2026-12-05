@@ -209,7 +209,11 @@ body.wide .viz{margin-top:22px}
    거의 없다(제목 줄이 조금 높아질 뿐). 상승 종목 비율은 뺐다(차니).
    그림은 사이트의 그 지수 카드 캡처 그대로다 — 차트까지 들어간다. */
 .head{display:flex;align-items:center;gap:20px;flex:0 0 %(head)dpx;margin-top:12px}
-.head h1{margin-top:0;flex:1 1 auto;min-width:0}
+.head h1{margin-top:0;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:20px}
+/* 제목 왼쪽 브랜드 악센트 (2026-12-05 차니) — 위 머리줄의 워드마크와 중복되지 않게
+   글자가 아닌 **막대**로. 색은 브랜드 금색. */
+.head h1::before{content:'';flex:0 0 auto;width:12px;height:0.78em;border-radius:6px;
+                 background:var(--gold)}
 /* 지수 칩 — 사이트 캡처를 축소해 넣으면 숫자를 못 읽는다(실측 20px). 같은 숫자·같은 색으로
    **우리가 그린다**. 크기를 우리가 정하니 제목 줄 높이에 정확히 맞출 수 있다. */
 .ix2{flex:0 0 auto;display:flex;gap:14px;align-items:stretch;height:100%%;
@@ -311,6 +315,12 @@ body.wide .viz{margin-top:22px}
        word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
 .sub p + p{margin-top:4px}   /* 8px 은 긴 업종명 판에서 자막이 3px 커져 컷④ 그림이 잘렸다 */
 .sub p i{display:block;font-style:normal}
+/* 말하는 수치에 형광펜 (2026-12-05 차니) — 자막에서 숫자만 눈에 먼저 들어오게.
+   밑에서 56퍼센트 지점부터 칠해 글자를 덮지 않는다. 등장 모션 뒤에 한 번 번진다. */
+.sub b.hl{font-weight:900;background-image:linear-gradient(transparent 56%%, rgba(201,162,39,.38) 56%%);
+          background-repeat:no-repeat;background-size:0%% 100%%;
+          animation:hl .42s cubic-bezier(.3,.8,.3,1) .34s forwards}
+@keyframes hl{to{background-size:100%% 100%%}}
 .subin{display:block}   /* 한 줄 = <i> 하나 (줄바꿈은 파이썬이 정한다) */
 /* ── 등장 모션 (전체 0.6초) ───────────────────────────────────────── */
 @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
@@ -848,6 +858,16 @@ def _wrap(sen: str, lo: int = SUB_MIN, hi: int = SUB_MAX) -> list:
     return (best[0][1] if best[0] else [' '.join(toks)]) or ['']
 
 
+# 자막에서 형광펜을 칠할 것 — 숫자·퍼센트·조/억/종. (줄을 나눈 **뒤에** 칠한다.
+#   먼저 칠하면 태그 글자까지 세어 줄 길이가 틀어진다.)
+_NUMTOK = re.compile(r'(\d[\d,.]*\s?(?:%|조원|조|억원|억|종|배|포인트)?)')
+
+
+def _mark_nums(line: str) -> str:
+    return _NUMTOK.sub(lambda m: f"<b class='hl'>{m.group(1)}</b>" if any(c.isdigit() for c in m.group(1))
+                       else m.group(1), line)
+
+
 def _subtitle(say: str) -> str:
     """자막 HTML — 문장마다 한 덩어리, 그 안에서 **10~12자씩** 줄을 나눈다 (2026-12-01).
 
@@ -858,12 +878,14 @@ def _subtitle(say: str) -> str:
     out, n = [], 0
     for sen in sens or ['']:
         # **먼저 escape 하고** 줄을 나눈다. 순서를 바꾸면 '<' 가 그대로 HTML 로 나간다.
-        ls = _wrap(_esc(sen))
+        ls = [_mark_nums(x) for x in _wrap(_esc(sen))]
         n += len(ls)
         out.append('<p>' + ''.join(f'<i>{l}</i>' for l in ls) + '</p>')
     # 글꼴은 **가장 긴 줄**과 **줄 수**에서 거꾸로 계산한다 — 둘을 따로 고르면 늘 어긋난다.
     #   한글 한 글자는 글꼴 크기만큼 먹는다(가로), 줄 높이는 1.34배(세로).
-    longest = max((len(l) for p_ in out for l in re.findall(r'<i>(.*?)</i>', p_)), default=1)
+    #   ⚠️ 태그를 뺀 **보이는 글자 수**로 재야 한다 — <b class='hl'> 를 세면 글꼴이 과하게 작아진다.
+    longest = max((len(re.sub(r'<[^>]+>', '', l)) for p_ in out
+                   for l in re.findall(r'<i>(.*?)</i>', p_)), default=1)
     fs = int(min(52, SUB_W / max(longest, 1), SUB_H / max(n * 1.34, 1)))
     fs = max(fs, 30)
     return f"<div class='subin' style='font-size:{fs}px'>{''.join(out)}</div>"
