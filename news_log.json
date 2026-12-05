@@ -1,41 +1,5 @@
 [
  {
-  "at": "2026-11-28T19:07:04+00:00",
-  "ticker": "TSLA",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 91.0
- },
- {
-  "at": "2026-11-28T19:09:43+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 157.4,
-  "why": "보유자가 알아야 할 주요 수주·실적·경영 관련 신규 정보가 없습니다."
- },
- {
-  "at": "2026-11-28T19:09:44+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-11-28T19:09:53+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 4,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 7.7,
-  "why": "단순 내부자 거래·지분 현황 및 계절별 수익률 차트 등 투자 판단에 유의미한 주요 사업·경영 관련 소식이 없습니다."
- },
- {
   "at": "2026-11-28T19:09:53+00:00",
   "ticker": "PFE",
   "stage": "skip",
@@ -1884,5 +1848,51 @@
   "ticker": "LLY",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-05T19:02:22+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 13,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.8-flash",
+  "sec": 107.0,
+  "why": ""
+ },
+ {
+  "at": "2026-12-05T19:02:23+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 10,
+  "digest": 2,
+  "links_shown": 6,
+  "chars": 3053,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-05T19:03:26+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 62.6,
+  "why": ""
+ },
+ {
+  "at": "2026-12-05T19:03:28+00:00",
+  "ticker": "417840.KQ",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 0,
+  "digest": 1,
+  "links_shown": 0,
+  "chars": 501,
+  "fallback": false
  }
 ]
