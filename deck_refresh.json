@@ -35,13 +35,13 @@
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "QLYS": {
-  "last_try": "2026-11-11T11:09:40.411795+00:00",
+  "last_try": "2026-12-02T11:16:52.433562+00:00",
   "fails": 0,
-  "last_ok": "2026-11-11T11:09:40.411801+00:00",
+  "last_ok": "2026-12-02T11:16:52.433569+00:00",
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "ABCL": {
-  "last_try": "2026-11-12T06:05:23.351831+00:00",
+  "last_try": "2026-12-03T11:08:56.323003+00:00",
   "fails": 0,
   "last_ok": "2026-11-12T06:05:23.351839+00:00",
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
@@ -53,10 +53,10 @@
   "last_ok": "2026-11-19T06:15:17.183644+00:00"
  },
  "AGL": {
-  "last_try": "2026-11-29T11:27:45.682441+00:00",
+  "last_try": "2026-12-03T17:53:08.886578+00:00",
   "fails": 0,
-  "last_ok": "2026-11-08T02:22:50.534879+00:00",
-  "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+  "last_ok": "2026-12-03T17:53:08.886588+00:00",
+  "last_error": "SystemExit: [최근실적 생성 실패] 파싱 오류: {'relevant': True, 'one_liner': '', 'summary': [], 'tickers': [], 'key_points': [], 'actionable': [], '_parse_error': True}"
  },
  "CRWV": {
   "last_try": "2026-11-30T07:20:49.194252+00:00",
@@ -64,20 +64,20 @@
   "last_ok": "2026-11-30T07:20:49.194260+00:00"
  },
  "PLUG": {
-  "last_try": "2026-11-30T11:19:09.531170+00:00",
+  "last_try": "2026-12-01T19:24:40.633604+00:00",
   "fails": 0,
-  "last_ok": "2026-11-09T06:07:34.236674+00:00",
+  "last_ok": "2026-12-01T19:24:40.633613+00:00",
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "WDAY": {
-  "last_try": "2026-11-10T02:09:38.748996+00:00",
+  "last_try": "2026-12-01T05:57:51.541936+00:00",
   "fails": 0,
-  "last_ok": "2026-11-10T02:09:38.749005+00:00"
+  "last_ok": "2026-12-01T05:57:51.541943+00:00"
  },
  "FSLY": {
-  "last_try": "2026-11-11T05:59:13.482507+00:00",
+  "last_try": "2026-12-02T07:24:54.907344+00:00",
   "fails": 0,
-  "last_ok": "2026-11-11T05:59:13.482515+00:00"
+  "last_ok": "2026-12-02T07:24:54.907353+00:00"
  },
  "005930.KS": {
   "last_try": "2026-11-15T01:52:51.321537+00:00",
@@ -108,7 +108,7 @@
   "last_ok": "2026-11-21T23:10:49.395728+00:00"
  },
  "LMB": {
-  "last_try": "2026-11-10T06:03:57.729460+00:00",
+  "last_try": "2026-12-01T11:06:43.412065+00:00",
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
   "fails": 0,
   "last_ok": "2026-11-10T06:03:57.729468+00:00"
@@ -162,18 +162,19 @@
   "last_ok": "2026-11-22T23:05:20.399657+00:00"
  },
  "LLY": {
-  "last_try": "2026-11-12T03:03:09.782056+00:00",
+  "last_try": "2026-12-04T07:16:59.239163+00:00",
   "fails": 0,
-  "last_ok": "2026-11-12T03:03:09.782063+00:00"
+  "last_ok": "2026-12-04T07:16:59.239171+00:00"
  },
  "031980.KQ": {
-  "last_try": "2026-11-13T00:10:04.800245+00:00",
-  "fails": 0,
-  "last_ok": "2026-11-13T00:10:04.800256+00:00"
+  "last_try": "2026-12-05T07:30:46.092411+00:00",
+  "fails": 2,
+  "last_ok": "2026-11-13T00:10:04.800256+00:00",
+  "last_reason": "BUSINESS: 표지 3줄(무엇을/누가/어떻게) 중 2줄만 있음 — 이 산업을 모르는 독자가 무슨 회사인지 알 방법이 없음"
  },
  "089970.KQ": {
-  "last_try": "2026-11-13T06:11:58.587155+00:00",
+  "last_try": "2026-12-05T11:03:12.146355+00:00",
   "fails": 0,
-  "last_ok": "2026-11-13T06:11:58.587162+00:00"
+  "last_ok": "2026-12-05T11:03:12.146363+00:00"
  }
 }
