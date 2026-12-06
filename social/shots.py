@@ -28,7 +28,7 @@ CUT_SHOT = {
     'hook':    (('heatmap',), '업종 히트맵'),
     'heat':    (('heatmap',), '업종 히트맵'),
     # 뒤쪽은 **짧은 날 채우는 예비** 다 — 카드가 짧게 나온 날에도 화면이 비지 않게.
-    'breadth': (('trend_kr', 'week52_kr', 'newhigh', 'breadth'), '상승 종목 비율과 주간 신고가·신저가'),
+    'breadth': (('trend_kr', 'week52', 'newhigh', 'breadth'), '상승 종목 비율과 주간 신고가·신저가'),
     'hilo':    (('flow', 'sector_strong', 'sector_weak', 'breadth'), '수급과 업종'),
     'leaders': (('theme', 'bigcap', 'featured', 'newhigh'), '돈이 간 곳'),
     #   rule 카드는 꼬리를 46%만 남겨(KEEP) 글자를 키웠다 — 그만큼 짧아져서 뒤에 두 장을 더 받는다.
@@ -229,7 +229,9 @@ def _keep(path, frac: float, band: float = 0.12):
 # 시장별 캡처 키 (2026-12-02 #53) — 종합 탭에는 한·미 카드가 **나란히** 있다.
 #   키를 한국으로 고정해 두었더니 미국판 쇼츠 2페이지에 한국 상승 비율이 들어갔다.
 #   미국 주간 52주 차트는 아래 끊을 글자가 없어(마지막 요소) 클립이 안 된다 → 미국판에선 뺀다.
-MKT_KEY = {'US': {'trend_kr': 'trend_us', 'week52_kr': None,
+#   2026-12-07 — 사이트가 **고른 시장 하나만** 그리게 바뀌었다(dashboard `_hilo_chart(kr)` ·
+#   `trend_box`). 그래서 주간 52주는 시장 구분 없이 `week52` 한 키로 통한다.
+MKT_KEY = {'US': {'trend_kr': 'trend_us',
                   # 미국 화면에는 '투자자별 매매' 카드가 없다. 그런데 `div.hm-box` 를 '수급' 으로
                   #   거르면 **한국 장 마감 요약 카드**가 걸려, 미국판 컷③에 한국 지수 글이 들어갔다
                   #   (2026-12-02 #66 실물). 미국판에서는 뺀다 — 그 컷은 업종이 주어다.

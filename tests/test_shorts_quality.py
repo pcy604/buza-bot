@@ -105,13 +105,19 @@ def test_subtitle_escapes_everything():
 
 
 def test_subtitle_font_shrinks_as_lines_grow():
-    """줄이 많아지면 글상자가 그림을 밀어낸다 — 줄 수에 따라 글꼴을 줄인다."""
-    from social.card9 import _subtitle
+    """줄이 많아지면 글상자가 그림을 밀어낸다 — 줄 수에 따라 글꼴을 줄인다.
+
+    2026-12-07 상한을 52 → 44 로 낮췄다(차니: 자막이 제목보다 커 보인다). 그래서 짧은 문장은
+    상한에 걸려 평평하다 — **상한보다 긴 글**에서 줄어드는지를 본다.
+    """
+    from social.card9 import SUB_MAX, _subtitle
     short = int(re.search(r'font-size:(\d+)px', _subtitle('짧게 한 줄.')).group(1))
     longr = int(re.search(r'font-size:(\d+)px',
-                          _subtitle('외국인은 오늘 2.9조원을 샀습니다. '
-                                    '그리고 오른 종목은 81%입니다. 평균은 45%였습니다.')).group(1))
+                          _subtitle('외국인은 오늘 2.9조원을 샀습니다. 그리고 오른 종목은 81%입니다. '
+                                    '평균은 45%였습니다. 업종은 전선이 가장 셌고 테마는 초전도체가 '
+                                    '앞섰습니다. 내일은 코스피 금요일 종가를 봅니다.')).group(1))
     assert short > longr, f'{short} vs {longr}'
+    assert short <= 44, f'자막 상한이 제목(58px)에 가깝다: {short}'
 
 
 def test_subtitle_css_keeps_korean_words_whole():
@@ -807,11 +813,16 @@ def test_the_index_chips_are_drawn_not_captured():
     assert cuts[0]['viz']['path'] == '/tmp/h.png' and 'ixbar' not in cuts[0]
 
 
-def test_page2_is_breadth_then_weekly_highs_korea_only():
-    """차니 ②: 2페이지 위에 상승 종목 비율, 아래에 주간 52주 신고가·신저가(한국만)."""
-    from social.shots import CUT_SHOT
+def test_page2_is_breadth_then_weekly_highs_of_the_chosen_market():
+    """차니 ②: 2페이지 위에 상승 종목 비율, 아래에 주간 52주 신고가·신저가.
+
+    2026-12-07 — 사이트가 **고른 시장 하나만** 그리게 바뀌어(`_hilo_chart(kr)`) 주간 52주는
+    시장 구분 없이 한 키(`week52`)로 통한다. 상승 비율만 시장별 키가 남는다.
+    """
+    from social.shots import CUT_SHOT, _for_mkt
     ks = CUT_SHOT['breadth'][0]
-    assert ks[:2] == ('trend_kr', 'week52_kr'), ks
+    assert ks[:2] == ('trend_kr', 'week52'), ks
+    assert 'week52' in _for_mkt(ks, 'US') and 'trend_us' in _for_mkt(ks, 'US')
 
 
 def test_every_cut_stacks_site_cards_until_the_frame_is_full():

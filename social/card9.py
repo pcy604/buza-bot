@@ -167,6 +167,7 @@ body{font-family:%(family)s;color:var(--ink);-webkit-font-smoothing:antialiased}
   content:'';position:absolute;top:0;right:0;width:144px;height:100%%}
 .top{display:flex;align-items:center;gap:20px;height:52px;flex:0 0 auto}
 .brand{font-size:28px;font-weight:900;letter-spacing:.12em;color:var(--gold)}
+.logo{height:38px;width:auto;display:block;margin-right:-6px}
 .date{font-size:26px;color:var(--ink3)}
 .dots{margin-left:auto;display:flex;gap:10px}
 .dots i{width:26px;height:8px;border-radius:4px;background:var(--line)}
@@ -886,7 +887,9 @@ def _subtitle(say: str) -> str:
     #   ⚠️ 태그를 뺀 **보이는 글자 수**로 재야 한다 — <b class='hl'> 를 세면 글꼴이 과하게 작아진다.
     longest = max((len(re.sub(r'<[^>]+>', '', l)) for p_ in out
                    for l in re.findall(r'<i>(.*?)</i>', p_)), default=1)
-    fs = int(min(52, SUB_W / max(longest, 1), SUB_H / max(n * 1.34, 1)))
+    #   2026-12-07 차니 — 자막이 제목(58px)보다 커 보였다. 상한 52 → 44.
+    #     자막은 '보조'다. 제목보다 크면 시선이 먼저 아래로 간다.
+    fs = int(min(44, SUB_W / max(longest, 1), SUB_H / max(n * 1.34, 1)))
     fs = max(fs, 30)
     return f"<div class='subin' style='font-size:{fs}px'>{''.join(out)}</div>"
 
@@ -1047,6 +1050,14 @@ def _nudge(cut: dict) -> str:
     return f"<div class='nudge'>{_esc(t)}</div>" if t else ''
 
 
+LOGO = Path(__file__).with_name('assets') / 'logo.png'
+
+
+def _logo() -> str:
+    """머리줄 워드마크 왼쪽의 로고 (2026-12-07 차니). 파일이 없으면 글자만 나간다."""
+    return f"<img class='logo' src='{LOGO.resolve().as_uri()}' alt=''>" if LOGO.exists() else ''
+
+
 def _footrow(cut: dict) -> str:
     """보조 줄 — 출처·수급 한 줄 + (해당 컷이면) 오른쪽에 유입 배지."""
     note = _note_of(cut)
@@ -1125,7 +1136,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
 <style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H, ixw=IX_W, head=HEAD_H)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '')}">
 <div class="stage">
-  <div class="top"><span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
+  <div class="top">{_logo()}<span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
     <span class="dots">{dots}</span></div>
   {_head(cut)}
   {hero}
