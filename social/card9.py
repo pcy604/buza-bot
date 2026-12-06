@@ -74,7 +74,8 @@ BOTTOM_SAFE = 250
 HEAD_H = 150
 # 지수 칩 한 장의 폭. 두 장 + 간격이 제목 오른쪽에 들어가야 한다.
 IX_W = 228
-FOOT_H = 300          # 자막 상자 자리 — **모든 컷에서 같은 높이**. 그래야 그림 자리도 같다.
+FOOT_H = 250          # 자막 상자 자리 — **모든 컷에서 같은 높이**. 그래야 그림 자리도 같다.
+#   2026-12-06 차니: "하단 박스 글자 크기 줄이고 히트맵 더 늘리자. 지금도 짤려있네" → 300→250.
 SAFE = dict(left=40, right=940, top=76, bottom=H - BOTTOM_SAFE)
 FPS = 30
 ANIM_MS = 600                                             # 등장 모션 전체 길이
@@ -812,7 +813,7 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
 #   글꼴은 **가장 긴 줄에서 거꾸로 계산**한다(`SUB_W / maxlen`) — 줄 길이와 글꼴을 따로
 #   고르면 어느 한쪽이 늘 어긋난다. 그래서 한 줄 상한을 19자까지 열어 둬도 안 넘친다.
 SUB_W = 838            # 글상자 실폭(px). SAFE 900 − padding 52 − border 10
-SUB_H = 400            # 글상자가 쓸 수 있는 세로(px) — 이보다 커지면 그림을 밀어낸다
+SUB_H = 300            # 글상자가 쓸 수 있는 세로(px) — 이보다 커지면 그림을 밀어낸다
 SUB_MIN, SUB_MAX = 13, 19
 # 숫자 + 단위 + 바로 뒤 동사는 한 덩어리 — 줄 끝에서 '0.3%' / '내렸습니다' 로 갈리면 읽기 나쁘다
 _CHUNK = re.compile(r'^[-−+]?\d[\d,.]*\s*(?:%p|%|퍼센트포인트|퍼센트|조원|조|억원|억|원|배|종목|종|개)?$')
@@ -889,7 +890,9 @@ def _subtitle(say: str) -> str:
                    for l in re.findall(r'<i>(.*?)</i>', p_)), default=1)
     #   2026-12-07 차니 — 자막이 제목(58px)보다 커 보였다. 상한 52 → 44.
     #     자막은 '보조'다. 제목보다 크면 시선이 먼저 아래로 간다.
-    fs = int(min(44, SUB_W / max(longest, 1), SUB_H / max(n * 1.34, 1)))
+    # 상한 36 — 제목(body.shot h1 = 58px)보다 확실히 작아야 한다.
+    # 2026-12-06 차니: "하단 박스 설명 글자가 제목보다 더 큰 것 같다". 44 는 너무 컸다.
+    fs = int(min(36, SUB_W / max(longest, 1), SUB_H / max(n * 1.34, 1)))
     fs = max(fs, 30)
     return f"<div class='subin' style='font-size:{fs}px'>{''.join(out)}</div>"
 
@@ -909,7 +912,7 @@ SHOT_CROP = 0.30        # 원본 세로의 이만큼까지만 버린다. 더 버
 
 
 def _blank_near(im, aim: int, w: int, h: int, band: float = 0.06) -> int:
-    """`aim` 근처에서 **글줄 사이 빈 띠**를 찾아 그 자리로 당긴다 (2026-12-04 #71 실물).
+    """`aim` 근처에서 **색이 고른 띠**(글줄 사이·칸 사이)를 찾아 그 자리로 당긴다 (2026-12-04 #71 실물).
 
     비율대로 자르니 컷③ 맨 아래 '전선 7종 · 가온전선·대한전선 −8.9%' 줄이 반으로 잘렸다.
     숫자가 반만 보이는 화면은 없느니만 못하다. `shots._keep` 과 같은 수법이다 —
@@ -921,7 +924,13 @@ def _blank_near(im, aim: int, w: int, h: int, band: float = 0.06) -> int:
         xs = list(range(int(w * 0.06), int(w * 0.94), step))
         lo, hi = max(1, int(aim - h * band)), min(h, int(aim + h * band))
         NEED = 6
-        empty = [all(px[x, y] >= 250 for x in xs) for y in range(lo, hi)]
+        # 2026-12-06 — '빈 띠' 를 흰색으로만 보면 히트맵에서는 하나도 못 찾는다.
+        #   트리맵은 칸 사이 틈이 어두운 배경색이라 칸 한가운데가 잘렸다(차니: "지금도 짤려있네").
+        #   그래서 '흰 줄' 이 아니라 **색이 고른 줄**(글자·경계가 지나지 않는 줄)을 찾는다.
+        def _flat(y):
+            v = [px[x, y] for x in xs]
+            return (max(v) - min(v)) <= 6
+        empty = [_flat(y) for y in range(lo, hi)]
         runs, i = [], 0
         while i < len(empty):
             if empty[i]:

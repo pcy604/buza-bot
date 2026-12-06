@@ -221,8 +221,53 @@ def movers_lines(kr: dict) -> list:
     return L
 
 
-def _insights(f, kind) -> list:
-    """숫자에서 바로 읽히는 것만 규칙으로(예측·원인 추정 없음)."""
+def _story_lines(kind: str, rec: dict) -> list:
+    """쇼츠와 **같은 이야기 줄**. 같은 구조화 사실에서 같은 문장을 뽑는다.
+
+    2026-12-06 차니: "쇼츠랑 시황이랑 사실상 내용이 다르면 안 되는 거 아냐?
+    똑같이 시황 전달하는게 목적이고 그냥 이미지를 음성으로 푸냐, 글로 푸냐 이 차인데".
+    맞는 지적이었다 — 12-04 판을 나란히 놓고 보니 **겹치는 줄이 지수 한 줄뿐**이었다.
+    시황은 규칙·일정만, 쇼츠는 시장 폭·업종·테마·종목만 말하고 있었다.
+
+    쇼츠 대본(social.script)이 이야기의 뼈대다: 지수 → 시장 폭 → 업종 → 주도주 → 규칙.
+    시황은 그 뼈대를 글로 싣고, 그 아래에 '확인할 것'(규칙 점검·일정)을 더한다 —
+    글이기 때문에 할 수 있는 것만 더하는 것이다.
+
+    **시황이 쇼츠 때문에 못 나가면 안 된다.** 대본 생성은 길이 규칙 때문에 멈출 수 있다
+    (2026-12-02 #67: 한 글자 모자라 그날 쇼츠가 통째로 날아갔다). 그래서 통째로 감싸고,
+    실패하면 옛 규칙 문장으로 돌아간다.
+    """
+    if kind not in ('kr', 'daily') or not (rec or {}).get('facts'):
+        return []
+    try:
+        from social import script as _SC, sources as _SRC
+        # **지금 보내는 판을 쓴다.** 디스크를 다시 읽으면 다른 날 판이 새어든다
+        #  (2026-12-06 테스트가 잡았다 — 가짜 10/21 판에 12/04 문장이 섞였다).
+        raw = _SRC.load_raw(kind)
+        # 디스크의 그 판과 **같은 날짜일 때만** 재사용한다. 쇼츠 대본은 rec 말고도
+        # daily·plan·flow·perf 를 디스크에서 읽는데, 보내는 판이 디스크 판과 다르면
+        # 그 곁자료들이 엉뚱한 날 것이라 섞인다(2026-12-06 테스트가 잡았다).
+        if str((raw.get('rec') or {}).get('date', ''))[:10] != str(rec.get('date', ''))[:10]:
+            return []
+        raw['rec'] = rec
+        out = []
+        for c in _SC.build(_SRC.facts(kind, raw=raw)).cuts:
+            if c.key == 'hook':            # 지수는 캡션 머리줄에 이미 있다 — 되풀이하지 않는다
+                continue
+            t = (c.say or '').replace(_SC.CTA, '').strip()
+            if t:
+                out.append(t)
+        return out[:4]
+    except Exception as e:
+        print('  [시황] 쇼츠 대사 재사용 실패 — 옛 규칙 문장으로:', str(e)[:90], flush=True)
+        return []
+
+
+def _insights(f, kind, rec: dict | None = None) -> list:
+    """시황 본문 — 쇼츠와 같은 이야기(위 _story_lines). 못 만들면 숫자에서 바로 읽히는 규칙 문장."""
+    st = _story_lines(kind, rec)
+    if st:
+        return st
     out = []
     idx = {x.get('sym'): x for x in f.get('indices', []) if x.get('close') is not None}
     kr = (f.get('stocks') or {}).get('KR') or {}
@@ -257,9 +302,9 @@ def render(rec: dict, dash_url: str = '') -> str:
     one = _section(md, '한 줄 요약')
     if one:
         L.append(_esc(one))
-    tips = _insights(f, kind)
+    tips = _insights(f, kind, rec)
     if tips:
-        L += [''] + [f'💡 {_esc(t)}' for t in tips]
+        L += [''] + [f'{"💡" if i == 0 else "·"} {_esc(t)}' for i, t in enumerate(tips)]
     gl = gate_line(f) if kind == 'kr' else ''
     if gl:
         L += ['', f'🚦 <b>실전 규칙</b> {_esc(gl)}']
@@ -363,9 +408,9 @@ def caption(rec: dict, dash_url: str = '') -> str:
     L = [f"{TITLE.get(kind, '📰 시황')} · {_day(rec.get('date', ''))}"]
     if head:
         L.append(' · '.join(f"{_dot(x.get(k))} {_esc(x['name'])} <b>{_chg(x.get(k))}</b>" for x in head))
-    tips = _insights(f, kind)   # 한 줄 요약은 카드 이미지에 있다 — 캡션에서 되풀이하지 않는다
+    tips = _insights(f, kind, rec)   # 한 줄 요약은 카드 이미지에 있다 — 캡션에서 되풀이하지 않는다
     if tips:
-        L += [''] + [f'💡 {_esc(t)}' for t in tips]
+        L += [''] + [f'{"💡" if i == 0 else "·"} {_esc(t)}' for i, t in enumerate(tips)]
     tail = (f'\n\n📊 <a href="{dash_url}">대시보드</a> · ' if dash_url else '\n\n') + '<i>투자 권유 아님</i>'
     chk = _rule_checks(rec, md)
     body = '\n'.join(L)
@@ -411,7 +456,7 @@ def _send_one(chat, rec: dict, dash_url: str = '') -> bool:
             try:
                 import tempfile, market_card
                 ps = market_card.render_kr2(rec, tempfile.mkdtemp(), one_liner=_section(rec.get('markdown', ''), '한 줄 요약'),
-                                            tips=_insights(f, kind))
+                                            tips=_insights(f, kind, rec))
                 if len(ps) == 2 and tg.send_media_group(chat, ps, caption(rec, dash_url)):
                     return True
             except Exception as e:
