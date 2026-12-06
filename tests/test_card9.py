@@ -256,9 +256,12 @@ def test_the_title_sits_at_the_same_place_on_every_cut_and_cut1_has_index_chips(
     assert "class='head'" in h1 and "class='head'" in h2, '제목 줄이 컷마다 다른 구조다'
     assert "align-items:center;gap:20px;flex:0 0 %(head)dpx" in C9.CSS, \
         '제목 줄 높이가 고정이 아니다 — 컷마다 제목이 튄다'
-    for key in ('hilo', 'leaders'):
+    # 유입 배지는 **마지막 컷 한 번만** (2026-12-06 차니 — 28초에 CTA 가 셋이었다).
+    nd = C9.html(dict(key='rule', title='x', say='짧은 자막입니다.', viz={}), 5, 5, '2026-12-05')
+    assert "class='nudge'" in nd and '프로필 링크' in nd, '마지막 컷에 배지가 없다'
+    for key in ('hilo', 'leaders', 'breadth'):
         n = C9.html(dict(key=key, title='x', say='짧은 자막입니다.', viz={}), 3, 5, '2026-12-05')
-        assert "class='nudge'" in n and '프로필 링크' in n, key
+        assert "class='nudge'" not in n, f'{key} 에 배지가 남아 있다 — CTA 는 끝에 한 번'
     assert "class='nudge'" not in h2, '모든 컷에 배지를 달면 배지가 아니라 배경이 된다'
 
 
@@ -270,8 +273,8 @@ def test_the_nudge_badge_does_not_cover_the_picture(tmp_path):
     from PIL import Image
     f = tmp_path / 's.png'
     Image.new('RGB', (900, 1200), 'white').save(f)
-    h = C9.html(dict(key='hilo', title='수급과 업종', say='짧은 자막입니다.', note='외국인 +6,854억',
-                     viz=dict(type='shot', path=str(f))), 3, 5, '2026-12-04')
+    h = C9.html(dict(key='rule', title='이번 주 시장 신호', say='짧은 자막입니다.', note='외국인 +6,854억',
+                     viz=dict(type='shot', path=str(f))), 5, 5, '2026-12-04')
     viz = h[h.index('<div class="viz">'):h.index('<div class="foot">')]
     # ⚠️ 경로에 'nudge' 가 들어간다(pytest tmp_path 가 테스트 이름을 쓴다) — 클래스로 본다
     assert "class='nudge'" not in viz, f'배지가 아직 그림 칸 안에 있다: {viz[:200]}'

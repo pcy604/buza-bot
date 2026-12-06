@@ -356,7 +356,11 @@ def _stack(out_dir: Path, key: str, paths: list):
             n += 1
         hs, use = hs[:n], ims[:n]
 
-        lead = min(1.0, LEAD_MAX.get(key, 1.0))         # ② 넘치면 맨 위를 줄여 맞춘다
+        # ② 넘치면 맨 위를 **세로로 잘라** 맞춘다 (2026-12-06).
+        #    전에는 폭째 줄였다. 그러면 윗박스만 좁아져 아래 박스와 크기가 달라 보인다
+        #    (차니: "4페이지에 윗박스 아랫박스 크기 다름"). 모든 박스는 폭이 같아야 한다.
+        #    세로로 자르면 카드 위쪽(제목·핵심 숫자)이 원래 크기로 남는다.
+        lead = min(1.0, LEAD_MAX.get(key, 1.0))
         rest = sum(hs[1:]) + gap * (n - 1)
         if hs[0] * lead + rest > room:
             lead = max(lo, min(lead, (room - rest) / hs[0]))
@@ -369,9 +373,15 @@ def _stack(out_dir: Path, key: str, paths: list):
             use, hs, lead = use[1:], hs[1:], 1.0
             n -= 1
 
-        share = [lead] + [1.0] * (n - 1)
-        rs = [i.resize((max(1, int(W * sh)), max(1, int(h * sh))))
-              for i, h, sh in zip(use, hs, share)]
+        rs = [i.resize((W, max(1, int(h)))) for i, h in zip(use, hs)]   # 폭은 전부 같다
+        if lead < 1.0 and rs:
+            keep = max(1, int(rs[0].height * lead))
+            try:                                   # 칸·글줄 한가운데를 자르지 않게 당긴다
+                from .card9 import _blank_near
+                keep = _blank_near(rs[0], keep, rs[0].width, rs[0].height)
+            except Exception:
+                pass
+            rs[0] = rs[0].crop((0, 0, rs[0].width, keep))
         out = Image.new('RGB', (W, int(sum(i.height for i in rs) + gap * (n - 1))), '#ffffff')
         y = 0
         for i in rs:
@@ -380,7 +390,7 @@ def _stack(out_dir: Path, key: str, paths: list):
         f = Path(out_dir) / f'stack_{key}.png'
         out.save(f)
         print(f'    {key}: 카드 {n}/{len(ps)}장 · 비율 {out.height / out.width:.2f}'
-              f'(자리 {TARGET:.2f})' + (f' · 맨 위 {lead:.2f}배' if lead < 1 else ''), flush=True)
+              f'(자리 {TARGET:.2f})' + (f' · 맨 위 세로 {lead:.0%}만' if lead < 1 else ''), flush=True)
         return str(f)
     except Exception as e:
         print(f'::warning::캡처 합치기 실패({key}): {type(e).__name__}: {e}', flush=True)
