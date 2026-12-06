@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-11-29T19:15:12+00:00",
-  "ticker": "LLY",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 0,
-  "digest": 1,
-  "links_shown": 0,
-  "chars": 526,
-  "fallback": false
- },
- {
-  "at": "2026-11-29T22:09:17+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 105.3,
-  "why": "AXTI와 직접 관련된 주요 기업 이벤트가 없으며, 단순 목표주가 조정 보도만 포함되어 있습니다."
- },
- {
-  "at": "2026-11-29T22:09:17+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-11-29T22:13:40+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 4,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 261.8,
-  "why": "이미 보고된 노르웨이 국부펀드의 보수안 반대 기사 외에는 주간 요약 및 타사 소식만 있어 새로 알릴 주요 소식이 없습니다."
- },
- {
   "at": "2026-11-29T22:13:40+00:00",
   "ticker": "TSLA",
   "stage": "skip",
@@ -1908,5 +1868,45 @@
   "links_shown": 1,
   "chars": 1021,
   "fallback": false
+ },
+ {
+  "at": "2026-12-06T23:02:10+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 3,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.8-flash",
+  "sec": 92.3,
+  "why": ""
+ },
+ {
+  "at": "2026-12-06T23:02:12+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 0,
+  "digest": 2,
+  "links_shown": 0,
+  "chars": 1004,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-06T23:03:37+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 83.5,
+  "why": "경쟁사 투자 유치 소식 및 과거 가이던스에 대한 시장 회고성 기사 외에 새로운 중요 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-06T23:03:37+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 2
  }
 ]
