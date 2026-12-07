@@ -1160,3 +1160,31 @@ def test_stack_keeps_every_required_card_even_on_a_long_day():
         crop = max(0.0, 1 - S.TARGET / r)
         assert crop <= S.CROP_OK + 0.01, f'x{scale}: 아래가 {crop:.0%} 잘린다 — 약세 업종이 통째로 날아간다'
         assert r / S.TARGET >= 0.85, f'x{scale}: 자리의 {r / S.TARGET:.0%}만 쓴다'
+
+
+def test_no_workflow_can_ship_the_scrapped_old_shorts():
+    """2026-12-07 — 옛 판(v1/v2)이 차니 텔레그램으로 나갈 수 있는 문을 전부 막는다.
+
+    차니 12-04: "지금 운영용은 개쓰래기 같은 검은 쇼츠만 오는 거 같던데, 당장 폐기하고".
+    `social/auto.py` 는 그 뒤로 SHORTS_FALLBACK 없이는 v2 를 못 내보낸다. 그런데
+    `album-preview` 에 `shorts: true` 라는 입력이 남아 있었고, 그건 `report_shorts`
+    (= v1/v2)를 만들어 **소유자에게 바로 쐈다.** 그 문만 가드를 우회했다.
+    12-07 에 내가 그 버튼을 눌러 차니에게 그 물건을 보냈다. 입력을 없앴고, 여기서 잠근다.
+    """
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+
+    bad = []
+    for f in sorted((root / '.github/workflows').glob('*.yml')):
+        for i, line in enumerate(f.read_text(encoding='utf-8').splitlines(), 1):
+            if line.lstrip().startswith('#'):
+                continue
+            if re.search(r'python -m report_shorts|report_shorts\.build', line):
+                bad.append(f'{f.name}:{i}: {line.strip()}')
+    assert not bad, '워크플로가 옛 판 쇼츠를 만든다 — 폐기된 상품이다:\n' + '\n'.join(bad)
+
+    # 코드 쪽 가드도 같이 — 두 겹이어야 한다.
+    src = (root / 'social/auto.py').read_text(encoding='utf-8')
+    assert "os.environ.get('SHORTS_FALLBACK')" in src, (
+        'v3 가 실패했을 때 v2 로 조용히 내려가는 길이 다시 열렸다')
