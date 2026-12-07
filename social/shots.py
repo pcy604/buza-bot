@@ -30,7 +30,7 @@ CUT_SHOT = {
     # 뒤쪽은 **짧은 날 채우는 예비** 다 — 카드가 짧게 나온 날에도 화면이 비지 않게.
     'breadth': (('trend_kr', 'week52', 'newhigh', 'breadth'), '상승 종목 비율과 주간 신고가·신저가'),
     'hilo':    (('flow', 'sector_strong', 'sector_weak', 'breadth'), '수급과 업종'),
-    'leaders': (('theme', 'bigcap', 'featured', 'newhigh'), '돈이 간 곳'),
+    'leaders': (('theme', 'bigcap', 'newhigh', 'losers'), '돈이 간 곳'),
     #   rule 카드는 꼬리를 46%만 남겨(KEEP) 글자를 키웠다 — 그만큼 짧아져서 뒤에 두 장을 더 받는다.
     'rule':    (('rule', 'breadth', 'newhigh'), '이번 주 시장 신호'),
 }
@@ -102,7 +102,15 @@ def _target():
 
 
 TARGET = _target()
-MIN_N = {'hook': 2, 'heat': 2}        # 이 컷은 지수 카드와 히트맵을 **둘 다** 넣는다
+# 이 컷에는 **반드시** 이만큼 넣는다. 자리가 남느냐로 정하지 않는 칸들이다.
+#   hook·heat : 지수 카드와 히트맵을 둘 다.
+#   hilo      : 수급 · 강세 업종 · **약세 업종** 세 칸 (2026-12-07 차니 — "약세 업종 박스 하나 더").
+#     왜 ①의 '자리가 차나' 판정에 맡기지 않나: 세 칸을 전폭으로 쌓으면 비율이 1.5 쯤 되어
+#     자리(1.31)를 넘는다. 그러면 ①이 두 칸에서 끊고, 약세 업종은 **매번** 빠진다.
+#     오르는 업종만 보여 주고 빠지는 업종을 숨기면 그날 시장을 반만 말하는 것이다 —
+#     그래서 '들어가면 좋은 칸'이 아니라 '반드시 들어가는 칸'으로 둔다. 넘치는 만큼은
+#     아래 ②가 맨 위 카드(수급)의 꼬리를 잘라 메운다(신용잔고 줄이 잘리고 외국인 두 줄은 남는다).
+MIN_N = {'hook': 2, 'heat': 2, 'hilo': 3}
 LEAD_MAX = {'hook': 0.82, 'heat': 0.82}   # 맨 위 그림이 가질 수 있는 최대 폭 비율
 # 맨 위 그림을 줄일 수 있는 **하한**. 컷①은 지수 카드가 더 줄면 숫자를 못 읽으므로
 #   줄이지 않고(=LEAD_MAX 와 같게) 히트맵 아래를 조금 자르는 쪽을 택한다.
@@ -112,6 +120,12 @@ LEAD_MIN = {'hook': 0.82, 'heat': 0.82}
 LEAD_MIN_DEF = 0.72
 # `card9._shot_fit` 이 군말 없이 잘라 주는 양. 이만큼까지는 넘겨 담는 쪽이 비는 쪽보다 낫다.
 CROP_OK = 0.18
+# 쌓고 나서 자리가 **남을 때** 한 장 더 넣는다 (2026-12-07 차니 "3페이지 박스 하나 더").
+#   ①의 판정은 '맨 위를 최대로 줄여도 들어가나' 라서, 줄일 필요가 없는 날에는 한 장 덜 담고
+#   끝난다 — 실측으로 한국 컷③이 비율 1.15(자리 1.31)로 **12%를 하얗게** 비웠다.
+#   맨 위만 자르고 맨 아래는 안 자르던 것이 원인이다. 꼬리를 잘라 한 장을 더 받는다.
+FILL_MIN = 0.93      # 자리의 이만큼도 못 채우면 한 장 더 시도한다
+TAIL_MIN = 0.55      # 마지막 장이 이보다 적게 남으면 넣지 않는다 — 제목만 남은 조각은 빈 자리만 못하다
 
 
 def reconcile(fa: dict, seen: dict) -> dict:
@@ -235,9 +249,10 @@ MKT_KEY = {'US': {'trend_kr': 'trend_us',
                   # 미국 화면에는 '투자자별 매매' 카드가 없다. 그런데 `div.hm-box` 를 '수급' 으로
                   #   거르면 **한국 장 마감 요약 카드**가 걸려, 미국판 컷③에 한국 지수 글이 들어갔다
                   #   (2026-12-02 #66 실물). 미국판에서는 뺀다 — 그 컷은 업종이 주어다.
-                  'flow': None,
-                  # 데이터는 있다 — 화면에서 부르는 이름만 다르다('특징주' → '급등주')
-                  'featured': 'featured_us'}}
+                  # 2026-12-07 — 미국에도 돈의 흐름 칸이 있다('돈이 몰린 종목 · 거래대금 상위').
+                  #   제목이 '수급' 과 달라 한국 장마감 카드가 끌려올 일이 없다(그게 2026-12-02 #66 의
+                  #   원인이었다). 이걸 쓰면 미국판 컷③도 한국판과 같은 '돈 + 업종' 이 된다.
+                  'flow': 'turnover_us'}}
 
 # 컷 순서 — 한 영상 안에서 **같은 카드를 두 번 쓰지 않으려고** 순서가 필요하다.
 #   #66 실물에서 '52주 신고가' 가 컷④와 컷⑤에 둘 다 들어갔다(미국판은 후보가 적어 겹친다).
@@ -356,6 +371,21 @@ def _stack(out_dir: Path, key: str, paths: list):
             n += 1
         hs, use = hs[:n], ims[:n]
 
+        # ①-b 자리가 남으면 **한 장 더** 받고 그 마지막 장의 꼬리를 자른다 (2026-12-07).
+        #   ①은 '맨 위를 최대로 줄여도 들어가나' 로만 보기 때문에, 줄일 필요가 없는 날에는
+        #   한 장 덜 담고 끝난다. 랭킹 카드의 아래쪽 몇 줄은 잘려도 뜻이 안 바뀐다(상위 N 이다)
+        #   — 머리글·핵심 숫자가 있는 위쪽은 그대로 남는다.
+        tail = 1.0
+        if n < len(ims) and sum(hs) + gap * (n - 1) < room * FILL_MIN:
+            nxt = ims[n].height * W / ims[n].width
+            left = room - (sum(hs) + gap * n)                 # 새 칸과 간격을 뺀 남은 높이
+            frac = left / nxt if nxt else 0
+            if frac >= TAIL_MIN:
+                use, hs, n, tail = ims[:n + 1], hs + [nxt], n + 1, min(1.0, frac)
+            else:
+                print(f'    {key}: 한 장 더는 안 넣는다 — 마지막 장이 {frac:.0%}만 남는다',
+                      flush=True)
+
         # ② 넘치면 맨 위를 **세로로 잘라** 맞춘다 (2026-12-06).
         #    전에는 폭째 줄였다. 그러면 윗박스만 좁아져 아래 박스와 크기가 달라 보인다
         #    (차니: "4페이지에 윗박스 아랫박스 크기 다름"). 모든 박스는 폭이 같아야 한다.
@@ -364,10 +394,20 @@ def _stack(out_dir: Path, key: str, paths: list):
         rest = sum(hs[1:]) + gap * (n - 1)
         if hs[0] * lead + rest > room:
             lead = max(lo, min(lead, (room - rest) / hs[0]))
+        # ②-b 맨 위를 하한까지 줄여도 넘치면 **맨 아래 꼬리**도 자른다 (2026-12-07).
+        #   MIN_N 으로 '반드시 들어가는 칸'이 생기면서 필요해졌다 — 전에는 모자란 만큼을
+        #   맨 위에서만 떼었고, 그걸로 안 되면 ③이 카드를 **버렸다.** 반드시 넣어야 하는 칸을
+        #   버릴 수는 없으니 모자란 만큼을 위아래가 나눠 낸다. 아래쪽은 랭킹의 하위 몇 줄이라
+        #   잘려도 뜻이 안 바뀐다(상위 N 이다). 여기서도 TAIL_MIN 밑으로는 안 내려간다 —
+        #   제목만 남은 조각은 빈 자리만 못하다. 그래도 넘치면 ③이 맡는다.
+        if n > 1 and hs[0] * lead + rest > room:
+            over = hs[0] * lead + rest - room
+            tail = max(TAIL_MIN, min(tail, (hs[-1] - over) / hs[-1]))
+            rest = sum(hs[1:-1]) + hs[-1] * tail + gap * (n - 1)
         # ③ 그래도 많이 넘치면 **맨 위를 버린다**. 컷①에서 주인공은 히트맵이고, 지수 카드는
         #   머리글이다 — 게다가 코스피·코스닥 숫자는 이제 훅 배지가 크게 박는다(2026-12-02 #52:
         #   비율 1.87 → 히트맵 아래 29%가 잘려 업종 몇 줄이 통째로 사라졌다).
-        if n > 1 and hs[0] * lead + rest > room * (1 + CROP_OK):
+        if n > max(1, MIN_N.get(key, 1)) and hs[0] * lead + rest > room * (1 + CROP_OK):
             print(f'    {key}: 맨 위 그림을 버린다 — 넣으면 주인공이 '
                   f'{1 - room / (hs[0] * lead + rest):.0%} 잘린다', flush=True)
             use, hs, lead = use[1:], hs[1:], 1.0
@@ -382,6 +422,14 @@ def _stack(out_dir: Path, key: str, paths: list):
             except Exception:
                 pass
             rs[0] = rs[0].crop((0, 0, rs[0].width, keep))
+        if tail < 1.0 and len(rs) > 1:            # 마지막 장의 꼬리 — 맨 위와 같은 방식으로 자른다
+            keep = max(1, int(rs[-1].height * tail))
+            try:
+                from .card9 import _blank_near
+                keep = _blank_near(rs[-1], keep, rs[-1].width, rs[-1].height)
+            except Exception:
+                pass
+            rs[-1] = rs[-1].crop((0, 0, rs[-1].width, keep))
         out = Image.new('RGB', (W, int(sum(i.height for i in rs) + gap * (n - 1))), '#ffffff')
         y = 0
         for i in rs:
@@ -390,7 +438,8 @@ def _stack(out_dir: Path, key: str, paths: list):
         f = Path(out_dir) / f'stack_{key}.png'
         out.save(f)
         print(f'    {key}: 카드 {n}/{len(ps)}장 · 비율 {out.height / out.width:.2f}'
-              f'(자리 {TARGET:.2f})' + (f' · 맨 위 세로 {lead:.0%}만' if lead < 1 else ''), flush=True)
+              f'(자리 {TARGET:.2f})' + (f' · 맨 위 세로 {lead:.0%}만' if lead < 1 else '')
+              + (f' · 맨 아래 세로 {tail:.0%}만' if tail < 1 else ''), flush=True)
         return str(f)
     except Exception as e:
         print(f'::warning::캡처 합치기 실패({key}): {type(e).__name__}: {e}', flush=True)

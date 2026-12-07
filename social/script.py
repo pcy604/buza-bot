@@ -551,6 +551,43 @@ def tomorrow_point(fa: dict) -> str:
     return ''
 
 
+def creed_lines(fa: dict) -> list:
+    """마지막 컷 밑줄 — **우리 원칙 한 줄 + 올해 수익률 한 줄** (2026-12-07 차니).
+
+    왜 마지막 컷인가
+      쇼츠를 끝까지 본 사람만 보는 자리다. 거기서 '이 사람들은 무슨 규칙으로 하나' 와
+      '그래서 성적이 어떤가' 를 같이 보여 준다 — 2026-11-22 결정(실전 성과 전부 공개)의 집행.
+
+    문구 규칙
+      · 원칙은 **계획표의 실제 상수**(plan.rule)에서 만든다 — 손으로 쓴 숫자를 두면 규칙이 바뀔 때 거짓이 된다.
+      · 손절은 **고점 대비**다(진입가 대비가 아니다 · CLAUDE.md).
+      · 수익률은 **시간가중**(입금 시점·크기 제외)이고, 기준 구간을 같이 적는다.
+      · 작년 스냅샷이 없으면 'YTD' 라 쓰지 않는다 — '기록 시작 이후' 로 적는다(basis='since').
+      · 종목을 사라·팔라는 문구는 넣지 않는다. 사실만.
+      데이터가 없으면 그 줄은 **빠진다**(없는 데이터를 있는 척하지 않는다).
+    """
+    out = []
+    r = (fa.get('plan') or {}).get('rule') or {}
+    bits = []
+    if r.get('ma_weeks'):
+        bits.append(f"지수 주봉 {int(r['ma_weeks'])}주선 위에서만 신규 매수")
+    if r.get('stop'):
+        bits.append(f"보유 고점 대비 −{r['stop'] * 100:.0f}% 손절")
+    if r.get('slots'):
+        bits.append(f"{int(r['slots'])}종 분산")
+    if r.get('cap'):
+        bits.append(f"한 종목 {r['cap'] * 100:.0f}% 상한")
+    if bits:
+        out.append(('원칙', ' · '.join(bits)))
+    y = (fa.get('live') or {}).get('ytd') or {}
+    if y.get('pct') is not None:
+        lab = '올해 수익률' if y.get('basis') == 'ytd' else '기록 시작 이후'
+        md = lambda d: str(d)[5:].replace('-', '/')
+        out.append((lab, f"{y['pct']:+.1f}% · 시간가중(입금 제외) · {md(y.get('base_date'))}"
+                        f" → {md(y.get('asof'))}"))
+    return out
+
+
 def cut_rule(fa: dict) -> Cut:
     """④ 결론 & 내일 — plan_latest 의 **확정 판정** + 오늘 위치 + 내일 분기점.
 
@@ -585,7 +622,7 @@ def cut_rule(fa: dict) -> Cut:
                            f"매수 후보 {buys}종" if buys else ''], limit=52),
                viz=dict(type='gauge', rows=[dict(lab=r['lab'], gap=r.get('live_gap'), ok=r['rule_ok'],
                                                  last=r.get('last')) for r in rows],
-                        lbl=lbl, basis=g.get('basis')))
+                        lbl=lbl, basis=g.get('basis'), creed=creed_lines(fa)))
 
 
 # ── 조립 ────────────────────────────────────────────────────────────────────

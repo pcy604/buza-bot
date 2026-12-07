@@ -11,6 +11,7 @@ import tg
 OUT = []
 tg.send_message = lambda c, t, reply_markup=None, **k: (OUT.append((t, reply_markup)), True)[1]
 import bot
+import brand as _BR
 bot.db.upsert_user = lambda *a, **k: None
 bot.history.log = lambda *a, **k: None
 DD = []
@@ -26,7 +27,7 @@ assert '/report TSLA' in OUT[-1][0] and not DD, OUT[-1]
 n = len(OUT)
 bot.handle(M('/watch', _usage_sent=True))
 assert len(OUT) == n, 'Worker 가 이미 보냈으면 중복 안 보냄'
-bot.handle(M('/report@buza_alarm_bot'))
+bot.handle(M(f'/report{_BR.AT}'))
 assert '/report' in OUT[-1][0] and OUT[-1][1]['force_reply']
 bot.handle(M('TSLA', reply_to_message={'from': {'is_bot': True}, 'text': OUT[-1][0]}))
 assert DD[-1] == ('deck', 'TSLA'), DD

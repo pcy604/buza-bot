@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 os.environ['OWNER_CHAT'] = '1'
 import stats, prefs, ir
+import brand as _BR
 TMP = Path(tempfile.mkdtemp())
 stats.LOG_PATH = TMP / 'a.json'; prefs.PREFS_PATH = TMP / 'p.json'; ir.STATE_PATH = TMP / 's.json'
 now = datetime(2026, 10, 23, 1, 0, tzinfo=timezone.utc)
@@ -22,7 +23,7 @@ assert (s['dau'], s['wau'], s['mau']) == (1, 2, 3), s
 assert s['owner_msgs_7d'] == 1 and ('/market', 1) in s['top_cmds'], s
 t = stats.text(s)
 assert '가입자 <b>3명</b>' in t and 'DAU <b>1</b>' in t and '@a' in t, t
-assert stats.cmd_of('/report@buza_alarm_bot 005930') == '/report' and stats.cmd_of('https://youtu.be/x') == '(유튜브 링크)'
+assert stats.cmd_of(f'/report{_BR.AT} 005930') == '/report' and stats.cmd_of('https://youtu.be/x') == '(유튜브 링크)'
 assert stats.cmd_of('/report') is None and stats.cmd_of('/voc') is None and stats.cmd_of('/market') == '/market', '사용법만 본 건 안 셈'
 import sys as _sys; _a = _sys.argv[:]; _sys.argv[0] = 'tests/test_stats.py'; n0 = len(stats._load()); stats.log(5, '/x'); assert len(stats._load()) == n0, '테스트 실행은 실제 로그에 안 씀'; _sys.argv[:] = _a
 print('✅ 지표 계산(본인 제외)·문구')

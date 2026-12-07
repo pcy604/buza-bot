@@ -11,6 +11,7 @@ from pathlib import Path
 import requests
 import config
 import analyzer
+import brand as _BR
 
 STATE_PATH = Path(__file__).parent / 'ir_state.json'
 CIK_CACHE = Path(__file__).parent / 'cik_map.json'
@@ -1515,7 +1516,7 @@ def earnings_transcript(ticker: str, company: str):
     return data, url
 
 
-_WIKI_UA = 'buza-alarm-bot/1.0 (https://github.com/; contact via Telegram @buza_alarm_bot) requests/python'
+_WIKI_UA = _BR.UA
 _WIKI_ICON_SKIP = re.compile(
     r'oojs|commons-logo|wiktionary|wikidata|edit-|question_book|padlock|folder|ambox|'
     r'flag_of|symbol_|disambig|wiki_letter|semi-protection|nuvola|crystal_clear',

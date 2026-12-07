@@ -13,7 +13,9 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))   # brand.py 는 저장소 뿌리
 import sources as S  # noqa: E402
+import brand as _BR  # noqa: E402
 
 _KR_SUFFIXES = ('.KS', '.KQ')
 
@@ -32,7 +34,7 @@ def source_for(ticker: str):
     return S
 
 CACHE = Path(__file__).resolve().parent / '_cache'
-WIKI_UA = 'buza-alarm-bot/1.0 (contact via Telegram @buza_alarm_bot) requests/python'
+WIKI_UA = _BR.UA
 _ICON_SKIP = re.compile(
     r'oojs|commons-logo|wiktionary|wikidata|edit-|question_book|padlock|folder|ambox|'
     r'flag_of|symbol_|disambig|wiki_letter|semi-protection|nuvola|crystal_clear', re.I)

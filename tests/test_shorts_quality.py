@@ -991,6 +991,11 @@ def test_the_voice_takes_its_numbers_from_the_screen_when_the_facts_are_empty():
     assert '100억' in SC.cut_hilo(S.reconcile(had, {'flow_fgn': ('외국인', 9999.0)})).say
 
 
+# 카드(hm-box h5)가 아니라 구역·클립으로 잡는 캡처 키 — CARDS 에 없는 게 정상이다
+_NONCARD = {'heatmap', 'trend_kr', 'trend_us', 'week52', 'rule', 'global',
+            'ix_kr', 'ix_kq', 'ix_sp', 'ix_nq'}
+
+
 def test_no_card_is_shown_twice_in_one_video():
     """#66 실물 — 미국판에서 '52주 신고가' 가 컷④와 컷⑤에 **둘 다** 들어갔다.
 
@@ -1001,8 +1006,18 @@ def test_no_card_is_shown_twice_in_one_video():
     from social import shots as S
     src = inspect.getsource(S.grab)
     assert 'used' in src and 'CUT_ORDER' in src, '겹침을 막는 장치가 없다'
-    # 미국 화면에 없는 카드는 아예 찾지 않는다 — '수급' 으로 거르면 한국 요약 카드가 걸린다
-    assert S.MKT_KEY['US']['flow'] is None
+    # 미국판은 '수급' 이라는 제목으로 절대 찾지 않는다 — 그러면 한국 장마감 요약 카드가 걸려
+    #   미국판 컷③에 한국 지수 글이 들어간다(2026-12-02 #66 실물).
+    #   2026-12-07: 미국에도 돈의 흐름 칸이 생겨('돈이 몰린 종목 · 거래대금 상위') 거기로 보낸다.
+    #   제목이 다르므로 #66 은 재발하지 않는다. 검사는 '없음' 이 아니라 **제목이 수급이 아님** 이다.
+    from social.shot import CARDS
+    us_flow = S.MKT_KEY['US']['flow']
+    assert us_flow != 'flow', '미국판이 한국 수급 카드를 그대로 쓰고 있다'
+    assert us_flow is None or '수급' not in CARDS[us_flow], f'미국판이 수급 제목으로 찾는다: {us_flow}'
+    # 화면에 실제로 있는 제목만 찾는다 — 이름이 바뀐 카드를 남겨 두면 매 실행 조용히 빠진다
+    #   (12-06 '특징주'·'급등주' → '상승 상위' 합침 뒤 한·미 한 장씩 못 찾고 있었다)
+    for k in {sk for c in S.CUT_SHOT.values() for m in ('KR', 'US') for sk in S._for_mkt(c[0], m)}:
+        assert k in CARDS or k in _NONCARD, f'{k}: 캡처 키가 카드 표에 없다'
     for k in S.CUT_SHOT:
         assert S._for_mkt(S.CUT_SHOT[k][0], 'US'), f'{k}: 미국판에 쓸 캡처가 하나도 없다'
 
@@ -1067,3 +1082,81 @@ def test_the_index_cards_match_the_market_of_the_video():
     assert S._duo_keys('KR') == ('ix_kr', 'ix_kq')
     assert S._duo_keys('US') == ('ix_sp', 'ix_nq')
     assert SH.REGION_TEXT['ix_sp'][1] == 'S&P500' and SH.REGION_TEXT['ix_nq'][1] == '나스닥'
+
+
+def test_stack_fills_the_slot_with_one_more_card_when_there_is_room():
+    """2026-12-07 차니 "3페이지 박스 하나 더" — 자리가 남으면 한 장 더 받는다.
+
+    옛 동작: 담을지 말지를 '맨 위를 **최대로 줄여도** 들어가나' 로만 봤다. 줄일 필요가
+    없는 날에는 한 장 덜 담고 끝나, 실측으로 한국 컷③이 자리의 12%를 하얗게 비웠다.
+    맨 위만 자르고 맨 아래는 안 자르던 것이 원인이다.
+
+    다만 **조각만 남을 바에는 안 넣는다** — 제목만 보이는 띠는 빈 자리만 못하다.
+
+    ⚠️ 여기서 쓰는 컷은 `MIN_N` 이 **없는** 것이어야 한다. MIN_N 이 붙은 컷(hilo 등)은
+    '자리가 남나'와 무관하게 그 장수를 넣는 것이 약속이라, 이 '받을까 말까' 판단 자체가
+    적용되지 않는다. 그쪽은 아래 `..._keeps_every_required_card` 가 따로 지킨다.
+    """
+    import tempfile
+    from pathlib import Path
+
+    from PIL import Image
+
+    from social import shots as S
+    d = Path(tempfile.mkdtemp())
+
+    def mk(n, h, c='#ddd'):
+        p = d / f'{n}.png'
+        Image.new('RGB', (800, h), c).save(p)
+        return str(p)
+
+    room = S.TARGET * 800
+    assert 'leaders' not in S.MIN_N, "MIN_N 이 붙었다 — 이 테스트는 '받을까 말까' 하는 컷을 써야 한다"
+    # ① 두 장이 자리의 88%만 채우고 세 번째가 짧다 → 받아서 자리를 채운다
+    f = S._stack(d, 'leaders', [mk('a', 450), mk('b', 450), mk('c', 180)])
+    im = Image.open(f)
+    assert im.height > room * S.FILL_MIN, f'자리를 비웠다: {im.height:.0f} < {room * S.FILL_MIN:.0f}'
+    assert im.height <= room * (1 + S.CROP_OK) + 2, '넘쳐서 잘린다'
+
+    # ② 세 번째가 너무 길어 조각만 남는다 → 넣지 않는다(두 장 그대로)
+    f2 = S._stack(d, 'leaders', [mk('a2', 450), mk('b2', 450), mk('c2', 2000)])
+    im2 = Image.open(f2)
+    assert im2.height < room * 0.9, '조각만 남는 장을 억지로 넣었다'
+
+
+def test_stack_keeps_every_required_card_even_on_a_long_day():
+    """2026-12-07 차니 — "첫번째 이미지처럼 박스 하나 더 넣어라, 약세 업종".
+
+    페이지③(`hilo`)은 수급·강세 업종·**약세 업종** 세 칸이다. 전에는 '자리가 차나'로만
+    정했는데, 세 칸을 전폭으로 쌓으면 비율이 1.5 쯤 되어 자리(1.31)를 넘는다 — 그래서
+    두 칸에서 끊기고 약세 업종이 **매번** 빠졌다. 오르는 업종만 보여 주고 빠지는 업종을
+    숨기면 그날 시장을 반만 말하는 것이다.
+
+    업종 목록이 긴 날에도 빠지면 안 되므로, 모자란 높이는 맨 위(수급 꼬리)와
+    맨 아래(약세 업종 하위 몇 줄)가 나눠 낸다. 둘 다 하한이 있어 읽을 수 없게는 안 된다.
+    """
+    import tempfile
+    from pathlib import Path
+
+    from PIL import Image
+
+    from social import shots as S
+    d = Path(tempfile.mkdtemp())
+    assert S.MIN_N.get('hilo') == 3, '페이지③ 은 세 칸이 약속이다'
+
+    def mk(n, h):
+        p = d / f'{n}.png'
+        Image.new('RGB', (1290, h), 'white').save(p)
+        return str(p)
+
+    W = 1290
+    # 차니 스크린샷에서 잰 실측 비율(수급 0.385 · 강세 0.523 · 약세 0.523)과,
+    #   업종이 길게 나온 날(x1.35)까지.
+    for scale in (1.0, 1.2, 1.35):
+        ps = [mk(f'f{scale}', int(W * 0.385 * scale)), mk(f's{scale}', int(W * 0.523 * scale)),
+              mk(f'k{scale}', int(W * 0.523 * scale)), mk(f'j{scale}', int(W * 0.40 * scale))]
+        with Image.open(S._stack(d, 'hilo', ps)) as im:
+            r = im.height / im.width
+        crop = max(0.0, 1 - S.TARGET / r)
+        assert crop <= S.CROP_OK + 0.01, f'x{scale}: 아래가 {crop:.0%} 잘린다 — 약세 업종이 통째로 날아간다'
+        assert r / S.TARGET >= 0.85, f'x{scale}: 자리의 {r / S.TARGET:.0%}만 쓴다'

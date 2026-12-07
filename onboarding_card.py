@@ -27,6 +27,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 import card as _c   # 팔레트·폰트·줄바꿈을 재사용한다
+import brand as _BR
 
 W = H = 1080
 PAD = 64
@@ -41,7 +42,7 @@ CHIP_BG = _c.KPI_BG
 
 SPEC = {
     'name': '부자알람',
-    'handle': '@buza_alarm_bot',
+    'handle': _BR.AT,
     # 한 줄 = 무엇을 하는 봇인가(명세 문체).
     'purpose': '공시 · 시황 · 유튜브를 요약해 텔레그램으로 발송하는 투자 정보 알림 봇.\n'
                '종목 입력은 티커 · 6자리 코드 · 한글 종목명 지원. 미국 · 한국 종목.',

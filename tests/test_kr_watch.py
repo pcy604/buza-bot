@@ -59,6 +59,10 @@ def fake_get(url, params=None, **k):
         return R({'status': '000' if DART['list'] else '013', 'list': DART['list']})
     if 'naver' in url:
         return R(NAVER)
+    if 'sec.gov' in url:
+        # 아래 onboard_watch('TSLA 삼성전자') 가 **미국 티커도 같이** 넣는다 — 그쪽은 SEC
+        #   티커 표를 본다. 이 가짜가 없어서 이 파일이 통째로 죽어 있었다(2026-12-07 발견).
+        return R({'0': {'ticker': 'TSLA', 'cik_str': 1318605, 'title': 'Tesla, Inc.'}})
     raise AssertionError(url)
 
 
