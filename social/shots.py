@@ -112,6 +112,12 @@ LEAD_MIN = {'hook': 0.82, 'heat': 0.82}
 LEAD_MIN_DEF = 0.72
 # `card9._shot_fit` 이 군말 없이 잘라 주는 양. 이만큼까지는 넘겨 담는 쪽이 비는 쪽보다 낫다.
 CROP_OK = 0.18
+# 쌓고 나서 자리가 **남을 때** 한 장 더 넣는다 (2026-12-07 차니 "3페이지 박스 하나 더").
+#   ①의 판정은 '맨 위를 최대로 줄여도 들어가나' 라서, 줄일 필요가 없는 날에는 한 장 덜 담고
+#   끝난다 — 실측으로 한국 컷③이 비율 1.15(자리 1.31)로 **12%를 하얗게** 비웠다.
+#   맨 위만 자르고 맨 아래는 안 자르던 것이 원인이다. 꼬리를 잘라 한 장을 더 받는다.
+FILL_MIN = 0.93      # 자리의 이만큼도 못 채우면 한 장 더 시도한다
+TAIL_MIN = 0.55      # 마지막 장이 이보다 적게 남으면 넣지 않는다 — 제목만 남은 조각은 빈 자리만 못하다
 
 
 def reconcile(fa: dict, seen: dict) -> dict:
@@ -357,6 +363,21 @@ def _stack(out_dir: Path, key: str, paths: list):
             n += 1
         hs, use = hs[:n], ims[:n]
 
+        # ①-b 자리가 남으면 **한 장 더** 받고 그 마지막 장의 꼬리를 자른다 (2026-12-07).
+        #   ①은 '맨 위를 최대로 줄여도 들어가나' 로만 보기 때문에, 줄일 필요가 없는 날에는
+        #   한 장 덜 담고 끝난다. 랭킹 카드의 아래쪽 몇 줄은 잘려도 뜻이 안 바뀐다(상위 N 이다)
+        #   — 머리글·핵심 숫자가 있는 위쪽은 그대로 남는다.
+        tail = 1.0
+        if n < len(ims) and sum(hs) + gap * (n - 1) < room * FILL_MIN:
+            nxt = ims[n].height * W / ims[n].width
+            left = room - (sum(hs) + gap * n)                 # 새 칸과 간격을 뺀 남은 높이
+            frac = left / nxt if nxt else 0
+            if frac >= TAIL_MIN:
+                use, hs, n, tail = ims[:n + 1], hs + [nxt], n + 1, min(1.0, frac)
+            else:
+                print(f'    {key}: 한 장 더는 안 넣는다 — 마지막 장이 {frac:.0%}만 남는다',
+                      flush=True)
+
         # ② 넘치면 맨 위를 **세로로 잘라** 맞춘다 (2026-12-06).
         #    전에는 폭째 줄였다. 그러면 윗박스만 좁아져 아래 박스와 크기가 달라 보인다
         #    (차니: "4페이지에 윗박스 아랫박스 크기 다름"). 모든 박스는 폭이 같아야 한다.
@@ -383,6 +404,14 @@ def _stack(out_dir: Path, key: str, paths: list):
             except Exception:
                 pass
             rs[0] = rs[0].crop((0, 0, rs[0].width, keep))
+        if tail < 1.0 and len(rs) > 1:            # 마지막 장의 꼬리 — 맨 위와 같은 방식으로 자른다
+            keep = max(1, int(rs[-1].height * tail))
+            try:
+                from .card9 import _blank_near
+                keep = _blank_near(rs[-1], keep, rs[-1].width, rs[-1].height)
+            except Exception:
+                pass
+            rs[-1] = rs[-1].crop((0, 0, rs[-1].width, keep))
         out = Image.new('RGB', (W, int(sum(i.height for i in rs) + gap * (n - 1))), '#ffffff')
         y = 0
         for i in rs:
@@ -391,7 +420,8 @@ def _stack(out_dir: Path, key: str, paths: list):
         f = Path(out_dir) / f'stack_{key}.png'
         out.save(f)
         print(f'    {key}: 카드 {n}/{len(ps)}장 · 비율 {out.height / out.width:.2f}'
-              f'(자리 {TARGET:.2f})' + (f' · 맨 위 세로 {lead:.0%}만' if lead < 1 else ''), flush=True)
+              f'(자리 {TARGET:.2f})' + (f' · 맨 위 세로 {lead:.0%}만' if lead < 1 else '')
+              + (f' · 맨 아래 세로 {tail:.0%}만' if tail < 1 else ''), flush=True)
         return str(f)
     except Exception as e:
         print(f'::warning::캡처 합치기 실패({key}): {type(e).__name__}: {e}', flush=True)

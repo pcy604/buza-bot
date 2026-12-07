@@ -1082,3 +1082,38 @@ def test_the_index_cards_match_the_market_of_the_video():
     assert S._duo_keys('KR') == ('ix_kr', 'ix_kq')
     assert S._duo_keys('US') == ('ix_sp', 'ix_nq')
     assert SH.REGION_TEXT['ix_sp'][1] == 'S&P500' and SH.REGION_TEXT['ix_nq'][1] == '나스닥'
+
+
+def test_stack_fills_the_slot_with_one_more_card_when_there_is_room():
+    """2026-12-07 차니 "3페이지 박스 하나 더" — 자리가 남으면 한 장 더 받는다.
+
+    옛 동작: 담을지 말지를 '맨 위를 **최대로 줄여도** 들어가나' 로만 봤다. 줄일 필요가
+    없는 날에는 한 장 덜 담고 끝나, 실측으로 한국 컷③이 자리의 12%를 하얗게 비웠다.
+    맨 위만 자르고 맨 아래는 안 자르던 것이 원인이다.
+
+    다만 **조각만 남을 바에는 안 넣는다** — 제목만 보이는 띠는 빈 자리만 못하다.
+    """
+    import tempfile
+    from pathlib import Path
+
+    from PIL import Image
+
+    from social import shots as S
+    d = Path(tempfile.mkdtemp())
+
+    def mk(n, h, c='#ddd'):
+        p = d / f'{n}.png'
+        Image.new('RGB', (800, h), c).save(p)
+        return str(p)
+
+    room = S.TARGET * 800
+    # ① 두 장이 자리의 88%만 채우고 세 번째가 짧다 → 받아서 자리를 채운다
+    f = S._stack(d, 'hilo', [mk('a', 450), mk('b', 450), mk('c', 180)])
+    im = Image.open(f)
+    assert im.height > room * S.FILL_MIN, f'자리를 비웠다: {im.height:.0f} < {room * S.FILL_MIN:.0f}'
+    assert im.height <= room * (1 + S.CROP_OK) + 2, '넘쳐서 잘린다'
+
+    # ② 세 번째가 너무 길어 조각만 남는다 → 넣지 않는다(두 장 그대로)
+    f2 = S._stack(d, 'hilo', [mk('a2', 450), mk('b2', 450), mk('c2', 2000)])
+    im2 = Image.open(f2)
+    assert im2.height < room * 0.9, '조각만 남는 장을 억지로 넣었다'
