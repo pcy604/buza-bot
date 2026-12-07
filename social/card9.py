@@ -655,7 +655,12 @@ def _heat_flat(rows: list, w: int, h: int) -> str:
         fs, lines = _heat_fit(nm, c['w'], c['h'])
         txt = ''
         if fs:
-            txt = f"<b{' class=\'w\'' if lines > 1 else ''} style='font-size:{fs}px'>{_esc(nm)}</b>"
+            # f-string 식 안에 **역슬래시를 쓰지 않는다** — 파이썬 3.12 부터만 되는 문법이고
+            #   Actions 러너는 3.11 이다. 여기 `\'w\'` 때문에 card9 가 러너에서 통째로
+            #   SyntaxError 가 났고, 쇼츠가 매일 조용히 실패했다(2026-12-07 미국판).
+            #   로컬(3.13)에서는 멀쩡히 돌아 테스트로도 안 잡혔다.
+            cls = " class='w'" if lines > 1 else ''
+            txt = f"<b{cls} style='font-size:{fs}px'>{_esc(nm)}</b>"
             if c['h'] > fs * (lines + 1.5):
                 txt += f"<s style='font-size:{max(int(fs * .72), 24)}px'>{d['ret']:+.1f}%</s>"
         ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.78)'
