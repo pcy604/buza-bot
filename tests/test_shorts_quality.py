@@ -1092,6 +1092,10 @@ def test_stack_fills_the_slot_with_one_more_card_when_there_is_room():
     맨 위만 자르고 맨 아래는 안 자르던 것이 원인이다.
 
     다만 **조각만 남을 바에는 안 넣는다** — 제목만 보이는 띠는 빈 자리만 못하다.
+
+    ⚠️ 여기서 쓰는 컷은 `MIN_N` 이 **없는** 것이어야 한다. MIN_N 이 붙은 컷(hilo 등)은
+    '자리가 남나'와 무관하게 그 장수를 넣는 것이 약속이라, 이 '받을까 말까' 판단 자체가
+    적용되지 않는다. 그쪽은 아래 `..._keeps_every_required_card` 가 따로 지킨다.
     """
     import tempfile
     from pathlib import Path
@@ -1107,13 +1111,52 @@ def test_stack_fills_the_slot_with_one_more_card_when_there_is_room():
         return str(p)
 
     room = S.TARGET * 800
+    assert 'leaders' not in S.MIN_N, "MIN_N 이 붙었다 — 이 테스트는 '받을까 말까' 하는 컷을 써야 한다"
     # ① 두 장이 자리의 88%만 채우고 세 번째가 짧다 → 받아서 자리를 채운다
-    f = S._stack(d, 'hilo', [mk('a', 450), mk('b', 450), mk('c', 180)])
+    f = S._stack(d, 'leaders', [mk('a', 450), mk('b', 450), mk('c', 180)])
     im = Image.open(f)
     assert im.height > room * S.FILL_MIN, f'자리를 비웠다: {im.height:.0f} < {room * S.FILL_MIN:.0f}'
     assert im.height <= room * (1 + S.CROP_OK) + 2, '넘쳐서 잘린다'
 
     # ② 세 번째가 너무 길어 조각만 남는다 → 넣지 않는다(두 장 그대로)
-    f2 = S._stack(d, 'hilo', [mk('a2', 450), mk('b2', 450), mk('c2', 2000)])
+    f2 = S._stack(d, 'leaders', [mk('a2', 450), mk('b2', 450), mk('c2', 2000)])
     im2 = Image.open(f2)
     assert im2.height < room * 0.9, '조각만 남는 장을 억지로 넣었다'
+
+
+def test_stack_keeps_every_required_card_even_on_a_long_day():
+    """2026-12-07 차니 — "첫번째 이미지처럼 박스 하나 더 넣어라, 약세 업종".
+
+    페이지③(`hilo`)은 수급·강세 업종·**약세 업종** 세 칸이다. 전에는 '자리가 차나'로만
+    정했는데, 세 칸을 전폭으로 쌓으면 비율이 1.5 쯤 되어 자리(1.31)를 넘는다 — 그래서
+    두 칸에서 끊기고 약세 업종이 **매번** 빠졌다. 오르는 업종만 보여 주고 빠지는 업종을
+    숨기면 그날 시장을 반만 말하는 것이다.
+
+    업종 목록이 긴 날에도 빠지면 안 되므로, 모자란 높이는 맨 위(수급 꼬리)와
+    맨 아래(약세 업종 하위 몇 줄)가 나눠 낸다. 둘 다 하한이 있어 읽을 수 없게는 안 된다.
+    """
+    import tempfile
+    from pathlib import Path
+
+    from PIL import Image
+
+    from social import shots as S
+    d = Path(tempfile.mkdtemp())
+    assert S.MIN_N.get('hilo') == 3, '페이지③ 은 세 칸이 약속이다'
+
+    def mk(n, h):
+        p = d / f'{n}.png'
+        Image.new('RGB', (1290, h), 'white').save(p)
+        return str(p)
+
+    W = 1290
+    # 차니 스크린샷에서 잰 실측 비율(수급 0.385 · 강세 0.523 · 약세 0.523)과,
+    #   업종이 길게 나온 날(x1.35)까지.
+    for scale in (1.0, 1.2, 1.35):
+        ps = [mk(f'f{scale}', int(W * 0.385 * scale)), mk(f's{scale}', int(W * 0.523 * scale)),
+              mk(f'k{scale}', int(W * 0.523 * scale)), mk(f'j{scale}', int(W * 0.40 * scale))]
+        with Image.open(S._stack(d, 'hilo', ps)) as im:
+            r = im.height / im.width
+        crop = max(0.0, 1 - S.TARGET / r)
+        assert crop <= S.CROP_OK + 0.01, f'x{scale}: 아래가 {crop:.0%} 잘린다 — 약세 업종이 통째로 날아간다'
+        assert r / S.TARGET >= 0.85, f'x{scale}: 자리의 {r / S.TARGET:.0%}만 쓴다'

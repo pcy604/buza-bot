@@ -143,7 +143,11 @@ def _settle(p, timeout=180_000, min_wait=8):
 
 
 def _page(pw, url, width=1300, height=1100, mobile=False, ready=None, dsf=2):
-    b = pw.chromium.launch()
+    # 2026-12-07 — 맨 `pw.chromium.launch()` 는 playwright 가 **자기 번들 브라우저**만 본다.
+    #   컨테이너(그리고 playwright 를 올린 PC)에서는 그 경로가 비어 있어 캡처가 통째로 죽었다.
+    #   card9 는 같은 문제를 이미 풀어 뒀다 — 실패하면 미리 깔린 크로미움으로 되넘어간다.
+    from .card9 import _launch
+    b = _launch(pw)
     kw = dict(viewport={'width': width, 'height': height}, device_scale_factor=dsf, locale='ko-KR')
     if mobile:             # 모바일 UA 를 줘야 대시보드가 IS_MOBILE 분기로 세로 레이아웃을 그린다
         kw['user_agent'] = ('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 '
