@@ -19,6 +19,7 @@ import requests
 from PIL import Image, ImageDraw
 
 import market_card as mc
+import brand as _BR
 
 RAW = 'https://raw.githubusercontent.com/pcy604/stock-dashboard/main/results/snap/{code}.json'
 API = 'https://api.github.com/repos/pcy604/stock-dashboard/contents/results/snap/{code}.json?ref=main'
@@ -245,7 +246,7 @@ def _section_title(dr, y, name) -> int:
 
 def _footer(dr, y) -> int:
     f = mc.F(False, 20)
-    lines = mc._wrap(dr, '규칙 계산이며 투자 권유가 아니다 · 자세한 표·차트는 홈페이지 종목 분석 · 부자알람 @buza_alarm_bot', f, CW, 2)
+    lines = mc._wrap(dr, f'규칙 계산이며 투자 권유가 아니다 · 자세한 표·차트는 홈페이지 종목 분석 · {_BR.NAME} {_BR.AT}', f, CW, 2)
     for ln in lines:
         dr.text((PAD, y), ln, font=f, fill=mc.FAINT)
         y += 28

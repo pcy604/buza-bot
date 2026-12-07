@@ -991,6 +991,11 @@ def test_the_voice_takes_its_numbers_from_the_screen_when_the_facts_are_empty():
     assert '100억' in SC.cut_hilo(S.reconcile(had, {'flow_fgn': ('외국인', 9999.0)})).say
 
 
+# 카드(hm-box h5)가 아니라 구역·클립으로 잡는 캡처 키 — CARDS 에 없는 게 정상이다
+_NONCARD = {'heatmap', 'trend_kr', 'trend_us', 'week52', 'rule', 'global',
+            'ix_kr', 'ix_kq', 'ix_sp', 'ix_nq'}
+
+
 def test_no_card_is_shown_twice_in_one_video():
     """#66 실물 — 미국판에서 '52주 신고가' 가 컷④와 컷⑤에 **둘 다** 들어갔다.
 
@@ -1001,8 +1006,18 @@ def test_no_card_is_shown_twice_in_one_video():
     from social import shots as S
     src = inspect.getsource(S.grab)
     assert 'used' in src and 'CUT_ORDER' in src, '겹침을 막는 장치가 없다'
-    # 미국 화면에 없는 카드는 아예 찾지 않는다 — '수급' 으로 거르면 한국 요약 카드가 걸린다
-    assert S.MKT_KEY['US']['flow'] is None
+    # 미국판은 '수급' 이라는 제목으로 절대 찾지 않는다 — 그러면 한국 장마감 요약 카드가 걸려
+    #   미국판 컷③에 한국 지수 글이 들어간다(2026-12-02 #66 실물).
+    #   2026-12-07: 미국에도 돈의 흐름 칸이 생겨('돈이 몰린 종목 · 거래대금 상위') 거기로 보낸다.
+    #   제목이 다르므로 #66 은 재발하지 않는다. 검사는 '없음' 이 아니라 **제목이 수급이 아님** 이다.
+    from social.shot import CARDS
+    us_flow = S.MKT_KEY['US']['flow']
+    assert us_flow != 'flow', '미국판이 한국 수급 카드를 그대로 쓰고 있다'
+    assert us_flow is None or '수급' not in CARDS[us_flow], f'미국판이 수급 제목으로 찾는다: {us_flow}'
+    # 화면에 실제로 있는 제목만 찾는다 — 이름이 바뀐 카드를 남겨 두면 매 실행 조용히 빠진다
+    #   (12-06 '특징주'·'급등주' → '상승 상위' 합침 뒤 한·미 한 장씩 못 찾고 있었다)
+    for k in {sk for c in S.CUT_SHOT.values() for m in ('KR', 'US') for sk in S._for_mkt(c[0], m)}:
+        assert k in CARDS or k in _NONCARD, f'{k}: 캡처 키가 카드 표에 없다'
     for k in S.CUT_SHOT:
         assert S._for_mkt(S.CUT_SHOT[k][0], 'US'), f'{k}: 미국판에 쓸 캡처가 하나도 없다'
 

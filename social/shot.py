@@ -40,11 +40,12 @@ CARDS = {
     'sector_weak':   '약세 업종',
     'theme':         '강세 테마',
     'newhigh':       '52주 신고가',
-    'featured':      '특징주',
-    # 2026-12-05 — 미국 화면은 같은 칸을 **'급등주'** 라고 부른다(ui_home.py:474). 그래서
-    #   '특징주' 로 찾으면 매번 '없음' 이 떴다 — 데이터는 있는데 이름이 달랐을 뿐이다.
-    'featured_us':   '급등주',
+    # 2026-12-07 — '특징주'(KR)·'급등주'(US) 칸은 **'상승 상위' 에 합쳐져 없어졌다**(돈이 몰린
+    #   곳은 꼬리표로 표시). 이름만 남겨 두면 매 실행 '없음' 2장이 조용히 빠진다 — 실제로
+    #   12-06 변경 뒤 한·미 모두 한 장씩 못 찾고 있었다. 화면 문구를 바꾸면 이 표도 같이 본다.
     'bigcap':        '상승 상위',          # 2026-11-28 대시보드 이름 변경(모수 통일)
+    'losers':        '하락 주도',          # 2026-12-07 새 칸 — 합친 자리에 들어왔다
+    'turnover_us':   '돈이 몰린 종목',      # 미국판 2번 칸(거래대금 상위) · 한국의 '수급' 자리
 }
 # 카드가 아니라 구역 단위로 잡는 것
 REGIONS = {
@@ -289,17 +290,26 @@ def shot_cards(keys=None, mobile=False, out_dir: Path = OUT, mkt: str = 'KR', ex
         seen.update(read_facts(p))
         _zoom(p)
         if expect:
-            # 2026-11-26 사이트가 새 결과를 아직 안 읽었으면(배포 직후) 어제 화면을 찍게 된다 — 오늘 날짜가 보일 때까지 다시 연다
-            for i in range(4):
-                if p.get_by_text(expect, exact=False).count():
-                    break
-                print(f'[shot] 화면에 {expect} 없음 → 45초 뒤 새로고침({i + 1}/4)')
-                p.wait_for_timeout(45_000)
-                p.reload()
-                _settle(p)
-            else:
-                b.close()
-                raise RuntimeError(f'사이트가 {expect} 자료를 아직 안 보여 준다 — 캡처 안 함')
+            # 2026-11-26 사이트가 새 결과를 아직 안 읽었으면(배포 직후) 어제 화면을 찍게 된다 —
+            #   오늘 날짜가 보일 때까지 다시 연다.
+            # 2026-12-07 — 전에는 **45초를 통째로 자고** 새로고침했다. 사이트가 20초 만에
+            #   올라와도 45초를 다 기다렸다. 미국판은 리포트 직후(06:11 KST)에 돌아 거의 항상
+            #   이 구간에 걸리므로 체감이 여기서 갈린다. 총 인내심(3분)은 그대로 두고
+            #   **8초마다 들여다본다** — 준비되면 바로 간다.
+            budget, step, waited, tries = 180, 8, 0, 0
+            while not p.get_by_text(expect, exact=False).count():
+                if waited >= budget:
+                    b.close()
+                    raise RuntimeError(f'사이트가 {expect} 자료를 {budget}초 동안 안 보여 준다 — 캡처 안 함')
+                p.wait_for_timeout(step * 1000)
+                waited += step
+                if waited % 45 == 0:       # 45초마다 한 번만 새로고침(매번 다시 열면 더 느려진다)
+                    tries += 1
+                    print(f'[shot] 화면에 {expect} 없음 → 새로고침({tries}) · {waited}초 경과', flush=True)
+                    p.reload()
+                    _settle(p)
+            if waited:
+                print(f'[shot] 사이트가 {expect} 를 보여 주기까지 {waited}초 기다렸다', flush=True)
         for k in want:
             try:
                 if k in REGION_CLIP:
