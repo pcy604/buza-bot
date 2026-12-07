@@ -58,7 +58,10 @@ def load_raw(kind: str = 'kr', base: Path | None = None) -> dict:
     plan = _j(base / 'live' / 'plan_latest.json') or _j(base / 'live' / 'plan_public.json')
     return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
                 plan=plan, flow=_j(base / 'results' / 'kr_flow.json'),
-                perf=_j(base / 'results' / 'perf_latest.json'))
+                perf=_j(base / 'results' / 'perf_latest.json'),
+                # 실전 원장 공개 성과 — 비율·종목명만 (금액은 들어 있지 않다 · publish_live.py).
+                #   마지막 컷의 '올해 수익률' 원천. 없으면 그 줄이 빠진다.
+                live=_j(base / 'live' / 'public_perf.json'))
 
 
 RAW = 'https://raw.githubusercontent.com/pcy604/stock-dashboard/main/'
@@ -82,7 +85,8 @@ def load_remote(kind: str = 'kr', timeout: int = 30) -> dict:
     # 원격에는 공개본만 있다(비공개 원본은 Supabase) — 쇼츠·글에 필요한 게이트는 공개본에 다 있다
     return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
                 plan=g('live/plan_public.json'), flow=g('results/kr_flow.json'),
-                perf=g('results/perf_latest.json'))      # 4.5MB — 주간 신고가·신저가 막대의 원천
+                perf=g('results/perf_latest.json'),      # 4.5MB — 주간 신고가·신저가 막대의 원천
+                live=g('live/public_perf.json'))         # 실전 원장 공개 성과(비율만)
 
 
 def load_any(kind: str = 'kr', rec: dict | None = None) -> dict:
@@ -409,4 +413,5 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         gate=gate(plan, f, kind), plan=plan,
         news=_news(f), rule_checks=[re.sub(r'\*\*', '', x) for x in (f.get('rule_checks') or [])],
         ledger=n.get('ledger'), summary=n.get('summary'),
+        live=raw.get('live') or {},
     )
