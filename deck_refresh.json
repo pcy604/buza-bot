@@ -108,8 +108,8 @@
   "last_ok": "2026-11-21T23:10:49.395728+00:00"
  },
  "LMB": {
-  "last_try": "2026-12-01T11:06:43.412065+00:00",
-  "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+  "last_try": "2026-12-08T23:00:53.470104+00:00",
+  "last_error": "SystemExit: LMB: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)",
   "fails": 0,
   "last_ok": "2026-11-10T06:03:57.729468+00:00"
  },

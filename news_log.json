@@ -1,68 +1,5 @@
 [
  {
-  "at": "2026-11-30T19:11:26+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 2.8,
-  "why": "주가 등락 및 증권사 리포트 소식 외에 투자자가 알아야 할 기업의 주요 경영·사업상 사건 보도가 없음"
- },
- {
-  "at": "2026-11-30T19:11:27+00:00",
-  "ticker": "089970.KQ",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-11-30T19:12:47+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 3,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 79.0,
-  "why": ""
- },
- {
-  "at": "2026-11-30T19:12:48+00:00",
-  "ticker": "PFE",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 2,
-  "digest": 1,
-  "links_shown": 2,
-  "chars": 1363,
-  "fallback": false
- },
- {
-  "at": "2026-11-30T19:12:56+00:00",
-  "ticker": "LLY",
-  "lang": "ko",
-  "events": 3,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 7.5,
-  "why": ""
- },
- {
-  "at": "2026-11-30T19:12:57+00:00",
-  "ticker": "LLY",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 2,
-  "digest": 1,
-  "links_shown": 2,
-  "chars": 1443,
-  "fallback": false
- },
- {
   "at": "2026-11-30T23:04:02+00:00",
   "ticker": "373220.KS",
   "events": 4,
@@ -1928,5 +1865,56 @@
   "links_shown": 6,
   "chars": 2978,
   "fallback": false
+ },
+ {
+  "at": "2026-12-08T23:00:43+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 2.6,
+  "why": "주가 상승 및 시황 관련 단순 보도 외에 실적, 수주, 공시 등 투자 판단에 직접적인 영향을 주는 새로운 기업 고유의 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-08T23:00:44+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-08T23:00:46+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 4,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 1.0,
+  "why": "주목할 종목 추천 기사 및 이미 알려진 사이버 공격(해킹) 관련 기존 공장 재가동 및 보안 투자 관련 보도로, 새로운 핵심 실적이나 계약 뉴스가 없어 추릴 내용이 없습니다."
+ },
+ {
+  "at": "2026-12-08T23:00:47+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 4
+ },
+ {
+  "at": "2026-12-08T23:00:48+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 0.8,
+  "why": "증권사 리포트 발간 소식은 새로운 기업 이벤트나 실적 발표가 아니므로 추릴 내용이 없습니다."
+ },
+ {
+  "at": "2026-12-08T23:00:49+00:00",
+  "ticker": "089970.KQ",
+  "stage": "skip",
+  "events": 1
  }
 ]
