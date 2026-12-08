@@ -1,19 +1,5 @@
 [
  {
-  "date": "2026-09-29",
-  "blocked": {
-   "CORT": "AS_OF"
-  },
-  "yt": {
-   "n24": 7,
-   "ok24": 3,
-   "errs": {
-    "503/504": 3,
-    "기타": 1
-   }
-  }
- },
- {
   "date": "2026-09-30",
   "blocked": {},
   "yt": {
@@ -814,6 +800,22 @@
    "ok24": 6,
    "errs": {},
    "samples": []
+  }
+ },
+ {
+  "date": "2026-12-08",
+  "blocked": {},
+  "yt": {
+   "n24": 9,
+   "ok24": 7,
+   "errs": {
+    "503/504": 1,
+    "기타": 1
+   },
+   "samples": [
+    "EF9bIdkTdyw: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+    "_FLzqhRJBhU: 403 PERMISSION_DENIED. {'error': {'code': 403, 'message': 'The caller does not have permission', 'status': 'PERMISSION_D"
+   ]
   }
  }
 ]
