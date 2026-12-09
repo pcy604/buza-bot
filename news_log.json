@@ -1,28 +1,5 @@
 [
  {
-  "at": "2026-12-01T11:00:49+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 8,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 3015,
-  "fallback": false
- },
- {
-  "at": "2026-12-01T11:02:24+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 3,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 94.3,
-  "why": ""
- },
- {
   "at": "2026-12-01T11:02:25+00:00",
   "ticker": "PFE",
   "stage": "send",
@@ -1926,5 +1903,28 @@
   "ticker": "417840.KQ",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-12-09T23:01:44+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 7,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 57.8,
+  "why": ""
+ },
+ {
+  "at": "2026-12-09T23:01:46+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 2,
+  "digest": 1,
+  "links_shown": 2,
+  "chars": 1372,
+  "fallback": false
  }
 ]
