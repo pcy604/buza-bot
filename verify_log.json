@@ -1,16 +1,5 @@
 [
  {
-  "date": "2026-09-30",
-  "blocked": {},
-  "yt": {
-   "n24": 5,
-   "ok24": 4,
-   "errs": {
-    "503/504": 1
-   }
-  }
- },
- {
   "date": "2026-10-01",
   "blocked": {},
   "yt": {
@@ -815,6 +804,22 @@
    "samples": [
     "EF9bIdkTdyw: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
     "_FLzqhRJBhU: 403 PERMISSION_DENIED. {'error': {'code': 403, 'message': 'The caller does not have permission', 'status': 'PERMISSION_D"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-09",
+  "blocked": {},
+  "yt": {
+   "n24": 7,
+   "ok24": 4,
+   "errs": {
+    "503/504": 3
+   },
+   "samples": [
+    "sW3gMojKuL4: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+    "6_RHy1TmqsI: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+    "Lc9u2uCJXK4: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand "
    ]
   }
  }

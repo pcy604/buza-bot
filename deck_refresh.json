@@ -17,8 +17,8 @@
   "last_ok": "2026-11-22T07:19:05.741620+00:00"
  },
  "IONQ": {
-  "last_try": "2026-11-18T06:13:59.739161+00:00",
-  "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+  "last_try": "2026-12-09T07:19:36.160609+00:00",
+  "last_error": "SystemExit: IONQ: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)",
   "fails": 0,
   "last_ok": "2026-11-18T06:13:59.739168+00:00"
  },
