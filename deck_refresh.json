@@ -96,8 +96,8 @@
   "last_ok": "2026-11-24T07:17:15.642870+00:00"
  },
  "SCCO": {
-  "last_try": "2026-11-18T03:42:01.017501+00:00",
-  "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+  "last_try": "2026-12-09T01:15:48.865774+00:00",
+  "last_error": "SystemExit: SCCO: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)",
   "fails": 0,
   "last_ok": "2026-11-18T03:42:01.017509+00:00"
  },
