@@ -41,10 +41,10 @@
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "ABCL": {
-  "last_try": "2026-12-03T11:08:56.323003+00:00",
+  "last_try": "2026-12-09T11:04:55.403909+00:00",
   "fails": 0,
   "last_ok": "2026-11-12T06:05:23.351839+00:00",
-  "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+  "last_error": "SystemExit: ABCL: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)"
  },
  "CORT": {
   "last_try": "2026-11-19T06:15:17.183635+00:00",
