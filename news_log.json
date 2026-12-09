@@ -1,68 +1,5 @@
 [
  {
-  "at": "2026-12-01T07:11:01+00:00",
-  "ticker": "AXTI",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 1,
-  "digest": 1,
-  "links_shown": 1,
-  "chars": 1004,
-  "fallback": false
- },
- {
-  "at": "2026-12-01T07:11:13+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 16,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 11.3,
-  "why": ""
- },
- {
-  "at": "2026-12-01T07:11:14+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 7,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 3582,
-  "fallback": false
- },
- {
-  "at": "2026-12-01T07:11:22+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 7,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 7.0,
-  "why": "특강, 주가 등락, 단순 종목 추천, 중국 규제 관련 일반론 등 보유자에게 새로운 실적이나 계약 변화를 주는 유의미한 뉴스가 없습니다."
- },
- {
-  "at": "2026-12-01T07:11:23+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 7
- },
- {
-  "at": "2026-12-01T11:00:47+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 11,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.8-flash",
-  "sec": 17.2,
-  "why": ""
- },
- {
   "at": "2026-12-01T11:00:49+00:00",
   "ticker": "373220.KS",
   "stage": "send",
@@ -1926,5 +1863,68 @@
   "ticker": "089970.KQ",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-09T19:04:15+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 12,
+  "result": "ok",
+  "digest": 4,
+  "model": "gemini-3.8-flash",
+  "sec": 214.1,
+  "why": ""
+ },
+ {
+  "at": "2026-12-09T19:04:16+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 8,
+  "digest": 4,
+  "links_shown": 4,
+  "chars": 3718,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-09T19:05:56+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 98.6,
+  "why": ""
+ },
+ {
+  "at": "2026-12-09T19:05:57+00:00",
+  "ticker": "036930.KQ",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 1,
+  "digest": 1,
+  "links_shown": 1,
+  "chars": 816,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-09T19:08:17+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 139.3,
+  "why": "단순 실적 전망 분석 기사와 상훈 수상 소식으로 투자 판단에 필요한 신규 주요 경영 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-09T19:08:18+00:00",
+  "ticker": "417840.KQ",
+  "stage": "skip",
+  "events": 2
  }
 ]
