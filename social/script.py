@@ -51,7 +51,7 @@ RULE_MAX = 52
 #   한도를 하나로 두고 깎았더니 그때마다 이것들이 조용히 빠졌다.
 #   hilo    : 수급 + 업종. 둘 다 실어야 하고, 업종이 빈 날엔 수급 둘째 주체가 들어간다.
 #   hook 은 2026-12-05 부터 **재료 한 줄**을 더 싣는다(지수 둘 + 왜). 그래서 한도가 넓다.
-CUT_MAX = {'hook': 48, 'hilo': 36, 'leaders': 36, 'losers': 34, 'rule': RULE_MAX}
+CUT_MAX = {'hook': 48, 'hilo': 36, 'leaders': 36, 'rule': RULE_MAX}
 HOOK_MAX = CUT_MAX['hook']      # 옛 이름 — 테스트가 가리킨다
 # 컷 하나가 6.6~9.4초. 총 길이는 **컷 수에 비례**해서 잰다 — 4컷인데 5컷 기준으로
 #   재면 멀쩡한 대본이 '너무 짧다' 로 막힌다(2026-12-01).
@@ -59,10 +59,7 @@ SEC_LO, SEC_HI = 3.4, 6.4
 # 2026-12-05 — 상한 29 → 30. 훅에 **재료 한 줄**이 들어왔고(약한 점 보완), 글로벌 훅인 날은
 #   나스닥·코스피·코스닥 세 지수를 다 말한다(차니: "코스닥은 왜 언급 없는데?").
 #   그 1초가 '숫자만 읊는 영상'과 '왜가 있는 영상'을 가른다.
-# 2026-12-10 — '돈이 빠진 곳' 컷이 갈라져 기본이 6컷이 됐다(차니 "P4 쪼개자").
-#   한 컷이 약 5~6초라 상한을 30 → 36 으로 올린다. 쇼츠 한도(릴스 90초)에는 한참 못 미치고,
-#   올리는 대신 **컷당 글자 수(CUT_MAX)는 그대로** 둔다 — 길어진 건 컷 수지 말수가 아니다.
-TOTAL_LO, TOTAL_HI = 23.0, 36.0        # 5~6컷 기준(문서·테스트가 쓰는 값)
+TOTAL_LO, TOTAL_HI = 23.0, 30.0        # 5컷 기준(문서·테스트가 쓰는 값)
 
 # 발행 전 금지어 — 개별 종목 매수·매도 권유(유사투자자문). 사실 기술은 허용.
 BAN = re.compile(r'사세요|사야|사라|매수하세요|매수하라|매도하세요|팔아라|파세요|추천|담으|담아|'
@@ -307,7 +304,11 @@ def cut_hook(fa: dict) -> Cut:
     for _w in (fa.get('news') or [])[:1]:
         c = (_w.get('cause') or '').strip()
         if c and _w.get('dir') == _dir and SP.readable(c):
-            ex.append(f"재료는 {c}{J.i(c)}었습니다." if _han_jong(c) else f"재료는 {c}였습니다.")
+            #   2026-12-10 — **명사형**으로 줄였다('…이었습니다.' 7자 → '.' 1자).
+            #   서술형이던 탓에 훅이 43자가 되어 미국판 전체가 33초, 린트 상한(32초)을 넘었고
+            #   `render` 가 ScriptError 로 막혀 **쇼츠가 아예 안 나갈 뻔했다**(쪼개기 이전부터
+            #   그랬다 — 그날 재료 문구가 길면 터지는 상태였다). 템포 압축 원칙(12-02)과도 같다.
+            ex.append(f"재료는 {c}.")
     return Cut('hook', '오늘의 시장', _fit(p, ex, cap=CUT_MAX['hook']), ix=ix,
                big=_pct(d1), big_label=f"{nm} {lead.get('close'):,.0f}" if lead.get('close') else nm,
                # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥)
@@ -472,10 +473,11 @@ def cut_hilo(fa: dict) -> Cut | None:
     else:
         p = '오늘 돈이 몰린 업종이 뚜렷했습니다.'
     other = dns if lead_up else ups      # 반대쪽도 부호로 고른다
-    # ⚠️ 2026-12-10 — '돈이 빠진 곳' 컷이 갈라지면서 **같은 업종을 두 컷이 말했다**.
-    #   실측(미국판): 컷③ "반대로 자동차는 약세" / 컷⑤ "반대로 자동차는 4% 내렸습니다".
-    #   숫자가 붙은 컷⑤ 쪽이 낫다 — 그 컷이 있는 날엔 여기서 말하지 않는다.
-    if other and SP.readable(other[0][0]) and not (lead_up and has_down_cut(fa)):
+    # ⚠️ 2026-12-10 — 컷④ 가 '상승 종목 vs 하락 종목' 으로 바뀌면서 **'반대로' 가 두 컷 연속**
+    #   으로 나왔다(실측 미국판: 컷③ "반대로 자동차는 약세" / 컷④ "반대로 WOOF 24.3% 하락").
+    #   숫자가 붙은 컷④ 쪽이 세다. 컷④ 가 대비를 말하는 날엔 여기선 강한 쪽만 말한다 —
+    #   반대쪽 업종은 화면 카드(`sector_weak`)에 그대로 남는다.
+    if other and SP.readable(other[0][0]) and not (fa.get('losers') or []):
         ex.append(f"반대로 {other[0][0]}{J.eun(other[0][0])} {'약세' if lead_up else '강세'}.")
     if alt:
         ex.append(alt)         # 업종이 비는 날의 예비 — 길이 미달로 영상이 막히지 않게
@@ -491,11 +493,20 @@ def cut_hilo(fa: dict) -> Cut | None:
 
 # ── 컷 ④  주도 테마·종목 ────────────────────────────────────────────────────
 def cut_leaders(fa: dict) -> Cut | None:
-    """③ 돈이 간 곳 — 사이트 종합 탭의 **강세 업종 · 강세 테마 · 특징주 · 상승 상위** 그대로.
+    """④ 가장 많이 움직인 종목 — **오른 종목과 내린 종목을 한 화면에.**
 
     사이트가 보여 주는 것을 그대로 싣는다(2026-12-01 차니): 업종은 '전선 7종 +10.0%',
-    테마는 '양자암호 24/26종 +11.0%', 그리고 오늘 가장 많이 오른 종목들.
-    음성은 **대장주 1종만** 읽는다 — 나머지는 화면에만. 전부 읽어 주면 사이트에 올 이유가 없다.
+    테마는 '양자암호 24/26종 +11.0%', 그리고 오늘 가장 많이 움직인 종목들.
+    음성은 **양쪽 대장 1종씩만** 읽는다 — 나머지는 화면에만. 전부 읽어 주면 사이트에 올 이유가 없다.
+
+    ⭐ 2026-12-10 차니와 확인 — 전날 이 컷을 '돈이 간 곳 / 돈이 빠진 곳' 두 페이지로 쪼갰다가
+    되돌렸다. 쪼개 놓고 실측하니 ① 하락 페이지의 머리가 **약세 업종(−2.8%, 일반 교습 학원)**
+    이었는데 그건 상승일엔 노이즈고, ② 약세 업종 카드는 컷③ 이 이미 쓴 것이라 **재탕**이었고,
+    ③ 진짜 재료인 하락 **종목**(−25.1%)은 상승 상위(+41.2%) 옆에 나란히 둘 때 가장 세게 읽힌다.
+    원래 버그는 '페이지가 없어서'가 아니라 `losers` 를 캡처 **네 번째** 재료로 둬서
+    두 장에서 잘려 나간 것 — 순서 문제였다(`shots.CUT_SHOT`/`MIN_N`).
+
+    ⚠️ 종목을 사라·팔라는 말은 넣지 않는다 — 무엇이 얼마나 움직였다는 **사실만**(CLAUDE.md 11-22).
     """
     th = fa.get('themes_full') or []
     sl = fa.get('sector_leads') or []
@@ -516,68 +527,41 @@ def cut_leaders(fa: dict) -> Cut | None:
     secs3 = [(n, v, by_n.get(n)) for n, v in secs]
     # 업종 이름조차 못 읽으면(영문 업종) 그 이름 없이 말한다 — 대본이 통째로 죽는 것보다 낫다
     # 업종 강약은 **컷③ 이 말했다** — 여기는 테마와 오늘 가장 많이 오른 종목이다(2026-12-02).
+    #   ⚠️ **읽을 수 없는 이름은 음성에 넣지 않는다**(2026-12-01 #35) — 이름은 화면에 남는다.
+    #   2026-12-10 — 말하는 순서를 바꿨다. 전에는 테마 문장이 머리였는데 이 컷의 요지가
+    #   '오른 종목과 내린 종목' 으로 바뀌었으므로 **종목이 먼저**다. 테마는 길이가 남을 때만
+    #   읽는다(화면 칩에는 늘 남는다) — 그래야 반대쪽 한 종목이 길이에 밀려 사라지지 않는다.
+    ls = [x for x in (fa.get('losers') or []) if x.get('ret') is not None]
     t0 = th[0]['name'].split('/')[0] if th else ''
-    if t0 and SP.readable(t0):
+    #   양쪽을 한 컷에 실어야 하므로 **명사형**으로 짧게 쓴다('상승.' 3자 / '올랐습니다.' 7자).
+    #   서술형으로 썼더니 반대쪽 문장이 한도(CUT_MAX)에 밀려 통째로 빠졌다(2026-12-10 실측).
+    if gn and SP.readable(gn[0]['name']):
+        p = f"{gn[0]['name']} {_ab(gn[0]['ret'])}% 상승."
+    elif (top := next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None
+                       and SP.readable(x.get('lead'))), None)):
+        p = f"{top['lead']} {_ab(top['lead_ret'])}% 상승."
+    elif t0 and SP.readable(t0):
         p = f"테마는 {t0}{J.i(t0)} 앞섰습니다."
     elif SP.readable(nm_s):
         p = f"돈은 {nm_s}{J.ro(nm_s)} 갔습니다."
     else:
         p = '돈이 몰린 곳이 뚜렷했습니다.'
-    #   ⚠️ **읽을 수 없는 이름은 음성에 넣지 않는다**(2026-12-01 #35) — 이름은 화면에 남는다.
-    if gn and SP.readable(gn[0]['name']):
-        ex = [f"{gn[0]['name']} {_ab(gn[0]['ret'])}% 상승."]
-    elif (top := next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None
-                       and SP.readable(x.get('lead'))), None)):
-        ex = [f"{top['lead']} {_ab(top['lead_ret'])}% 상승."]
-    else:
+    ex = []
+    if ls and SP.readable(ls[0]['name']):
+        ex.append(f"반대로 {ls[0]['name']} {_ab(ls[0]['ret'])}% 하락.")
+    if t0 and SP.readable(t0) and not p.startswith('테마는'):
+        ex.append(f"테마는 {t0}{J.i(t0)} 앞섰습니다.")
+    if not ex:
         ex = [f"업종 전체 {_ab(lead_s[1], 0)}% " + ("상승." if lead_s[1] >= 0 else "하락.")]
     # 보조줄(개수)은 **카드가 직접 센다**(`card9._leaders_note`) — 넘치면 재료를 덜어 내므로
     #   대본이 미리 셀 수가 없고, 따로 세면 또 어긋난다(2026-12-01 #31 의 병).
-    return Cut('leaders', '돈이 간 곳', _fit(p, ex, cap=CUT_MAX['leaders']),
-               big=_pct(lead_s[1]), big_label=nm_s, note='',
-               viz=dict(type='leaders', themes=th, sectors=secs3, stocks=feat, gainers=gn))
-
-
-def has_down_cut(fa: dict) -> bool:
-    """'돈이 빠진 곳' 컷이 생기는 날인가 — `cut_losers` 와 **같은 조건**을 쓴다.
-
-    컷③(수급과 업종)이 반대쪽을 한 번 더 말할지 여기로 판단한다. 따로 세면 어긋난다.
-    """
-    return bool((fa.get('sectors_dn') or [])
-                or [x for x in (fa.get('losers') or []) if x.get('ret') is not None])
-
-
-def cut_losers(fa: dict) -> Cut | None:
-    """⑤ 돈이 빠진 곳 — 약세 업종 + 하락 주도 종목.
-
-    2026-12-10 차니 "P4 쪼개자" — 전에는 '하락 주도' 카드를 '돈이 간 곳' 컷에 같이 넣었다.
-    한 자리에 네 장을 쌓으려니 두 장만 들어가고(실측 2/4장) 그 두 장이 둘 다 상승 쪽이라
-    **하락은 아예 화면에 나오지 않았다.** 올라간 것만 보여 주는 쇼츠는 그날의 반만 말한다.
-
-    ⚠️ 종목을 팔라는 말은 넣지 않는다 — 무엇이 얼마나 내렸다는 **사실만**(CLAUDE.md 11-22).
-    """
-    dns = fa.get('sectors_dn') or []
-    ls = [x for x in (fa.get('losers') or []) if x.get('ret') is not None]
-    if not dns and not ls:
-        return None                       # 전 업종이 오른 날 — 억지로 만들지 않는다
-    by_n = {x['sector']: x.get('n') for x in (fa.get('sector_leads') or [])}
-    dn3 = [(n, v, by_n.get(n)) for n, v in dns[:3]]
-    if dns and SP.readable(dns[0][0]):
-        nm = dns[0][0]
-        p = f"반대로 {nm}{J.eun(nm)} {_ab(dns[0][1], 0)}% 내렸습니다."
-    else:
-        p = '반대로 돈이 빠진 곳도 뚜렷했습니다.'
-    ex = []
-    if ls and SP.readable(ls[0]['name']):
-        ex.append(f"{ls[0]['name']} {_ab(ls[0]['ret'])}% 하락.")
-    elif dns:
-        ex.append(f"업종 전체 {_ab(dns[0][1], 0)}% 하락.")
-    big = f"{dns[0][1]:+.1f}%" if dns else (f"{ls[0]['ret']:+.1f}%" if ls else '-')
-    lab = dns[0][0] if dns else (ls[0]['name'] if ls else '')
-    #   보조줄은 그림이 직접 센다(`card9._leaders_note`) — `leaders` 와 같은 이유.
-    return Cut('losers', '돈이 빠진 곳', _fit(p, ex, cap=CUT_MAX['losers']),
-               big=big, big_label=lab, note='',
-               viz=dict(type='leaders', down=True, themes=[], sectors=dn3, stocks=[], gainers=ls))
+    # 큰 숫자는 **종목**이다 — 제목이 '가장 많이 움직인 종목' 인데 업종 등락률(+4.9% 정밀기기)을
+    #   띄우면 제목과 숫자가 어긋난다(2026-12-10 실측). 종목이 없는 날만 업종으로 떨어진다.
+    big_v, big_l = ((gn[0]['ret'], gn[0]['name']) if gn else (lead_s[1], nm_s))
+    return Cut('leaders', '가장 많이 움직인 종목', _fit(p, ex, cap=CUT_MAX['leaders']),
+               big=_pct(big_v), big_label=big_l, note='',
+               viz=dict(type='leaders', themes=th, sectors=secs3, stocks=feat, gainers=gn,
+                        losers=ls))
 
 
 # ── 컷 ④  내 규칙 ────────────────────────────────────────────────────────────
@@ -695,8 +679,7 @@ def build(fa: dict | None = None, kind: str = 'kr', **kw) -> Script:
     #   ④ 돈이 간 곳 강세 업종·테마 + 대장주 이름     "돈은 전선으로 — 가온전선 +15.6%"
     #   ⑤ 결론·내일  규칙 판정 + 내일 분기점 + CTA
     #   인트로·아웃트로 컷 없음 — 0초부터 질문, 마지막 문장이 CTA다(2026-11-30 차니).
-    cuts = [c for c in (cut_hook(fa), cut_breadth(fa), cut_hilo(fa),
-                        cut_leaders(fa), cut_losers(fa), cut_rule(fa)) if c]
+    cuts = [c for c in (cut_hook(fa), cut_breadth(fa), cut_hilo(fa), cut_leaders(fa), cut_rule(fa)) if c]
     # ⚠️ 2026-12-01: 여기 `cut_flow(fa)` 로 메우는 줄이 있었는데 그 함수는 `efe0364`(쇼츠 3차)에서
     #   지워졌다 — 컷이 하나라도 빠지는 날이면 NameError 로 죽는다. 호출부만 남아 있었다.
     #   지금은 수급이 컷②에 들어가 있어 메울 재료가 따로 없다. 4컷은 `lint` 가 허용한다.
@@ -744,10 +727,8 @@ def josa_problems(say: str) -> list:
 def lint(s: Script) -> list:
     """발행 전 검사 — 빈 목록이면 통과. 하나라도 나오면 사람이 보기 전에 고친다."""
     bad = []
-    #   2026-12-10 — '돈이 빠진 곳' 컷이 늘어 6컷이 기본이다(차니 "P4 쪼개자").
-    #   약세 업종·하락 종목이 둘 다 비는 날은 그 컷이 빠져 5컷이 된다.
-    if not (4 <= len(s.cuts) <= 6):
-        bad.append(f'컷 {len(s.cuts)}개 — 4~6컷이어야 한다')
+    if not (4 <= len(s.cuts) <= 5):
+        bad.append(f'컷 {len(s.cuts)}개 — 4~5컷이어야 한다')
     # 컷이 없으면 아래 검사는 전부 마지막 컷을 본다 — 그냥 터지지 말고 문제로 적는다(2026-12-01)
     if s.cuts:
         if s.cuts[-1].key != 'rule':

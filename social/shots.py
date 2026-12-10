@@ -30,10 +30,15 @@ CUT_SHOT = {
     # 뒤쪽은 **짧은 날 채우는 예비** 다 — 카드가 짧게 나온 날에도 화면이 비지 않게.
     'breadth': (('trend_kr', 'week52', 'newhigh', 'breadth'), '상승 종목 비율과 주간 신고가·신저가'),
     'hilo':    (('flow', 'sector_strong', 'sector_weak', 'breadth'), '수급과 업종'),
-    # 2026-12-10 차니 "P4 쪼개자" — 한 자리에 네 장을 몰아 두니 두 장만 들어가고(실측 2/4장)
-    #   그 둘이 다 상승 쪽이라 **하락 주도 카드가 한 번도 화면에 안 나왔다.** 둘로 나눈다.
-    'leaders': (('theme', 'bigcap', 'newhigh'), '돈이 간 곳'),
-    'losers':  (('losers', 'sector_weak', 'breadth'), '돈이 빠진 곳'),
+    # ⭐ 2026-12-10 — 재료 **순서**가 이 컷의 전부다. `_stack` 은 자리가 찰 때까지만 담는데
+    #   실측으로 두 장에서 찬다(2/4장). 전에는 ('theme','bigcap','newhigh','losers') 라
+    #   앞 두 장이 다 상승 쪽이었고 **하락 주도가 한 번도 화면에 안 나왔다**(12-07 차니 요청이
+    #   코드에는 들어갔는데 영상에는 안 나온 채 사흘).
+    #   하루 동안 이걸 '페이지를 하나 더 만들어서' 풀었다가 되돌렸다 — 상승일의 약세 업종
+    #   (−2.8%)은 한 페이지 값을 못 하고, 그 페이지가 쓰던 약세 업종 카드는 컷③ 재탕이었다.
+    #   고칠 것은 순서다: 상승 상위와 하락 주도를 **맨 앞 두 장**으로 둔다. 그래야 +41.2% 와
+    #   −25.1% 가 한 화면에 나란히 선다. 업종·테마는 뒤로(자리가 남는 날만).
+    'leaders': (('bigcap', 'losers', 'theme', 'newhigh'), '가장 많이 움직인 종목'),
     #   rule 카드는 꼬리를 46%만 남겨(KEEP) 글자를 키웠다 — 그만큼 짧아져서 뒤에 두 장을 더 받는다.
     #   ⚠️ 2026-12-10 차니 "빼자" — 예비에서 `breadth` 를 뺐다. 그 카드의 '참고 · 전 종목
     #   2,656종 · 상한가 6 · 하한가 1' 문단이 쇼츠 한 장에 너무 빽빽했고, 같은 카드가
@@ -116,7 +121,8 @@ TARGET = _target()
 #     오르는 업종만 보여 주고 빠지는 업종을 숨기면 그날 시장을 반만 말하는 것이다 —
 #     그래서 '들어가면 좋은 칸'이 아니라 '반드시 들어가는 칸'으로 둔다. 넘치는 만큼은
 #     아래 ②가 맨 위 카드(수급)의 꼬리를 잘라 메운다(신용잔고 줄이 잘리고 외국인 두 줄은 남는다).
-MIN_N = {'hook': 2, 'heat': 2, 'hilo': 3, 'losers': 2}
+#   leaders 2 — 상승 상위 **와** 하락 주도. 한 장만 들어가면 그날의 한쪽만 보여 준다.
+MIN_N = {'hook': 2, 'heat': 2, 'hilo': 3, 'leaders': 2}
 LEAD_MAX = {'hook': 0.82, 'heat': 0.82}   # 맨 위 그림이 가질 수 있는 최대 폭 비율
 # 맨 위 그림을 줄일 수 있는 **하한**. 컷①은 지수 카드가 더 줄면 숫자를 못 읽으므로
 #   줄이지 않고(=LEAD_MAX 와 같게) 히트맵 아래를 조금 자르는 쪽을 택한다.
@@ -264,7 +270,7 @@ MKT_KEY = {'US': {'trend_kr': 'trend_us',
 
 # 컷 순서 — 한 영상 안에서 **같은 카드를 두 번 쓰지 않으려고** 순서가 필요하다.
 #   #66 실물에서 '52주 신고가' 가 컷④와 컷⑤에 둘 다 들어갔다(미국판은 후보가 적어 겹친다).
-CUT_ORDER = ('hook', 'heat', 'breadth', 'hilo', 'leaders', 'losers', 'rule')
+CUT_ORDER = ('hook', 'heat', 'breadth', 'hilo', 'leaders', 'rule')
 
 
 def _for_mkt(cand, mkt: str):
@@ -272,7 +278,17 @@ def _for_mkt(cand, mkt: str):
     return tuple(x for x in (m.get(k, k) for k in cand) if x)
 
 
-def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
+def _lead_order(cand, regime: str):
+    """하락장이면 '하락 주도' 를 맨 앞으로 — 그날의 머리기사는 내린 쪽이다(2026-12-10).
+
+    상승장·보합에서는 손대지 않는다. 억지로 뒤집으면 +41% 가 아래로 밀린다.
+    """
+    if regime != 'down' or 'losers' not in cand:
+        return cand
+    return ('losers',) + tuple(x for x in cand if x != 'losers')
+
+
+def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None, regime: str = '') -> dict:
     """필요한 캡처만. 돌려주는 값 {쇼츠 키: 경로} — 못 찍은 키는 빠진다.
 
     폭이 다른 것은 따로 찍는다(Streamlit 은 뷰포트를 바꾸면 화면을 다시 그린다 —
@@ -318,7 +334,7 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
     want_cuts = {c for cs in need.values() for c in cs}   # ALWAYS 는 빈 집합이라 안 들어온다
     used = set()          # 이미 다른 컷이 쓴 캡처 — 같은 카드를 두 번 보여 주지 않는다
     for k in [c for c in CUT_ORDER if c in want_cuts] + sorted(want_cuts - set(CUT_ORDER)):
-        keys = [sk for sk in _for_mkt(CUT_SHOT[k][0], mkt) if sk in raw]
+        keys = [sk for sk in _for_mkt(_lead_order(CUT_SHOT[k][0], regime), mkt) if sk in raw]
         # 안 쓴 것 먼저, 이미 쓴 것은 **뒤에 예비로**. `_stack` 은 자리가 찰 때까지만 담으므로
         #   예비는 자리가 남을 때만 들어간다. 2026-12-04 #68: 겹침을 막았더니 컷⑤가
         #   규칙 카드 한 장(자리의 45%)만 남아 아래가 하얗게 비었다.
