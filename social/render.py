@@ -261,7 +261,8 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
     #   대본을 쓴다 — 그래야 "테마는 X가 앞섰습니다" 의 X 가 화면의 그 X 다.
     seen = {}
     shots = SHOTS.grab(list(SHOTS.CUT_SHOT), out_dir / 'shots',
-                       'US' if (fa.get('kind') or kind) == 'daily' else 'KR', seen=seen)
+                       'US' if (fa.get('kind') or kind) == 'daily' else 'KR', seen=seen,
+                       regime=str(fa.get('regime') or ''))
     fa = SHOTS.reconcile(fa, seen)
 
     s = SC.build(fa, kind=kind)

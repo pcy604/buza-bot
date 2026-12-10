@@ -483,7 +483,11 @@ def test_money_cut_names_a_real_stock_not_just_a_sector():
                                             lead_ret=15.6, n=7)],
                          featured=[], new_high_names=[], us_sectors=[], leaders=[]))
     assert '가온전선' in c.say and '15.6%' in c.say, c.say
-    assert '돈은 전선으로' in c.say
+    #   2026-12-10 — 종목이 **첫 문장**이어야 한다. 전에는 '돈은 전선으로 갔습니다' 가 머리고
+    #   종목이 뒤따랐는데, 이 컷이 '가장 많이 움직인 종목' 이 되면서 순서를 뒤집었다.
+    #   업종 이름은 큰 숫자 라벨(big_label)과 화면 칩에 남는다.
+    assert c.say.startswith('가온전선'), c.say
+    assert c.big_label == '전선'
 
 
 # ── 읽을 수 없는 이름이 대본을 죽이지 않는가 (#35) ──────────────────────────
@@ -652,7 +656,7 @@ def test_script_passes_lint_on_every_kind_of_day(name, d1, rate, ndq):
     s = build(_day(d1, rate, ndq), kind='kr')
     bad = lint(s)
     assert bad == [], f'{name}: ' + ' | '.join(bad)
-    assert len(s.cuts) == 6, f'{name}: 컷 {len(s.cuts)}개'
+    assert len(s.cuts) == 5, f'{name}: 컷 {len(s.cuts)}개'
 
 
 @pytest.mark.parametrize('name,d1,rate,ndq', DAYS)
@@ -678,7 +682,7 @@ def test_build_does_not_crash_when_a_cut_is_missing():
     fa = _day(1.1, 44.0, 0.1)
     fa['hilo_weekly'], fa['hilo'] = [], {}            # 컷③ 이 빠지는 판
     s = build(fa, kind='kr')
-    assert 4 <= len(s.cuts) <= 6 and lint(s) == [], (len(s.cuts), lint(s))
+    assert 4 <= len(s.cuts) <= 5 and lint(s) == [], (len(s.cuts), lint(s))
 
 
 def test_v2_fallback_is_off_by_default():
@@ -1111,15 +1115,15 @@ def test_stack_fills_the_slot_with_one_more_card_when_there_is_room():
         return str(p)
 
     room = S.TARGET * 800
-    assert 'leaders' not in S.MIN_N, "MIN_N 이 붙었다 — 이 테스트는 '받을까 말까' 하는 컷을 써야 한다"
+    assert 'breadth' not in S.MIN_N, "MIN_N 이 붙었다 — 이 테스트는 '받을까 말까' 하는 컷을 써야 한다"
     # ① 두 장이 자리의 88%만 채우고 세 번째가 짧다 → 받아서 자리를 채운다
-    f = S._stack(d, 'leaders', [mk('a', 450), mk('b', 450), mk('c', 180)])
+    f = S._stack(d, 'breadth', [mk('a', 450), mk('b', 450), mk('c', 180)])
     im = Image.open(f)
     assert im.height > room * S.FILL_MIN, f'자리를 비웠다: {im.height:.0f} < {room * S.FILL_MIN:.0f}'
     assert im.height <= room * (1 + S.CROP_OK) + 2, '넘쳐서 잘린다'
 
     # ② 세 번째가 너무 길어 조각만 남는다 → 넣지 않는다(두 장 그대로)
-    f2 = S._stack(d, 'leaders', [mk('a2', 450), mk('b2', 450), mk('c2', 2000)])
+    f2 = S._stack(d, 'breadth', [mk('a2', 450), mk('b2', 450), mk('c2', 2000)])
     im2 = Image.open(f2)
     assert im2.height < room * 0.9, '조각만 남는 장을 억지로 넣었다'
 
@@ -1190,19 +1194,24 @@ def test_no_workflow_can_ship_the_scrapped_old_shorts():
         'v3 가 실패했을 때 v2 로 조용히 내려가는 길이 다시 열렸다')
 
 
-def test_the_down_side_gets_its_own_cut():
-    """'돈이 빠진 곳' 은 **제 자리**를 갖는다 — 2026-12-10 차니 "P4 쪼개자".
+def test_the_fall_rides_along_with_the_rise_on_one_page():
+    """오른 종목과 내린 종목은 **한 화면**에 — 2026-12-10 차니와 확인.
 
-    전에는 하락 주도 카드가 '돈이 간 곳' 컷의 네 번째 예비였다. 한 자리에 네 장을 쌓으면
-    두 장에서 멈추고(실측 2/4장) 그 둘이 둘 다 상승 쪽이라 **하락은 한 번도 안 나왔다.**
-    올라간 것만 보여 주는 쇼츠는 그날 시장의 반만 말한다.
+    12-07 에 '하락 주도를 넣자' 고 했는데 사흘 동안 영상에 안 나왔다. 원인은 재료 순서였다:
+    `('theme','bigcap','newhigh','losers')` 라 앞 두 장이 다 상승 쪽이었고, `_stack` 은
+    두 장에서 찬다. 12-09 에 이걸 페이지를 하나 더 만들어 풀었다가 되돌렸다 —
+    상승일의 약세 업종(−2.8%)은 한 페이지 값을 못 하고, 그 페이지가 쓰던 약세 업종 카드는
+    컷③ 재탕이었다. 고칠 곳은 순서다.
     """
     import social.shots as S
-    assert 'losers' in S.CUT_SHOT and 'losers' in S.CUT_ORDER
-    assert S.CUT_SHOT['losers'][0][0] == 'losers', '하락 주도 카드가 첫 재료여야 한다'
-    assert S.MIN_N.get('losers') == 2, '한 장만 들어가면 쪼개 놓은 뜻이 없다'
-    assert 'losers' not in S.CUT_SHOT['leaders'][0], "'돈이 간 곳' 에 하락이 다시 섞였다"
-    assert S.CUT_ORDER.index('losers') == S.CUT_ORDER.index('leaders') + 1
+    cand = S.CUT_SHOT['leaders'][0]
+    assert cand[:2] == ('bigcap', 'losers'), f'상승·하락이 맨 앞 두 장이어야 한다: {cand}'
+    assert S.MIN_N.get('leaders') == 2, '한 장만 들어가면 그날의 한쪽만 보여 준다'
+    assert 'losers' not in S.CUT_SHOT, '별도 컷은 되돌렸다 — 되살리려면 위 근거부터 다시 보라'
+    assert 'losers' not in S.CUT_ORDER
+    #   하락장에는 내린 쪽이 머리기사다. 상승·보합에서는 순서를 건드리지 않는다.
+    assert S._lead_order(cand, 'down')[0] == 'losers'
+    assert S._lead_order(cand, 'up') == cand and S._lead_order(cand, 'flat') == cand
 
 
 def test_the_rule_cut_does_not_borrow_the_dense_breadth_card():
@@ -1214,13 +1223,25 @@ def test_the_rule_cut_does_not_borrow_the_dense_breadth_card():
     assert 'breadth' not in S.CUT_SHOT['rule'][0]
 
 
-def test_the_down_cut_is_labelled_and_coloured_as_a_fall():
-    """하락 컷에 '강세 업종'·'상승 상위' 라벨이나 초록 칩이 나가면 뜻이 뒤집힌다."""
+def test_the_fall_chips_are_red_and_labelled_as_a_fall():
+    """하락 종목이 '상승 상위' 로 묶이거나 초록으로 칠해지면 뜻이 뒤집힌다."""
     import social.card9 as C
-    h = C._leaders([], [('가정용 기기', -2.8, 11)], [],
-                   [dict(name='피델릭스', ret=-25.1)], 0, down=True)
-    assert '약세 업종' in h and '하락 주도' in h
-    assert '강세 업종' not in h and '상승 상위' not in h
-    assert "chip up" not in h, '하락 종목이 초록으로 칠해졌다'
-    up = C._leaders([], [('전선', 10.0, 7)], [], [dict(name='가온전선', ret=15.6)], 0)
-    assert '강세 업종' in up and '상승 상위' in up
+    h = C._leaders([], [('전선', 10.0, 7)], [], [dict(name='가온전선', ret=15.6)], 0,
+                   losers=[dict(name='피델릭스', ret=-25.1)])
+    assert '상승 상위' in h and '하락 주도' in h
+    #   하락 칩은 반드시 dn, 그리고 그 이름이 상승 묶음에 섞이지 않는다
+    assert "<span class='chip dn'>피델릭스" in h
+    assert "<span class='chip up'>피델릭스" not in h
+    assert C._leaders_note([], [], [], [dict(name='a', ret=1.0)], 0,
+                           losers=[dict(name='b', ret=-1.0)]).endswith('하락 주도 1')
+
+
+def test_the_script_reads_both_sides_when_it_can():
+    """음성도 양쪽을 읽는다 — 화면만 바꾸면 '오른 것 이야기' 에 내린 칩이 붙은 꼴이 된다."""
+    from social.script import build
+    fa = _day(1.4, 63.0, 0.5)
+    fa['losers'] = [dict(name='피델릭스', ret=-25.1)]
+    fa['gainers'] = [dict(name='바이오비쥬', ret=41.2)]
+    c = next(x for x in build(fa, kind='kr').cuts if x.key == 'leaders')
+    assert (c.viz.get('losers') or []), '하락 재료가 그림에 안 실렸다'
+    assert '하락' in c.say or '내렸' in c.say, c.say

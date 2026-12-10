@@ -742,20 +742,18 @@ def _hilo(rows: list) -> str:
 #   세는 곳과 그리는 곳이 달라서다. 한 곳(여기)에서만 정한다.
 # 컷④ 에 그리는 개수의 **상한**. 실제로 몇 개를 그릴지는 `_leaders_plan` 이 높이를 보고 정한다.
 # 컷④ 에 그리는 개수의 상한. 실제 개수는 `_leaders_plan` 이 넘침을 보고 정한다.
-LEAD_N = dict(sectors=3, themes=2, stocks=2, gainers=4)
+# 2026-12-10 — `losers`(하락 주도)가 **같은 카드의 한 묶음**으로 들어왔다. 전날 이걸
+#   별도 컷으로 쪼갰다가 되돌렸다: 상승일의 약세 업종(−2.8%)은 한 페이지 값을 못 하고,
+#   진짜 재료는 하락 **종목**(−25.1%)인데 그건 상승 상위 옆에 나란히 둘 때 가장 세게 읽힌다.
+LEAD_N = dict(sectors=3, themes=2, stocks=2, gainers=3, losers=3)
 # 덜어 내는 순서 — **특징주부터**. 특징주(거래대금 순위)는 상승 상위와 종목이 겹치고,
 #   테마의 '24/26종 상승' 이 더 많은 것을 말해 준다. 업종은 끝까지 남는다.
-LEAD_DROP = ('stocks', 'gainers', 'themes')
-
-
-# 묶음 라벨 — 같은 그림을 **상승 쪽/하락 쪽** 두 컷이 쓴다(2026-12-10 차니 "P4 쪼개자").
-#   라벨을 하드코딩해 두었더니 하락 컷에 '강세 업종'·'상승 상위' 가 찍혔다.
-LEAD_LAB = {False: dict(sectors='강세 업종', themes='강세 테마', stocks='특징주', gainers='상승 상위'),
-            True:  dict(sectors='약세 업종', themes='약세 테마', stocks='특징주', gainers='하락 주도')}
+#   넘치면 덜어 내는 순서 — 상승/하락 **짝**은 마지막까지 지킨다(그게 이 카드의 요지다).
+LEAD_DROP = ('stocks', 'themes', 'gainers', 'losers')
 
 
 def _leaders_plan(themes: list, sectors: list, stocks: list, gainers: list,
-                  drop: int = 0) -> dict:
+                  drop: int = 0, losers: list = ()) -> dict:
     """컷④ 에 **실제로 그릴 개수**. `drop` 만큼 덜 중요한 묶음부터 한 개씩 덜어 낸다.
 
     `_leaders`(그리기)와 `script.cut_leaders`(보조줄 세기)가 **같은 함수를 부르므로**
@@ -766,7 +764,9 @@ def _leaders_plan(themes: list, sectors: list, stocks: list, gainers: list,
              themes=min(len(themes or []), LEAD_N['themes']),
              stocks=min(len([x for x in (stocks or []) if x.get('ret') is not None]),
                         LEAD_N['stocks']),
-             gainers=min(len(gainers or []), LEAD_N['gainers']))
+             gainers=min(len(gainers or []), LEAD_N['gainers']),
+             losers=min(len([x for x in (losers or []) if x.get('ret') is not None]),
+                        LEAD_N['losers']))
     for _ in range(max(int(drop), 0)):
         k = next((k for k in LEAD_DROP if n[k]), None)
         if not k:
@@ -776,20 +776,21 @@ def _leaders_plan(themes: list, sectors: list, stocks: list, gainers: list,
 
 
 def _leaders_note(themes: list, sectors: list, stocks: list, gainers: list, drop: int = 0,
-                  down: bool = False) -> str:
+                  losers: list = ()) -> str:
     """컷④ 보조줄 — **그리는 곳에서 센다.**
 
     2026-12-01 #31: 보조줄은 대본이, 그림은 카드가 따로 세어 '테마 3' 인데 화면엔 2 였다.
     #36 뒤로는 넘치면 재료를 덜어 내므로(`drop`) 대본이 미리 셀 수가 없다.
     """
-    n = _leaders_plan(themes, sectors, stocks, gainers, drop)
-    lb = LEAD_LAB[bool(down)]
-    bits = [f'{lb[k]} {n[k]}' for k in ('sectors', 'themes', 'stocks', 'gainers') if n[k]]
+    n = _leaders_plan(themes, sectors, stocks, gainers, drop, losers)
+    bits = [f'{lab} {n[k]}' for k, lab in (('sectors', '강세 업종'), ('themes', '테마'),
+                                           ('stocks', '특징주'), ('gainers', '상승 상위'),
+                                           ('losers', '하락 주도')) if n[k]]
     return ' · '.join(bits)
 
 
 def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop: int = 0,
-             down: bool = False) -> str:
+             losers: list = ()) -> str:
     """강세 업종·테마 + 특징주 + 상승 상위 — **사이트 종합 탭과 같은 표기** (2026-12-01).
 
     사이트는 '전선 7종 · 가온전선·대한전선 +10.0%', '양자암호 +11.0% 24/26종 상승' 처럼
@@ -799,8 +800,8 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
     """
     stocks = [x for x in (stocks or []) if x.get('ret') is not None]
     gainers = [x for x in (gainers or []) if x.get('ret') is not None]
-    n = _leaders_plan(themes, sectors, stocks, gainers, drop)
-    lab = LEAD_LAB[bool(down)]
+    losers = [x for x in (losers or []) if x.get('ret') is not None]
+    n = _leaders_plan(themes, sectors, stocks, gainers, drop, losers)
     blocks = []
     if n['sectors']:
         ch = ''
@@ -810,20 +811,20 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
             sub = f"<u>{cnt}종</u>" if cnt else ''
             ch += (f"<span class='chip {'up' if v >= 0 else 'dn'}'>{_esc(nm)}{sub}"
                    f"<b>{v:+.1f}%</b></span>")
-        blocks.append(f"<div class='lgrp'><em>{lab['sectors']}</em><div class='chips'>{ch}</div></div>")
+        blocks.append(f"<div class='lgrp'><em>강세 업종</em><div class='chips'>{ch}</div></div>")
     if n['themes']:
         ch = ''
         for t in themes[:n['themes']]:
             sub = (f"<u>{t['up']}/{t['n']}종</u>" if t.get('up') and t.get('n') else '')
             ch += (f"<span class='chip {'up' if (t.get('ret') or 0) >= 0 else 'dn'}'>"
                    f"{_esc(str(t['name']).split('/')[0])}{sub}<b>{t['ret']:+.1f}%</b></span>")
-        blocks.append(f"<div class='lgrp'><em>{lab['themes']}</em><div class='chips'>{ch}</div></div>")
+        blocks.append(f"<div class='lgrp'><em>강세 테마</em><div class='chips'>{ch}</div></div>")
     if n['stocks']:
         rows = ''.join(f"<div class='lrow'><span>{_esc(x['name'])}</span>"
                        f"<em>{_esc(x.get('tag') or '')}</em>"
                        f"<b class='{'up' if (x.get('ret') or 0) >= 0 else 'dn'}'>{x['ret']:+.1f}%</b></div>"
                        for x in stocks[:n['stocks']])
-        blocks.append(f"<div class='lgrp'><em>{lab['stocks']}</em>{rows}</div>")
+        blocks.append(f"<div class='lgrp'><em>특징주</em>{rows}</div>")
     if n['gainers']:
         # 상승 상위 — 사이트 '상승 상위(시총 1,000억+)'. 전부 보여 주지 않는다(유입 설계).
         #   ⚠️ 색은 **부호로** 고른다. `chip up` 으로 박아 두었더니 하락 컷의 −12% 가 초록이었다.
@@ -833,7 +834,16 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
                      for x in gainers[:n['gainers']])
         if more:
             ch += f"<span class='chip more'>+{more}종 사이트에</span>"
-        blocks.append(f"<div class='lgrp'><em>{lab['gainers']}</em><div class='chips'>{ch}</div></div>")
+        blocks.append(f"<div class='lgrp'><em>상승 상위</em><div class='chips'>{ch}</div></div>")
+    if n['losers']:
+        # 하락 주도 — 상승 상위 **바로 밑**에 둔다. 2026-12-10 차니와 확인: 이 카드의 요지는
+        #   '+41.2% 와 −25.1% 가 한 화면에' 다. 떨어뜨려 놓으면 대비가 사라진다.
+        more = max(len(losers) - n['losers'], 0)
+        ch = ''.join(f"<span class='chip dn'>{_esc(x['name'])}<b>{x['ret']:+.1f}%</b></span>"
+                     for x in losers[:n['losers']])
+        if more:
+            ch += f"<span class='chip more'>+{more}종 사이트에</span>"
+        blocks.append(f"<div class='lgrp'><em>하락 주도</em><div class='chips'>{ch}</div></div>")
     return f"<div class='leaders' data-fit='leaders'>{''.join(blocks)}</div>" if blocks else ''
 
 
@@ -1068,7 +1078,7 @@ def _viz(v: dict) -> str:
         return _shot(v.get('path'), v.get('caption') or '', v.get('fit') or '')   # fit='' 이어야 자동 판정이 돈다
     if t == 'leaders':
         return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [],
-                        v.get('gainers') or [], int(v.get('drop') or 0), bool(v.get('down')))
+                        v.get('gainers') or [], int(v.get('drop') or 0), v.get('losers') or [])
     if t == 'stack':
         return _stack(v.get('up') or 0, v.get('flat') or 0, v.get('down') or 0)
     if t == 'flow':
@@ -1085,7 +1095,7 @@ def _note_of(cut: dict) -> str:
     if v.get('type') == 'leaders':
         return _leaders_note(v.get('themes') or [], v.get('sectors') or [],
                              v.get('stocks') or [], v.get('gainers') or [], int(v.get('drop') or 0),
-                             bool(v.get('down')))
+                             v.get('losers') or [])
     return str(cut.get('note') or '')
 
 
