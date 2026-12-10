@@ -1,56 +1,5 @@
 [
  {
-  "at": "2026-12-01T23:00:33+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 1.6,
-  "why": "새로운 실적 발표, 계약, 규제 등 주가에 직접적인 영향을 미칠 만한 구체적인 기업 이벤트가 없으며, 단순 찌라시성 추천 기사만 존재하여 추릴 내용이 없음."
- },
- {
-  "at": "2026-12-01T23:00:33+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-01T23:00:34+00:00",
-  "ticker": "031980.KQ",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 0.9,
-  "why": "주가 등락(기관·외국인 순매매) 및 애널리스트 목표가 조정 리포트는 투자 판단에 직접적인 실적 변화나 계약, 공시 관련 사건이 아니므로 제외합니다."
- },
- {
-  "at": "2026-12-01T23:00:36+00:00",
-  "ticker": "031980.KQ",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-12-01T23:00:37+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 1.0,
-  "why": "임원 내부자 매매(1건) 외에 1~3순위의 주요 실적, 계약, 규제 등 중요 이벤트 기사가 없어 추릴 내용이 없습니다."
- },
- {
-  "at": "2026-12-01T23:00:38+00:00",
-  "ticker": "417840.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
   "at": "2026-12-01T23:00:39+00:00",
   "ticker": "373220.KS",
   "lang": "ko",
@@ -1929,5 +1878,68 @@
   "result": "error",
   "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
   "sec": 65.2
+ },
+ {
+  "at": "2026-12-10T19:01:52+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 7,
+  "result": "ok",
+  "digest": 3,
+  "model": "gemini-3.8-flash",
+  "sec": 78.8,
+  "why": ""
+ },
+ {
+  "at": "2026-12-10T19:01:53+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 2,
+  "digest": 3,
+  "links_shown": 2,
+  "chars": 2807,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-10T19:04:38+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 18,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 162.9,
+  "why": ""
+ },
+ {
+  "at": "2026-12-10T19:04:40+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 16,
+  "digest": 1,
+  "links_shown": 6,
+  "chars": 2574,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-10T19:06:46+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 125.8,
+  "why": "타 기업(에이치브이엠) 관련 기사이며 단순 테마·주목 종목성 보도로 유의미한 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-10T19:06:47+00:00",
+  "ticker": "089970.KQ",
+  "stage": "skip",
+  "events": 1
  }
 ]
