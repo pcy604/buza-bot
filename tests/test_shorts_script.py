@@ -107,7 +107,8 @@ def test_lint_passes_every_regime(name):
 def test_shape(name):
     """4~5컷 · 마지막은 '내 규칙 + 유입' · 35~45초 · 컷마다 큰 숫자 하나."""
     s = SC.build(CASES[name])
-    assert 4 <= len(s.cuts) <= 5
+    #   2026-12-10 — '돈이 빠진 곳'(losers)이 갈라져 6컷이 기본. 재료가 비면 5컷.
+    assert 4 <= len(s.cuts) <= 6
     assert s.cuts[-1].key == 'rule', '마지막은 결론 컷이어야 한다'
     assert SC.TOTAL_LO <= s.sec <= SC.TOTAL_HI, f'{name} {s.sec:.1f}초'
     for c in s.cuts:
@@ -122,7 +123,7 @@ def test_shape(name):
 def test_uses_the_site_materials_in_site_order(name):
     """사이트 종합 탭과 같은 순서 — 보고 온 사람이 사이트에서 같은 걸 본다(유입 설계)."""
     keys = [c.key for c in SC.build(CASES[name]).cuts]
-    assert keys == ['hook', 'breadth', 'hilo', 'leaders', 'rule'], keys
+    assert keys == ['hook', 'breadth', 'hilo', 'leaders', 'losers', 'rule'], keys
 
 
 @pytest.mark.parametrize('name', list(CASES))
@@ -161,7 +162,8 @@ def test_hook_opens_with_a_fact_not_a_question(name):
 @pytest.mark.parametrize('name', list(CASES))
 def test_every_cut_carries_a_site_visual(name):
     """컷마다 사이트 시각 자료가 하나씩 — 숫자만 띄우면 쇼츠가 아니다."""
-    want = {'hook': 'heat', 'breadth': 'b30', 'hilo': 'hilo', 'leaders': 'leaders', 'rule': 'gauge'}
+    want = {'hook': 'heat', 'breadth': 'b30', 'hilo': 'hilo', 'leaders': 'leaders',
+            'losers': 'leaders', 'rule': 'gauge'}
     for c in SC.build(CASES[name]).cuts:
         assert c.viz.get('type') == want[c.key], f'{c.key}: {c.viz.get("type")}'
 
@@ -223,11 +225,11 @@ def test_us_and_kr_have_identical_cut_structure():
     kr = SC.build(CASES['급등·부분허용'])
     us = SC.build(us_facts())
     assert [c.key for c in kr.cuts] == [c.key for c in us.cuts] == \
-        ['hook', 'breadth', 'hilo', 'leaders', 'rule'], ([c.key for c in us.cuts])
+        ['hook', 'breadth', 'hilo', 'leaders', 'losers', 'rule'], ([c.key for c in us.cuts])
     assert [c.title for c in kr.cuts] == [c.title for c in us.cuts]
-    assert [c.viz['type'] for c in kr.cuts] == ['heat', 'b30', 'hilo', 'leaders', 'gauge']
+    assert [c.viz['type'] for c in kr.cuts] == ['heat', 'b30', 'hilo', 'leaders', 'leaders', 'gauge']
     # 컷2 만 다르다 — 미국은 30일 로그가 아직 짧아 분포 막대로 떨어진다(의도된 단계적 저하)
-    assert [c.viz['type'] for c in us.cuts] == ['heat', 'stack', 'hilo', 'leaders', 'gauge']
+    assert [c.viz['type'] for c in us.cuts] == ['heat', 'stack', 'hilo', 'leaders', 'leaders', 'gauge']
     assert SC.lint(us) == [], ' | '.join(SC.lint(us))
 
 
@@ -251,7 +253,7 @@ def test_us_breadth_cut_fills_when_log_is_long_enough():
     fa['breadth_hist'] = [dict(date=f'2026-11-{d:02d}', up=1500 + d * 10, down=1000 - d * 10, flat=20)
                           for d in range(1, 31)]
     cuts = SC.build(fa).cuts
-    assert [c.viz['type'] for c in cuts] == ['heat', 'b30', 'hilo', 'leaders', 'gauge']
+    assert [c.viz['type'] for c in cuts] == ['heat', 'b30', 'hilo', 'leaders', 'leaders', 'gauge']
     # '30거래일'은 화면 카드가 적는다(2026-12-02 템포) — 말은 판정만 한다
     assert '평균' in next(c for c in cuts if c.key == 'breadth').say
 
@@ -265,6 +267,8 @@ def test_us_version_is_five_cuts_not_three():
     fa['sectors_up'] = fa['sectors_dn'] = fa['themes_up'] = []
     fa['flow_today'] = {}
     s = SC.build(fa)
+    #   재료를 다 비운 경우라 '돈이 빠진 곳'(losers)은 빠진다 — 약세 업종도, 하락 종목도
+    #   없는 날 억지로 만들지 않는 게 맞다. 정상 재료면 6컷이다(test_shape).
     assert len(s.cuts) == 5, [c.key for c in s.cuts]
     assert SC.lint(s) == [], ' | '.join(SC.lint(s))
     lead = next(c for c in s.cuts if c.key == 'leaders')

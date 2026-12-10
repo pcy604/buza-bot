@@ -652,7 +652,7 @@ def test_script_passes_lint_on_every_kind_of_day(name, d1, rate, ndq):
     s = build(_day(d1, rate, ndq), kind='kr')
     bad = lint(s)
     assert bad == [], f'{name}: ' + ' | '.join(bad)
-    assert len(s.cuts) == 5, f'{name}: 컷 {len(s.cuts)}개'
+    assert len(s.cuts) == 6, f'{name}: 컷 {len(s.cuts)}개'
 
 
 @pytest.mark.parametrize('name,d1,rate,ndq', DAYS)
@@ -678,7 +678,7 @@ def test_build_does_not_crash_when_a_cut_is_missing():
     fa = _day(1.1, 44.0, 0.1)
     fa['hilo_weekly'], fa['hilo'] = [], {}            # 컷③ 이 빠지는 판
     s = build(fa, kind='kr')
-    assert 4 <= len(s.cuts) <= 5 and lint(s) == [], (len(s.cuts), lint(s))
+    assert 4 <= len(s.cuts) <= 6 and lint(s) == [], (len(s.cuts), lint(s))
 
 
 def test_v2_fallback_is_off_by_default():
@@ -1188,3 +1188,39 @@ def test_no_workflow_can_ship_the_scrapped_old_shorts():
     src = (root / 'social/auto.py').read_text(encoding='utf-8')
     assert "os.environ.get('SHORTS_FALLBACK')" in src, (
         'v3 가 실패했을 때 v2 로 조용히 내려가는 길이 다시 열렸다')
+
+
+def test_the_down_side_gets_its_own_cut():
+    """'돈이 빠진 곳' 은 **제 자리**를 갖는다 — 2026-12-10 차니 "P4 쪼개자".
+
+    전에는 하락 주도 카드가 '돈이 간 곳' 컷의 네 번째 예비였다. 한 자리에 네 장을 쌓으면
+    두 장에서 멈추고(실측 2/4장) 그 둘이 둘 다 상승 쪽이라 **하락은 한 번도 안 나왔다.**
+    올라간 것만 보여 주는 쇼츠는 그날 시장의 반만 말한다.
+    """
+    import social.shots as S
+    assert 'losers' in S.CUT_SHOT and 'losers' in S.CUT_ORDER
+    assert S.CUT_SHOT['losers'][0][0] == 'losers', '하락 주도 카드가 첫 재료여야 한다'
+    assert S.MIN_N.get('losers') == 2, '한 장만 들어가면 쪼개 놓은 뜻이 없다'
+    assert 'losers' not in S.CUT_SHOT['leaders'][0], "'돈이 간 곳' 에 하락이 다시 섞였다"
+    assert S.CUT_ORDER.index('losers') == S.CUT_ORDER.index('leaders') + 1
+
+
+def test_the_rule_cut_does_not_borrow_the_dense_breadth_card():
+    """2026-12-10 차니 "빼자" — 규칙 컷이 '시장 폭' 카드를 예비로 빌려 오면서
+    '참고 · 코스피+코스닥 전 종목 2,656종 … 상한가 6 · 하한가 1' 문단이 쇼츠에 들어갔다.
+    쇼츠 한 장에 너무 빽빽하고, 같은 카드가 이미 2페이지에 나온다. 그 숫자는 사이트에만.
+    """
+    import social.shots as S
+    assert 'breadth' not in S.CUT_SHOT['rule'][0]
+
+
+def test_the_down_cut_is_labelled_and_coloured_as_a_fall():
+    """하락 컷에 '강세 업종'·'상승 상위' 라벨이나 초록 칩이 나가면 뜻이 뒤집힌다."""
+    import social.card9 as C
+    h = C._leaders([], [('가정용 기기', -2.8, 11)], [],
+                   [dict(name='피델릭스', ret=-25.1)], 0, down=True)
+    assert '약세 업종' in h and '하락 주도' in h
+    assert '강세 업종' not in h and '상승 상위' not in h
+    assert "chip up" not in h, '하락 종목이 초록으로 칠해졌다'
+    up = C._leaders([], [('전선', 10.0, 7)], [], [dict(name='가온전선', ret=15.6)], 0)
+    assert '강세 업종' in up and '상승 상위' in up
