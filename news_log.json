@@ -1,61 +1,5 @@
 [
  {
-  "at": "2026-12-01T11:02:25+00:00",
-  "ticker": "PFE",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 2,
-  "digest": 1,
-  "links_shown": 2,
-  "chars": 1462,
-  "fallback": false
- },
- {
-  "at": "2026-12-01T11:02:34+00:00",
-  "ticker": "LLY",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 8.3,
-  "why": "경영진의 외부 리더 선정 기사 외에 투자 판단에 영향을 줄 만한 주요 기업 이벤트가 없습니다."
- },
- {
-  "at": "2026-12-01T11:02:34+00:00",
-  "ticker": "LLY",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-01T19:01:19+00:00",
-  "ticker": "AXTI",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 40.2
- },
- {
-  "at": "2026-12-01T19:02:03+00:00",
-  "ticker": "031980.KQ",
-  "events": 3,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 42.8
- },
- {
-  "at": "2026-12-01T19:02:07+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 4,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 3.4,
-  "why": "주가 등락 및 수급, 해외 기업 실적에 따른 수혜 기대 등 단순 시황·전망 기사 외 주요 경영 사건 없음."
- },
- {
   "at": "2026-12-01T19:02:08+00:00",
   "ticker": "036930.KQ",
   "stage": "skip",
@@ -1926,5 +1870,62 @@
   "links_shown": 2,
   "chars": 1372,
   "fallback": false
+ },
+ {
+  "at": "2026-12-10T07:11:02+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 7,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.8-flash",
+  "sec": 30.7,
+  "why": ""
+ },
+ {
+  "at": "2026-12-10T07:11:03+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 5,
+  "digest": 2,
+  "links_shown": 5,
+  "chars": 3236,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-10T07:11:08+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 3.8,
+  "why": "투자 판단에 유의미한 실적, 대형 수주, 경영상의 핵심 변화 등의 보도가 없습니다."
+ },
+ {
+  "at": "2026-12-10T07:11:09+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-10T07:11:13+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 3.8,
+  "why": "주요 실적, 수주, 경영 관련 소식이 없고 단순 기술상 수상 보도만 있어 추릴 내용이 없습니다."
+ },
+ {
+  "at": "2026-12-10T07:11:14+00:00",
+  "ticker": "417840.KQ",
+  "stage": "skip",
+  "events": 1
  }
 ]
