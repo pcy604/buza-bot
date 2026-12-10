@@ -51,11 +51,24 @@ RULE_MAX = 52
 #   한도를 하나로 두고 깎았더니 그때마다 이것들이 조용히 빠졌다.
 #   hilo    : 수급 + 업종. 둘 다 실어야 하고, 업종이 빈 날엔 수급 둘째 주체가 들어간다.
 #   hook 은 2026-12-05 부터 **재료 한 줄**을 더 싣는다(지수 둘 + 왜). 그래서 한도가 넓다.
-CUT_MAX = {'hook': 48, 'hilo': 36, 'leaders': 36, 'rule': RULE_MAX}
+#   leaders 40 — '…올랐습니다.(서술형) + 반대로 …하락.(명사형)' 두 문장이 들어갈 폭.
+CUT_MAX = {'hook': 48, 'hilo': 36, 'leaders': 40, 'rule': RULE_MAX}
 HOOK_MAX = CUT_MAX['hook']      # 옛 이름 — 테스트가 가리킨다
 # 컷 하나가 6.6~9.4초. 총 길이는 **컷 수에 비례**해서 잰다 — 4컷인데 5컷 기준으로
 #   재면 멀쩡한 대본이 '너무 짧다' 로 막힌다(2026-12-01).
 SEC_LO, SEC_HI = 3.4, 6.4
+# 컷④ 만 **종목을 둘** 부른다(오른 것 하나 · 내린 것 하나) — 다른 컷은 하나다.
+#   이름 하나가 1.3초쯤 되니 그만큼 길어지는 게 정상이다. 2026-12-10 실측 7.7초(한국)·
+#   8.8초(미국). 미국이 더 긴 것은 TTS 가 티커를 철자로 읽기 때문이다
+#   ('AVAV' → '에이브이에이브이' 8음절). 그건 따로 볼 문제고, 여기서 끄지 않는다.
+# 컷 하나의 **천장**. SEC_HI 는 평균이고, 평균을 컷마다 들이대면 모든 컷이 평균 이하여야
+#   한다는 모순이 된다(실제로 훅·규칙 컷은 늘 6.5초였는데, 합계만 보느라 아무도 몰랐다).
+#   천장은 평균의 1.3배로 둔다 — 2026-12-10 미국판 컷④ 8.8초 같은 '혼자 늘어짐'을 잡는 선.
+SEC_CUT_HI = 8.4
+# 컷④ 만 **종목을 둘** 부른다(오른 것 하나 · 내린 것 하나) — 다른 컷은 하나다.
+#   이름 하나가 1.3초쯤 되니 합계에서도 그만큼은 봐준다. 측정값에 맞춘 수가 아니라
+#   '이 컷은 이름을 하나 더 부른다' 는 내용의 모양에서 나온 수다.
+SEC_EXTRA = {'leaders': 2.0}
 # 2026-12-05 — 상한 29 → 30. 훅에 **재료 한 줄**이 들어왔고(약한 점 보완), 글로벌 훅인 날은
 #   나스닥·코스피·코스닥 세 지수를 다 말한다(차니: "코스닥은 왜 언급 없는데?").
 #   그 1초가 '숫자만 읊는 영상'과 '왜가 있는 영상'을 가른다.
@@ -141,6 +154,23 @@ def _fit(primary: str, extras: list, cap: int = None) -> str:
                 continue
         if len(out) + 1 + len(e) <= cap:
             out = out + ' ' + e
+    return out
+
+
+def _fit_sec(primary: str, extras: list, cap: int, limit: float) -> str:
+    """글자 수 **와 초** 둘 다 맞춘다.
+
+    2026-12-10 — 글자 수만 보던 탓에 미국판 컷④ 가 33자인데 8.8초였다. TTS 가 티커를
+    철자로 읽기 때문이다('AVAV' → '에이브이에이브이' 8음절). 같은 33자라도 한국 이름은
+    6.9초다. 자수는 시간의 대리값일 뿐이고, 늘어지는지 아닌지는 **초**가 말한다.
+    넘치면 뒤 문장부터 버린다 — 버린 내용은 화면에 그대로 남는다(이 제품의 설계다).
+    """
+    out = _fit(primary, extras, cap=cap)
+    while SP.est_sec(SP.read(out)) > limit:
+        sens = [x for x in re.split(r'(?<=[.?!])\s+', out) if x.strip()]
+        if len(sens) < 2:
+            break                       # 한 문장만 남으면 더 못 줄인다 — 그건 린트가 잡는다
+        out = ' '.join(sens[:-1])
     return out
 
 
@@ -533,13 +563,14 @@ def cut_leaders(fa: dict) -> Cut | None:
     #   읽는다(화면 칩에는 늘 남는다) — 그래야 반대쪽 한 종목이 길이에 밀려 사라지지 않는다.
     ls = [x for x in (fa.get('losers') or []) if x.get('ret') is not None]
     t0 = th[0]['name'].split('/')[0] if th else ''
-    #   양쪽을 한 컷에 실어야 하므로 **명사형**으로 짧게 쓴다('상승.' 3자 / '올랐습니다.' 7자).
-    #   서술형으로 썼더니 반대쪽 문장이 한도(CUT_MAX)에 밀려 통째로 빠졌다(2026-12-10 실측).
+    #   첫 문장은 **서술형**이다 — 컷②③⑤ 가 다 그렇다(…입니다 / …습니다). 둘째 문장만
+    #   명사형으로 줄인다(컷② '신고가 28종.' · 컷③ '업종은 정밀기기가 선두.' 와 같은 꼴).
+    #   2026-12-10 에 둘 다 명사형으로 썼다가 차니 지적 — 이 컷만 문체가 달랐다.
     if gn and SP.readable(gn[0]['name']):
-        p = f"{gn[0]['name']} {_ab(gn[0]['ret'])}% 상승."
+        p = f"{gn[0]['name']}{J.i(gn[0]['name'])} {_ab(gn[0]['ret'])}% 올랐습니다."
     elif (top := next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None
                        and SP.readable(x.get('lead'))), None)):
-        p = f"{top['lead']} {_ab(top['lead_ret'])}% 상승."
+        p = f"{top['lead']}{J.i(top['lead'])} {_ab(top['lead_ret'])}% 올랐습니다."
     elif t0 and SP.readable(t0):
         p = f"테마는 {t0}{J.i(t0)} 앞섰습니다."
     elif SP.readable(nm_s):
@@ -558,7 +589,11 @@ def cut_leaders(fa: dict) -> Cut | None:
     # 큰 숫자는 **종목**이다 — 제목이 '가장 많이 움직인 종목' 인데 업종 등락률(+4.9% 정밀기기)을
     #   띄우면 제목과 숫자가 어긋난다(2026-12-10 실측). 종목이 없는 날만 업종으로 떨어진다.
     big_v, big_l = ((gn[0]['ret'], gn[0]['name']) if gn else (lead_s[1], nm_s))
-    return Cut('leaders', '가장 많이 움직인 종목', _fit(p, ex, cap=CUT_MAX['leaders']),
+    #   제목은 다른 컷과 **같은 꼴**이다 — 오늘의 시장 / 시장 폭 / 수급과 업종 / 돈의 방향 /
+    #   내 규칙과 내일. 전부 4~8자 명사구다. 2026-12-10 에 '가장 많이 움직인 종목'(12자)으로
+    #   달았다가 차니 지적 — 혼자 두 배 길어 제목 줄의 리듬이 깨졌다.
+    return Cut('leaders', '돈의 방향',
+               _fit_sec(p, ex, CUT_MAX['leaders'], SEC_CUT_HI),
                big=_pct(big_v), big_label=big_l, note='',
                viz=dict(type='leaders', themes=th, sectors=secs3, stocks=feat, gainers=gn,
                         losers=ls))
@@ -762,9 +797,16 @@ def lint(s: Script) -> list:
     for x in (s.xcheck or []):
         if '(경고)' in x:
             print(f'::warning::쇼츠 숫자 대조 — {x}')
-    lo, hi = SEC_LO * max(len(s.cuts), 1), SEC_HI * max(len(s.cuts), 1)
+    n = max(len(s.cuts), 1)
+    lo = SEC_LO * n
+    hi = SEC_HI * n + sum(SEC_EXTRA.get(c.key, 0.0) for c in s.cuts)
     if not (lo <= s.sec <= hi):
         bad.append(f'전체 {s.sec:.1f}초 — 컷 {len(s.cuts)}개면 {lo:.0f}~{hi:.0f}초여야 한다')
+    #   합계만 보면 한 컷이 혼자 늘어져도 다른 컷이 짧아 가려진다 — 2026-12-10 에 컷④ 가
+    #   8.8초였는데 합계로는 통과 직전이었다. 컷 단위로도 본다.
+    for c in s.cuts:
+        if c.sec > SEC_CUT_HI:
+            bad.append(f'컷({c.key}) {c.sec:.1f}초 — 한 컷은 {SEC_CUT_HI:.1f}초를 넘지 않는다')
     return bad
 
 

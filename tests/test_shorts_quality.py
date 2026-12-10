@@ -1245,3 +1245,40 @@ def test_the_script_reads_both_sides_when_it_can():
     c = next(x for x in build(fa, kind='kr').cuts if x.key == 'leaders')
     assert (c.viz.get('losers') or []), '하락 재료가 그림에 안 실렸다'
     assert '하락' in c.say or '내렸' in c.say, c.say
+
+
+def test_every_cut_keeps_the_same_shape_of_title_and_first_sentence():
+    """양식은 컷마다 따로 정하지 않는다 — 2026-12-10 차니: "왜 다른 페이지랑 양식 통일 안 하는데?"
+
+    컷④ 를 '가장 많이 움직인 종목'(12자) + 명사형 첫 문장으로 달았더니 이 컷만 제목이 두 배
+    길고 문체가 달랐다. 다른 컷은 전부 4~8자 명사구 제목 + 서술형 첫 문장이다
+    (훅만 예외 — 0초에 때리는 컷이라 일부러 명사형이다, 2026-12-02 템포 압축).
+    """
+    from social.script import build
+    s = build(_day(1.4, 63.0, 0.5), kind='kr')
+    for c in s.cuts:
+        assert 3 <= len(c.title) <= 8, f'{c.key} 제목 {len(c.title)}자: {c.title}'
+        assert not c.title.endswith(('다', '요', '?')), f'{c.key} 제목이 문장이다: {c.title}'
+        first = re.split(r'(?<=[.?!])\s+', c.say)[0]
+        if c.key == 'hook':
+            continue
+        assert first.endswith(('니다.', '습니다.')), f'{c.key} 첫 문장이 서술형이 아니다: {first}'
+
+
+def test_a_cut_cannot_drag_on_even_if_the_total_fits():
+    """합계만 보면 한 컷이 혼자 늘어져도 다른 컷이 짧아 가려진다.
+
+    2026-12-10: 미국판 컷④ 가 8.8초였는데 합계로는 통과 직전이었다. 원인은 글자 수로만
+    자른 것 — TTS 가 티커를 철자로 읽어('AVAV' → 8음절) 같은 33자가 한국 6.9초 / 미국 8.8초다.
+    """
+    from social import script as SC
+    for kind in ('kr', 'daily'):
+        try:
+            s = SC.build(kind=kind)
+        except Exception:
+            pytest.skip('stock_screener 저장소가 없다')
+        for c in s.cuts:
+            assert c.sec <= SC.SEC_CUT_HI, f'{kind} 컷({c.key}) {c.sec:.1f}초'
+    #   초로 자르는 장치가 실제로 도는지 — 말도 안 되게 긴 덧문장을 주면 버려야 한다
+    out = SC._fit_sec('코스피가 2.0% 올랐습니다.', ['반대로 ' + '가' * 200 + ' 하락.'], 400, 6.0)
+    assert out == '코스피가 2.0% 올랐습니다.'
