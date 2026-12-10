@@ -748,6 +748,12 @@ LEAD_N = dict(sectors=3, themes=2, stocks=2, gainers=4)
 LEAD_DROP = ('stocks', 'gainers', 'themes')
 
 
+# 묶음 라벨 — 같은 그림을 **상승 쪽/하락 쪽** 두 컷이 쓴다(2026-12-10 차니 "P4 쪼개자").
+#   라벨을 하드코딩해 두었더니 하락 컷에 '강세 업종'·'상승 상위' 가 찍혔다.
+LEAD_LAB = {False: dict(sectors='강세 업종', themes='강세 테마', stocks='특징주', gainers='상승 상위'),
+            True:  dict(sectors='약세 업종', themes='약세 테마', stocks='특징주', gainers='하락 주도')}
+
+
 def _leaders_plan(themes: list, sectors: list, stocks: list, gainers: list,
                   drop: int = 0) -> dict:
     """컷④ 에 **실제로 그릴 개수**. `drop` 만큼 덜 중요한 묶음부터 한 개씩 덜어 낸다.
@@ -769,19 +775,21 @@ def _leaders_plan(themes: list, sectors: list, stocks: list, gainers: list,
     return n
 
 
-def _leaders_note(themes: list, sectors: list, stocks: list, gainers: list, drop: int = 0) -> str:
+def _leaders_note(themes: list, sectors: list, stocks: list, gainers: list, drop: int = 0,
+                  down: bool = False) -> str:
     """컷④ 보조줄 — **그리는 곳에서 센다.**
 
     2026-12-01 #31: 보조줄은 대본이, 그림은 카드가 따로 세어 '테마 3' 인데 화면엔 2 였다.
     #36 뒤로는 넘치면 재료를 덜어 내므로(`drop`) 대본이 미리 셀 수가 없다.
     """
     n = _leaders_plan(themes, sectors, stocks, gainers, drop)
-    bits = [f'{lab} {n[k]}' for k, lab in (('sectors', '강세 업종'), ('themes', '테마'),
-                                           ('stocks', '특징주'), ('gainers', '상승 상위')) if n[k]]
+    lb = LEAD_LAB[bool(down)]
+    bits = [f'{lb[k]} {n[k]}' for k in ('sectors', 'themes', 'stocks', 'gainers') if n[k]]
     return ' · '.join(bits)
 
 
-def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop: int = 0) -> str:
+def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop: int = 0,
+             down: bool = False) -> str:
     """강세 업종·테마 + 특징주 + 상승 상위 — **사이트 종합 탭과 같은 표기** (2026-12-01).
 
     사이트는 '전선 7종 · 가온전선·대한전선 +10.0%', '양자암호 +11.0% 24/26종 상승' 처럼
@@ -792,6 +800,7 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
     stocks = [x for x in (stocks or []) if x.get('ret') is not None]
     gainers = [x for x in (gainers or []) if x.get('ret') is not None]
     n = _leaders_plan(themes, sectors, stocks, gainers, drop)
+    lab = LEAD_LAB[bool(down)]
     blocks = []
     if n['sectors']:
         ch = ''
@@ -801,28 +810,30 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
             sub = f"<u>{cnt}종</u>" if cnt else ''
             ch += (f"<span class='chip {'up' if v >= 0 else 'dn'}'>{_esc(nm)}{sub}"
                    f"<b>{v:+.1f}%</b></span>")
-        blocks.append(f"<div class='lgrp'><em>강세 업종</em><div class='chips'>{ch}</div></div>")
+        blocks.append(f"<div class='lgrp'><em>{lab['sectors']}</em><div class='chips'>{ch}</div></div>")
     if n['themes']:
         ch = ''
         for t in themes[:n['themes']]:
             sub = (f"<u>{t['up']}/{t['n']}종</u>" if t.get('up') and t.get('n') else '')
             ch += (f"<span class='chip {'up' if (t.get('ret') or 0) >= 0 else 'dn'}'>"
                    f"{_esc(str(t['name']).split('/')[0])}{sub}<b>{t['ret']:+.1f}%</b></span>")
-        blocks.append(f"<div class='lgrp'><em>강세 테마</em><div class='chips'>{ch}</div></div>")
+        blocks.append(f"<div class='lgrp'><em>{lab['themes']}</em><div class='chips'>{ch}</div></div>")
     if n['stocks']:
         rows = ''.join(f"<div class='lrow'><span>{_esc(x['name'])}</span>"
                        f"<em>{_esc(x.get('tag') or '')}</em>"
                        f"<b class='{'up' if (x.get('ret') or 0) >= 0 else 'dn'}'>{x['ret']:+.1f}%</b></div>"
                        for x in stocks[:n['stocks']])
-        blocks.append(f"<div class='lgrp'><em>특징주</em>{rows}</div>")
+        blocks.append(f"<div class='lgrp'><em>{lab['stocks']}</em>{rows}</div>")
     if n['gainers']:
         # 상승 상위 — 사이트 '상승 상위(시총 1,000억+)'. 전부 보여 주지 않는다(유입 설계).
+        #   ⚠️ 색은 **부호로** 고른다. `chip up` 으로 박아 두었더니 하락 컷의 −12% 가 초록이었다.
         more = max(len(gainers) - n['gainers'], 0)
-        ch = ''.join(f"<span class='chip up'>{_esc(x['name'])}<b>{x['ret']:+.1f}%</b></span>"
+        ch = ''.join(f"<span class='chip {'up' if (x.get('ret') or 0) >= 0 else 'dn'}'>"
+                     f"{_esc(x['name'])}<b>{x['ret']:+.1f}%</b></span>"
                      for x in gainers[:n['gainers']])
         if more:
             ch += f"<span class='chip more'>+{more}종 사이트에</span>"
-        blocks.append(f"<div class='lgrp'><em>상승 상위</em><div class='chips'>{ch}</div></div>")
+        blocks.append(f"<div class='lgrp'><em>{lab['gainers']}</em><div class='chips'>{ch}</div></div>")
     return f"<div class='leaders' data-fit='leaders'>{''.join(blocks)}</div>" if blocks else ''
 
 
@@ -1057,7 +1068,7 @@ def _viz(v: dict) -> str:
         return _shot(v.get('path'), v.get('caption') or '', v.get('fit') or '')   # fit='' 이어야 자동 판정이 돈다
     if t == 'leaders':
         return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [],
-                        v.get('gainers') or [], int(v.get('drop') or 0))
+                        v.get('gainers') or [], int(v.get('drop') or 0), bool(v.get('down')))
     if t == 'stack':
         return _stack(v.get('up') or 0, v.get('flat') or 0, v.get('down') or 0)
     if t == 'flow':
@@ -1073,7 +1084,8 @@ def _note_of(cut: dict) -> str:
     v = cut.get('viz') or {}
     if v.get('type') == 'leaders':
         return _leaders_note(v.get('themes') or [], v.get('sectors') or [],
-                             v.get('stocks') or [], v.get('gainers') or [], int(v.get('drop') or 0))
+                             v.get('stocks') or [], v.get('gainers') or [], int(v.get('drop') or 0),
+                             bool(v.get('down')))
     return str(cut.get('note') or '')
 
 
