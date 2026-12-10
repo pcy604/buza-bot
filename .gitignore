@@ -35,6 +35,11 @@ webhook/.wrangler/
 # 브랜드 자산(산출물 아님) — 러너 렌더에 반드시 필요
 !decks/assets/
 !decks/assets/*.png
+# 2026-12-10 — social/assets/logo.png 가 `*.png` 에 걸려 **커밋된 적이 없었다.**
+#   그래서 러너에는 파일이 없고 `_logo()` 가 빈 문자열을 돌려줘, 쇼츠 머리글에 로고가
+#   한 번도 안 나왔다(차니: "우리 로고 stock studian 왼쪽에 넣어"). 여기는 산출물이 아니라 소스다.
+!social/assets/
+!social/assets/*.png
 
 # 조사 중 남는 임시 덤프
 scratch_*

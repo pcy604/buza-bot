@@ -233,7 +233,9 @@ def _keep(path, frac: float, band: float = 0.12):
                     i += 1
             best = min(runs, key=lambda y: abs(y - aim)) if runs else aim
             out = src.with_name(src.stem + '_keep.png')
-            im.crop((0, 0, w, best)).save(out)
+            # 빈 띠에서 잘라도 '여기서 끝'처럼 보인다 — 아래로 더 있다는 걸 흐림으로 말한다
+            #   (2026-12-10 차니: "박스 짤린 거 특히 잘 봐").
+            _fade_cut(im.crop((0, 0, w, best))).save(out)
             return str(out)
     except Exception as e:
         print(f'::warning::카드 자르기 실패({path}): {type(e).__name__}: {e}', flush=True)
@@ -334,6 +336,25 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None) -> dict:
     return out
 
 
+def _fade_cut(im, px: int = 26):
+    """잘라 낸 자리를 **흐리게 풀어 준다** (2026-12-10 차니: "박스 짤린 거 특히 잘 봐").
+
+    `_stack` 이 카드 꼬리를 자르면 테두리 없이 글이 뚝 끊긴 모양이 된다 — 보는 사람에겐
+    '고장' 으로 읽힌다(쇼츠 3페이지 약세 업종이 55%만 남아 바닥선 없이 끝났다).
+    마지막 몇 줄을 흰색으로 서서히 풀면 '이 아래로 더 있다' 로 읽힌다. 자르는 양은
+    그대로다 — 보이는 방식만 바꾼다.
+    """
+    from PIL import Image
+    h = min(px, max(1, im.height // 6))
+    if h < 4:
+        return im
+    strip = im.crop((0, im.height - h, im.width, im.height))
+    white = Image.new('RGB', strip.size, '#ffffff')
+    mask = Image.linear_gradient('L').resize(strip.size)     # 위 0 → 아래 255
+    im.paste(Image.composite(white, strip, mask), (0, im.height - h))
+    return im
+
+
 def _stack(out_dir: Path, key: str, paths: list):
     """캡처 여러 장을 **그림 자리가 찰 만큼만** 세로로 합친다 (2026-12-02 #48).
 
@@ -421,7 +442,7 @@ def _stack(out_dir: Path, key: str, paths: list):
                 keep = _blank_near(rs[0], keep, rs[0].width, rs[0].height)
             except Exception:
                 pass
-            rs[0] = rs[0].crop((0, 0, rs[0].width, keep))
+            rs[0] = _fade_cut(rs[0].crop((0, 0, rs[0].width, keep)))
         if tail < 1.0 and len(rs) > 1:            # 마지막 장의 꼬리 — 맨 위와 같은 방식으로 자른다
             keep = max(1, int(rs[-1].height * tail))
             try:
@@ -429,7 +450,7 @@ def _stack(out_dir: Path, key: str, paths: list):
                 keep = _blank_near(rs[-1], keep, rs[-1].width, rs[-1].height)
             except Exception:
                 pass
-            rs[-1] = rs[-1].crop((0, 0, rs[-1].width, keep))
+            rs[-1] = _fade_cut(rs[-1].crop((0, 0, rs[-1].width, keep)))
         out = Image.new('RGB', (W, int(sum(i.height for i in rs) + gap * (n - 1))), '#ffffff')
         y = 0
         for i in rs:

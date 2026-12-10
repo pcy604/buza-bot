@@ -166,9 +166,9 @@ body{font-family:%(family)s;color:var(--ink);-webkit-font-smoothing:antialiased}
 .stage{position:absolute;inset:0;padding:76px 144px %(bsafe)dpx var(--pad);display:flex;flex-direction:column;overflow:hidden}
 .stage::after{ /* 오른쪽 버튼 영역 — 글자가 침범하지 않게 눈으로도 보이게 하지 않는다(투명) */
   content:'';position:absolute;top:0;right:0;width:144px;height:100%%}
-.top{display:flex;align-items:center;gap:20px;height:52px;flex:0 0 auto}
+.top{display:flex;align-items:center;gap:14px;height:52px;flex:0 0 auto}
 .brand{font-size:28px;font-weight:900;letter-spacing:.12em;color:var(--gold)}
-.logo{height:38px;width:auto;display:block;margin-right:-6px}
+.logo{height:42px;width:auto;display:block}
 .date{font-size:26px;color:var(--ink3)}
 .dots{margin-left:auto;display:flex;gap:10px}
 .dots i{width:26px;height:8px;border-radius:4px;background:var(--line)}
@@ -314,13 +314,13 @@ body.wide .viz{margin-top:22px}
 /* 자막 자리는 **고정 높이**다(2026-12-02). 컷마다 높이가 달라지면 그림 자리도 달라져
    같은 캡처가 컷마다 다른 크기로 보인다 — 차니 2: "허용 영역(safe box)을 고정하라". */
 .foot{flex:0 0 %(foot)dpx;margin-top:auto;padding-top:22px;display:flex;flex-direction:column;justify-content:flex-end}
-.note{font-size:34px;color:var(--ink3);margin-bottom:12px;line-height:1.35}
+.note{font-size:34px;color:var(--ink3);margin-bottom:12px;line-height:1.35;word-break:keep-all;text-wrap:balance}
 .sub{background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:20px 26px}
 /* 자막 줄바꿈 (2026-12-01) — keep-all 이 없으면 브라우저가 '올랐' / '는데' 로 음절을 쪼갠다.
    문장은 `<p>` 로 하나씩 나눠, 줄바꿈이 **문장 경계**에서 먼저 일어나게 한다.
    `nobr` 는 숫자+단위+동사 묶음('1.1%% 올랐는데') 처럼 떨어지면 뜻이 흐려지는 덩어리다. */
 .sub p{font-weight:800;line-height:1.34;letter-spacing:-.02em;color:var(--ink);
-       word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+       word-break:keep-all;overflow-wrap:break-word;text-wrap:balance}
 .sub p + p{margin-top:4px}   /* 8px 은 긴 업종명 판에서 자막이 3px 커져 컷④ 그림이 잘렸다 */
 .sub p i{display:block;font-style:normal}
 /* 말하는 수치에 형광펜 (2026-12-05 차니) — 자막에서 숫자만 눈에 먼저 들어오게.
@@ -875,6 +875,12 @@ def _wrap(sen: str, lo: int = SUB_MIN, hi: int = SUB_MAX) -> list:
                     + (40 if (j < n and len(line) < hi * 0.6) else 0))
             if j == n:
                 cost *= 0.35                       # 마지막 줄이 짧은 건 자연스럽다
+                # …다만 **낱말 하나만** 남는 마지막 줄은 외톨이로 읽힌다 — 2026-12-10 쇼츠
+                #   5페이지가 '전체 히트맵은 프로필 링크에서' / '무료.' 로 나갔다(차니: "줄바꿈 별로").
+                #   앞 줄에서 한 낱말 당겨 올 길이 있으면 그쪽을 고르게 세게 벌준다.
+                #   (줄 비용은 (hi-len)^2 라 최대 150 쯤이다. 900 이면 대안이 있을 때 반드시 진다.)
+                if i > 0 and j - i == 1 and len(line) <= 6:
+                    cost += 900
             if best[i] is None or cost + tail[0] < best[i][0]:
                 best[i] = (cost + tail[0], [line] + tail[1])
     return (best[0][1] if best[0] else [' '.join(toks)]) or ['']
