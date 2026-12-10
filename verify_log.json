@@ -1,17 +1,5 @@
 [
  {
-  "date": "2026-10-01",
-  "blocked": {},
-  "yt": {
-   "n24": 7,
-   "ok24": 3,
-   "errs": {
-    "타임아웃": 3,
-    "503/504": 1
-   }
-  }
- },
- {
   "date": "2026-10-02",
   "blocked": {},
   "yt": {
@@ -820,6 +808,20 @@
     "sW3gMojKuL4: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
     "6_RHy1TmqsI: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
     "Lc9u2uCJXK4: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand "
+   ]
+  }
+ },
+ {
+  "date": "2026-12-10",
+  "blocked": {},
+  "yt": {
+   "n24": 6,
+   "ok24": 5,
+   "errs": {
+    "기타": 1
+   },
+   "samples": [
+    "pru_-0FW1T4: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'The YouTube video cannot be processed: no supported video form"
    ]
   }
  }

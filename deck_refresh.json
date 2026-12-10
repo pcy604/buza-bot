@@ -47,8 +47,8 @@
   "last_error": "SystemExit: ABCL: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)"
  },
  "CORT": {
-  "last_try": "2026-11-19T06:15:17.183635+00:00",
-  "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+  "last_try": "2026-12-10T11:02:19.333339+00:00",
+  "last_error": "SystemExit: CORT: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)",
   "fails": 0,
   "last_ok": "2026-11-19T06:15:17.183644+00:00"
  },
