@@ -1,39 +1,5 @@
 [
  {
-  "at": "2026-12-01T23:00:43+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 1.1,
-  "why": "실적, 인수합병, 대형 계약 등 중요한 주가 변동 요인에 해당하는 새로운 뉴스가 없어 추릴 내용이 없습니다."
- },
- {
-  "at": "2026-12-01T23:00:43+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-12-01T23:00:44+00:00",
-  "ticker": "LLY",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 1.0,
-  "why": "제공된 기사는 기업 이미지나 브랜드 전략에 관한 내용으로, 주가나 실적에 직접적인 영향을 주는 핵심 이벤트가 없어 제외합니다."
- },
- {
-  "at": "2026-12-01T23:00:45+00:00",
-  "ticker": "LLY",
-  "stage": "skip",
-  "events": 1
- },
- {
   "at": "2026-12-02T07:16:05+00:00",
   "ticker": "TSLA",
   "events": 21,
@@ -1941,5 +1907,39 @@
   "ticker": "373220.KS",
   "stage": "skip",
   "events": 3
+ },
+ {
+  "at": "2026-12-11T07:10:45+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 4,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 21.1,
+  "why": "새로 보도된 소식들이 이미 알린 EU 승인 표결·소송 합의 건의 재보도이거나 타사 소식 및 단순 칼럼으로 공유할 핵심 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-11T07:10:45+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 4
+ },
+ {
+  "at": "2026-12-11T07:10:51+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 4.9,
+  "why": "단순 주가 등락 및 테마주 시황 보도 외에 기업 고유의 주요 사업 및 공시 관련 뉴스가 없습니다."
+ },
+ {
+  "at": "2026-12-11T07:10:52+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 2
  }
 ]
