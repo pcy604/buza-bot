@@ -1,24 +1,5 @@
 [
  {
-  "at": "2026-12-02T07:16:05+00:00",
-  "ticker": "TSLA",
-  "events": 21,
-  "result": "error",
-  "why": "The read operation timed out",
-  "sec": 331.6
- },
- {
-  "at": "2026-12-02T07:17:44+00:00",
-  "ticker": "031980.KQ",
-  "lang": "ko",
-  "events": 5,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 99.3,
-  "why": "증권사 리포트의 실적 전망·목표가 제시 및 특징주(주가 등락) 기사 외에 주요 기업 사건이 없습니다."
- },
- {
   "at": "2026-12-02T07:17:45+00:00",
   "ticker": "031980.KQ",
   "stage": "skip",
@@ -1941,5 +1922,21 @@
   "ticker": "036930.KQ",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-12-11T11:01:24+00:00",
+  "ticker": "373220.KS",
+  "events": 7,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 35.9
+ },
+ {
+  "at": "2026-12-11T11:01:57+00:00",
+  "ticker": "089970.KQ",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 32.6
  }
 ]
