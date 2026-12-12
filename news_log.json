@@ -1,22 +1,5 @@
 [
  {
-  "at": "2026-12-02T19:12:12+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-02T19:13:32+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 9,
-  "result": "ok",
-  "digest": 3,
-  "model": "gemini-3.6-flash",
-  "sec": 79.1,
-  "why": ""
- },
- {
   "at": "2026-12-02T19:13:33+00:00",
   "ticker": "TSLA",
   "stage": "send",
@@ -1933,5 +1916,22 @@
   "ticker": "373220.KS",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-12-12T19:01:09+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 25.0,
+  "why": "SpaceX 협상 종료 및 Cybercab 운행은 기보도되었으며, 목표가 조정 및 단순 관심 종목 기사 외 신규 중요 소식 없음"
+ },
+ {
+  "at": "2026-12-12T19:01:09+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 3
  }
 ]
