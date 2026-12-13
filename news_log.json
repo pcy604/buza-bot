@@ -1,25 +1,5 @@
 [
  {
-  "at": "2026-12-02T19:13:33+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 5,
-  "digest": 3,
-  "links_shown": 5,
-  "chars": 3252,
-  "fallback": false
- },
- {
-  "at": "2026-12-02T19:14:18+00:00",
-  "ticker": "036930.KQ",
-  "events": 3,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 43.6
- },
- {
   "at": "2026-12-02T19:15:39+00:00",
   "ticker": "417840.KQ",
   "lang": "ko",
@@ -1933,5 +1913,22 @@
   "ticker": "TSLA",
   "stage": "skip",
   "events": 3
+ },
+ {
+  "at": "2026-12-13T05:56:15+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 43.7,
+  "why": "전 공장 재가동 이후 과제를 다룬 해설 기사로, 이미 안내된 사건 외에 새로운 사실이 없습니다."
+ },
+ {
+  "at": "2026-12-13T05:56:17+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 1
  }
 ]

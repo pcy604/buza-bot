@@ -1,14 +1,5 @@
 [
  {
-  "date": "2026-10-04",
-  "blocked": {},
-  "yt": {
-   "n24": 0,
-   "ok24": 0,
-   "errs": {}
-  }
- },
- {
   "date": "2026-10-05",
   "blocked": {},
   "yt": {
@@ -829,6 +820,19 @@
     "1m0oC7Qaf0Y: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'The YouTube video cannot be processed: no supported video form",
     "hYlf9b4q_uk: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand "
    ]
+  }
+ },
+ {
+  "date": "2026-12-13",
+  "blocked": {
+   "ABCL": "AS_OF",
+   "LMB": "AS_OF"
+  },
+  "yt": {
+   "n24": 5,
+   "ok24": 5,
+   "errs": {},
+   "samples": []
   }
  }
 ]
