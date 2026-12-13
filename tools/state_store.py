@@ -29,9 +29,50 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+def key_role(key: str) -> str:
+    """키가 **어느 역할로** 붙는지 — 네트워크 없이, 키 생김새만으로 판별한다.
+
+    'service'(RLS 통과) · 'anon'(공개 키) · 'unknown'.
+
+    왜 (2026-12-13): 이 프로젝트(BUZA_ALARM)의 표는 **RLS on · 정책 없음** 이라 service_role 만
+      통과한다. 그런데 공개 키의 SELECT 는 거부가 아니라 **200 + 빈 배열**로 온다 — 그래서
+      같은 표를 쓰는 stock-dashboard 가 `⬇️ 원장 내려받기 0/7개` 를 찍으며 3주를 초록불로
+      지나갔다(드러난 건 push 의 42501 뿐). 여기서도 같은 사고가 나면 사용자 상태(관심종목·
+      명령 기록)가 **빈 채로 병합돼 날아간다.** 그래서 요청 전에 키부터 본다.
+
+    한계: 서명을 검증하지 않는다. 키가 스스로 주장하는 역할을 읽을 뿐이다(설정 실수용).
+    """
+    k = (key or '').strip()
+    if k.startswith('sb_secret_'):
+        return 'service'
+    if k.startswith('sb_publishable_'):
+        return 'anon'
+    if k.startswith('eyJ'):                         # 옛 JWT 키 — payload 의 role 클레임
+        import base64
+        try:
+            pay = k.split('.')[1]
+            pay += '=' * (-len(pay) % 4)
+            role = json.loads(base64.urlsafe_b64decode(pay.encode())).get('role', '')
+        except Exception:
+            return 'unknown'
+        if role == 'service_role':
+            return 'service'
+        return 'anon' if role else 'unknown'
+    return 'unknown'
+
+
 def _sb():
     import config
     from supabase import create_client
+    role = key_role(config.SUPABASE_KEY)
+    if role == 'anon':
+        raise RuntimeError(
+            'SUPABASE_KEY 가 공개(anon·publishable) 키다 — state_files 는 RLS on·정책 없음 이라 '
+            'service_role 로만 읽고 쓴다. 공개 키로는 읽기가 **빈 배열**로 와서 상태가 사라진 것처럼 '
+            '보이고, 그대로 push 하면 멀쩡한 상태를 덮는다. Supabase → Project Settings → API Keys '
+            '의 service_role(또는 sb_secret_) 키로 바꿀 것')
+    if role == 'unknown':
+        print('::warning::SUPABASE_KEY 의 역할을 알아볼 수 없다 — service_role 키가 맞는지 확인할 것')
     return create_client(config.SUPABASE_URL, config.SUPABASE_KEY)
 
 
