@@ -237,14 +237,20 @@ body.wide .viz{margin-top:22px}
        white-space:nowrap;animation:rise .3s ease-out .5s both}
 /* 사이트 캡처 — 비율 그대로, 남는 쪽을 비운다(잘라 내면 숫자가 사라진다) */
 /* 캡처가 자리보다 작으면 **세로 가운데**에 둔다 — 위에 붙이면 아래가 통째로 비어 보인다 */
+/* ⚠️ 자식 결합자(`>`)를 자손 결합자로 되돌리지 말 것 (2026-12-13).
+   `<body class="shot wide">` 가 **같은 이름**을 쓴다(아래 `vz == 'shot'`). 그래서 `.shot img` 는
+   캡처만이 아니라 **머리줄 로고까지** 잡았다 — 256×256 정사각 로고가 width:100%% 로 늘어
+   864px 중 437px 을 먹고(object-fit:contain 이라 가운데만 아이콘, 양옆은 흰 상자),
+   'STOCK STUDIAN' 과 날짜가 밀려 두 줄로 깨져 겹쳤다. 다섯 컷 전부. 실측으로 잡았다.
+   캡처 이미지는 `div.shot`·`div.shots` 의 **직계 자식**이므로 `>` 로 좁히면 로고는 빠진다. */
 .shot{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.shot img{width:100%%;max-height:100%%;height:auto;object-fit:contain;display:block;
+.shot > img{width:100%%;max-height:100%%;height:auto;object-fit:contain;display:block;
           border-radius:14px;box-shadow:0 2px 14px rgba(22,24,29,.07)}
-.shot.cover img{width:100%%;height:100%%;object-fit:cover;object-position:top center}
+.shot.cover > img{width:100%%;height:100%%;object-fit:cover;object-position:top center}
 /* 캡처 여러 장 — 비율대로 나눠 갖고, 합쳐서 자리를 넘지 않는다 */
 .shots{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px;
        align-items:center;justify-content:center;overflow:hidden}
-.shots img{width:100%%;min-height:0;object-fit:contain;object-position:center;display:block;
+.shots > img{width:100%%;min-height:0;object-fit:contain;object-position:center;display:block;
            border-radius:14px;box-shadow:0 2px 14px rgba(22,24,29,.07)}
 .vcap{font-size:34px;color:var(--ink3);margin-bottom:-6px}
 .jg{display:block;font-size:26px;font-weight:700;font-style:normal;margin-top:4px;

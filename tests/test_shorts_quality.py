@@ -591,6 +591,13 @@ def test_missing_capture_does_not_stop_the_build(monkeypatch, tmp_path, capsys):
     bad = types.ModuleType('social.shot')
     bad.shot_cards = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('사이트에 못 닿는다'))
     monkeypatch.setitem(sys.modules, 'social.shot', bad)
+    #   ⚠️ `sys.modules` 만 바꾸면 안 된다 (2026-12-13 실측). `grab()` 은
+    #   `from . import shot` 으로 불러오는데, 그 구문은 이미 import 된 하위 모듈을
+    #   **패키지의 속성**에서 꺼낸다 — 앞선 테스트가 `social.shot` 을 한 번이라도
+    #   진짜로 import 하면 가짜가 통째로 무시되고 **실제 사이트를 찍으러 나간다**.
+    #   그래서 이 테스트는 혼자 돌리면 통과하고 파일 전체로 돌리면 깨졌다(순서 의존).
+    import social
+    monkeypatch.setattr(social, 'shot', bad, raising=False)
     assert S.grab(['hook', 'hilo'], tmp_path) == {}
     assert '::warning::' in capsys.readouterr().out
 
@@ -598,7 +605,7 @@ def test_missing_capture_does_not_stop_the_build(monkeypatch, tmp_path, capsys):
 def test_capture_image_is_shown_whole_within_its_slot():
     """폭은 꽉 쓰고 세로는 자리를 넘지 않는다. 자르기는 이미지 단계에서 이미 끝났다."""
     from social import card9 as C9
-    assert '.shot img{width:100%%;max-height:100%%' in C9.CSS
+    assert '.shot > img{width:100%%;max-height:100%%' in C9.CSS
     html = C9._viz(dict(type='shot', path='/tmp/x.png', caption='업종 히트맵'))
     assert '/tmp/x.png' in html
     # 2026-12-02 차니: 회색 '사이트 · …' 캡션은 화면에서 뺀다 — 자리만 먹는다
@@ -781,7 +788,27 @@ def test_capture_is_cropped_by_a_known_amount_not_by_css(tmp_path):
 def test_capture_fills_the_card_width():
     """카드 폭을 못 쓰면 글자가 작아진다 — 이 제품이 처음 지적받은 바로 그 문제다."""
     from social import card9 as C9
-    assert '.shot img{width:100%%' in C9.CSS, '캡처가 폭을 꽉 쓰지 않는다'
+    assert '.shot > img{width:100%%' in C9.CSS, '캡처가 폭을 꽉 쓰지 않는다'
+    assert '.shots > img{width:100%%' in C9.CSS, '여러 장일 때 폭을 꽉 쓰지 않는다'
+
+
+def test_capture_width_rule_does_not_reach_the_header_logo():
+    """2026-12-13 실물 — 컷 1·3 머리줄 배지(로고·브랜드·날짜)가 서로 겹쳤다.
+
+    `<body class="shot wide">` 가 캡처 칸 `div.shot` 과 **같은 이름**을 쓴다. 그래서
+    자손 결합자 `.shot img`(명시도 0,1,1)가 `.logo`(0,1,0)를 이겨 **머리줄 로고에도**
+    `width:100%` 를 먹였다 — 256×256 로고가 864px 중 437px 을 차지하고, 밀려난
+    'STOCK STUDIAN'·날짜가 두 줄로 깨져 겹쳤다. 다섯 컷 전부.
+
+    캡처 `<img>` 는 `div.shot`·`div.shots` 의 **직계 자식**이므로 `>` 로 좁히면 로고는 빠진다.
+    자손 결합자로 되돌리면 이 테스트가 잡는다.
+    """
+    import re
+    from social import card9 as C9
+    bad = [m for m in re.findall(r'\.shots?(?:\.\w+)*\s+img\s*\{', C9.CSS)]
+    assert not bad, f'캡처 규칙이 자손 결합자다 — 머리줄 로고까지 잡는다: {bad}'
+    # 로고는 자기 높이를 스스로 정한다(폭은 auto) — 늘어나면 머리줄이 깨진다
+    assert '.logo{height:42px;width:auto' in C9.CSS
 
 
 def test_multiple_captures_are_merged_into_one_image(tmp_path):
@@ -1006,10 +1033,25 @@ def test_no_card_is_shown_twice_in_one_video():
     후보가 적은 판(미국)에서는 예비 카드가 겹친다. 같은 카드를 두 번 보여 주면
     '사이트에 더 있다'는 말이 거짓말처럼 보인다.
     """
-    import inspect
     from social import shots as S
-    src = inspect.getsource(S.grab)
-    assert 'used' in src and 'CUT_ORDER' in src, '겹침을 막는 장치가 없다'
+    # 소스 문자열이 아니라 **배치 결과**로 본다 (2026-12-13 — 겹침 방지가 `grab` 에서
+    #   `plan()` 으로 옮겨가자 `inspect.getsource(S.grab)` 에서 'used' 를 찾던 옛 검사가
+    #   통과만 하고 아무것도 안 보고 있었다). 빠진 날까지 포함한 전수는
+    #   `tests/test_shorts_dedup.py` 에 있다 — 여기서는 평상시(캡처 전부)를 본다.
+    HAVE = {'KR': {'bigcap', 'breadth', 'flow', 'heatmap', 'losers', 'newhigh', 'rule',
+                   'sector_strong', 'sector_weak', 'theme', 'trend_kr', 'week52'},
+            'US': {'bigcap', 'breadth', 'heatmap', 'losers', 'newhigh', 'rule',
+                   'sector_strong', 'sector_weak', 'theme', 'trend_us', 'turnover_us',
+                   'week52'}}
+    for mkt, have in HAVE.items():
+        for regime in ('', 'down'):
+            seen = {}
+            for cut, keys in S.plan(have, set(S.CUT_SHOT), mkt, regime).items():
+                for sk in keys:
+                    seen.setdefault(S.TOPIC.get(sk, sk), []).append(cut)
+            # `heatmap` 만 예외 — 컷①(훅)과 컷②가 **일부러** 같은 그림을 쓴다
+            dup = {t: c for t, c in seen.items() if len(c) > 1 and t != 'heatmap'}
+            assert not dup, f'{mkt}/{regime or "평시"} 같은 카드가 여러 컷에: {dup}'
     # 미국판은 '수급' 이라는 제목으로 절대 찾지 않는다 — 그러면 한국 장마감 요약 카드가 걸려
     #   미국판 컷③에 한국 지수 글이 들어간다(2026-12-02 #66 실물).
     #   2026-12-07: 미국에도 돈의 흐름 칸이 생겨('돈이 몰린 종목 · 거래대금 상위') 거기로 보낸다.

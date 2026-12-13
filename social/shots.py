@@ -272,6 +272,12 @@ MKT_KEY = {'US': {'trend_kr': 'trend_us',
 #   #66 실물에서 '52주 신고가' 가 컷④와 컷⑤에 둘 다 들어갔다(미국판은 후보가 적어 겹친다).
 CUT_ORDER = ('hook', 'heat', 'breadth', 'hilo', 'leaders', 'rule')
 
+# 이름은 달라도 **보는 사람에겐 같은 주제**인 카드 (2026-12-13).
+#   겹침 판정은 이 주제로 한다 — `grab()` 의 `used`·`seen_t` 참고.
+#   여기 한 줄을 더하는 기준: 두 카드의 **머리글이 같은 말로 읽히는가**.
+#   한 영상에 두 번까지는 둔다(주간 추이 ≠ 오늘 목록). 막는 것은 **한 컷 안에 둘 다**와 세 번째다.
+TOPIC = {'week52': '52주신고가', 'newhigh': '52주신고가'}
+
 
 def _for_mkt(cand, mkt: str):
     m = MKT_KEY.get(mkt) or {}
@@ -286,6 +292,76 @@ def _lead_order(cand, regime: str):
     if regime != 'down' or 'losers' not in cand:
         return cand
     return ('losers',) + tuple(x for x in cand if x != 'losers')
+
+
+def _needed_later(topic: str, rest, cand: dict, taken: set) -> bool:
+    """`topic` 을 지금 집으면 **뒤 컷 중 하나가 제 카드 2장을 못 채우는가.**
+
+    `rest` = 아직 배치하지 않은 컷들(순서대로) · `cand` = 컷별 후보 캡처 키 ·
+    `taken` = 이미 쓴 주제 + 이 컷이 방금 집은 주제. 자기 자리를 2장도 못 채우는 컷은
+    겹치는 예비를 빌려야 하므로(#68), 그걸 만들지 않으려고 세 장째를 포기한다.
+    """
+    for c in rest:
+        left = {TOPIC.get(sk, sk) for sk in cand[c]} - taken
+        if topic in left and len(left) <= 2:
+            return True
+    return False
+
+
+def plan(have: set, want_cuts, mkt: str = 'KR', regime: str = '') -> dict:
+    """어느 컷이 어느 캡처를 쓸지 — **파일 없이** 정해지는 부분만. {컷: [캡처 키]} (컷 순서대로).
+
+    캡처가 성공한 키 집합(`have`)만 있으면 결과가 정해지므로 테스트가 바로 잡는다
+    (`tests/test_shorts_dedup.py`). 캡처·합치기는 `grab()` 이 한다.
+
+    규칙 둘
+      ① 안 쓴 것 먼저, 이미 쓴 것은 **뒤에 예비로**. `_stack` 은 자리가 찰 때까지만 담으므로
+         예비는 자리가 남을 때만 들어간다. 2026-12-04 #68: 겹침을 막았더니 컷⑤가 규칙 카드
+         한 장(자리의 45%)만 남아 아래가 하얗게 비었다. 예비는 **한 장까지만** 빌린다 —
+         빈자리를 메우는 용도지 내용을 늘리는 용도가 아니다.
+      ② 겹침은 **카드 이름이 아니라 주제**(`TOPIC`)로 센다 — 2026-12-13.
+         `week52`(주간 52주 신고가·신저가 막대)와 `newhigh`(오늘 52주 신고가 목록)는 다른
+         카드지만 보는 사람에겐 둘 다 '52주 신고가' 다. 이름으로만 세면 둘이 **한 컷 안에**
+         나란히 들어간다 — `trend_kr`·`trend_us` 캡처가 빠진 날 컷②가 그 둘을 집고,
+         컷⑤가 `newhigh` 를 예비로 또 빌려 **한 영상에 세 번**이 된다(2026-12-04 #70 ·
+         차니가 본 영상). 캡처가 다 붙는 날엔 안 터져서 '가끔' 나는 결함으로 보였다.
+      ③ **세 장째는 뒤 컷에 양보한다** — 2026-12-13. ①②를 넣고도 '52주 신고가' 가 컷②와
+         컷⑤에 남았다. 원인은 산수다: 쓸 수 있는 주제가 10개인데 컷들이 원하는 자리는
+         11개(컷② 3 + 컷③ 3 + 컷④ 3 + 컷⑤ 2)라, 앞 컷이 욕심내면 뒤 컷은 반드시 빌린다.
+         어느 한 컷이 3장 대신 2장만 가지면 10=10 이 되어 겹침이 **0** 이 된다.
+         그래서 이미 2장을 쥔 컷은, 그 주제를 놓치면 2장을 못 채우는 뒤 컷이 있을 때
+         세 장째를 집지 않는다. 컷②가 `week52` 를 놓고 `trend_kr`+`breadth` 로 가면
+         컷⑤가 `rule`+`newhigh` 로 제 카드 2장을 채운다(실측: 겹침 없음).
+    """
+    order = [c for c in CUT_ORDER if c in want_cuts] + sorted(set(want_cuts) - set(CUT_ORDER))
+    cand = {c: [sk for sk in _for_mkt(_lead_order(CUT_SHOT[c][0], regime), mkt) if sk in have]
+            for c in order}
+    out, used = {}, set()        # used = 이미 다른 컷이 쓴 **주제**
+    for i, k in enumerate(order):
+        keys = cand[k]
+        seen_t, fresh = set(), []            # seen_t = 이 컷이 이미 집은 주제
+        for sk in keys:
+            t = TOPIC.get(sk, sk)
+            if t in used or t in seen_t:
+                continue
+            if _needed_later(t, order[i + 1:], cand, used | seen_t):
+                #   ③ 뒤 컷이 이 주제를 놓치면 2장을 못 채운다. **내가 2장을 채울 수 있을
+                #   때만** 양보한다(안 그러면 빈자리를 뒤로 떠넘기는 것일 뿐이다).
+                alts = {TOPIC.get(x, x) for x in keys} - used - seen_t - {t}
+                if len(fresh) + len(alts) >= 2:
+                    continue
+            fresh.append(sk)
+            seen_t.add(t)
+        #   예비는 **제 카드가 2장도 안 되는 컷에만** 준다 (2026-12-13). 전에는 빈자리가
+        #   없는 컷도 순서가 빠르다는 이유로 먼저 빌려 갔다 — `leaders`(제 카드 3장)가
+        #   `newhigh` 를 집어 가고, 정작 비는 `rule`(제 카드 1장)도 또 집어서 같은 카드가
+        #   세 컷에 걸렸다. 예비는 빈자리를 메우는 것이지 먼저 오는 컷의 몫이 아니다.
+        spare = ([sk for sk in keys if sk not in fresh and TOPIC.get(sk, sk) not in seen_t][:1]
+                 if len(fresh) < 2 else [])
+        used.update(TOPIC.get(sk, sk) for sk in fresh)
+        if fresh + spare:
+            out[k] = fresh + spare
+    return out
 
 
 def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None, regime: str = '') -> dict:
@@ -332,18 +408,7 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None, regime: str = 
             raw[k] = _keep(raw[k], frac)
     out = {}
     want_cuts = {c for cs in need.values() for c in cs}   # ALWAYS 는 빈 집합이라 안 들어온다
-    used = set()          # 이미 다른 컷이 쓴 캡처 — 같은 카드를 두 번 보여 주지 않는다
-    for k in [c for c in CUT_ORDER if c in want_cuts] + sorted(want_cuts - set(CUT_ORDER)):
-        keys = [sk for sk in _for_mkt(_lead_order(CUT_SHOT[k][0], regime), mkt) if sk in raw]
-        # 안 쓴 것 먼저, 이미 쓴 것은 **뒤에 예비로**. `_stack` 은 자리가 찰 때까지만 담으므로
-        #   예비는 자리가 남을 때만 들어간다. 2026-12-04 #68: 겹침을 막았더니 컷⑤가
-        #   규칙 카드 한 장(자리의 45%)만 남아 아래가 하얗게 비었다.
-        #   예비(이미 쓴 카드)는 **한 장까지만** 빌린다. 2026-12-04 #70 에서 미국판의
-        #   '52주 신고가' 가 컷②·④·⑤ 세 곳에 똑같이 나왔다 — 그러면 "전체는 사이트에"
-        #   라는 말이 거짓말처럼 보인다. 빈자리를 메우는 용도지 내용을 늘리는 용도가 아니다.
-        fresh = [sk for sk in keys if sk not in used]
-        keys = fresh + [sk for sk in keys if sk not in fresh][:1]
-        used.update(fresh)
+    for k, keys in plan(set(raw), want_cuts, mkt, regime).items():
         got_paths = [raw[sk] for sk in keys]
         if got_paths:
             one = _stack(out_dir, k, got_paths)     # 여러 장이면 미리 한 장으로 합친다
