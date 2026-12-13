@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-12-02T19:15:39+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 80.8,
-  "why": "대표이사의 산업포장 수훈 소식은 기업 재무나 경영 실적에 직접적인 영향이 없는 단순 수상 건으로 투자 판단에 유의미한 정보가 없습니다."
- },
- {
-  "at": "2026-12-02T19:15:41+00:00",
-  "ticker": "417840.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-02T23:03:43+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 4,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 173.3,
-  "why": ""
- },
- {
-  "at": "2026-12-02T23:03:44+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 3,
-  "digest": 1,
-  "links_shown": 3,
-  "chars": 1389,
-  "fallback": false
- },
- {
   "at": "2026-12-02T23:03:46+00:00",
   "ticker": "089970.KQ",
   "lang": "ko",
@@ -1927,6 +1887,40 @@
  },
  {
   "at": "2026-12-13T05:56:17+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-13T19:01:45+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 5,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 61.2,
+  "why": "마이애미 Cybercab 운행 중 발생한 일시적 지연 해프닝 외에 실적, 규제, 신제품 등 투자자가 주목할 만한 중요 신규 보도가 없습니다."
+ },
+ {
+  "at": "2026-12-13T19:01:45+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 5
+ },
+ {
+  "at": "2026-12-13T19:02:57+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 69.4,
+  "why": "제공된 기사는 이미 공유된 민관합동조사단 가동 관련 중복 소식으로 새로운 내용이 없습니다."
+ },
+ {
+  "at": "2026-12-13T19:02:57+00:00",
   "ticker": "373220.KS",
   "stage": "skip",
   "events": 1
