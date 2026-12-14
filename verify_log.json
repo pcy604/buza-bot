@@ -1,74 +1,5 @@
 [
  {
-  "date": "2026-09-29",
-  "blocked": {
-   "CORT": "AS_OF"
-  },
-  "yt": {
-   "n24": 7,
-   "ok24": 3,
-   "errs": {
-    "503/504": 3,
-    "기타": 1
-   }
-  }
- },
- {
-  "date": "2026-09-30",
-  "blocked": {},
-  "yt": {
-   "n24": 5,
-   "ok24": 4,
-   "errs": {
-    "503/504": 1
-   }
-  }
- },
- {
-  "date": "2026-10-01",
-  "blocked": {},
-  "yt": {
-   "n24": 7,
-   "ok24": 3,
-   "errs": {
-    "타임아웃": 3,
-    "503/504": 1
-   }
-  }
- },
- {
-  "date": "2026-10-02",
-  "blocked": {},
-  "yt": {
-   "n24": 9,
-   "ok24": 6,
-   "errs": {
-    "타임아웃": 1,
-    "503/504": 2
-   }
-  }
- },
- {
-  "date": "2026-10-04",
-  "blocked": {},
-  "yt": {
-   "n24": 0,
-   "ok24": 0,
-   "errs": {}
-  }
- },
- {
-  "date": "2026-10-05",
-  "blocked": {},
-  "yt": {
-   "n24": 1,
-   "ok24": 0,
-   "errs": {
-    "503/504": 1
-   }
-  }
- },
- {
   "date": "2026-10-06",
   "blocked": {},
   "yt": {
@@ -812,6 +743,96 @@
   "yt": {
    "n24": 6,
    "ok24": 6,
+   "errs": {},
+   "samples": []
+  }
+ },
+ {
+  "date": "2026-12-08",
+  "blocked": {},
+  "yt": {
+   "n24": 9,
+   "ok24": 7,
+   "errs": {
+    "503/504": 1,
+    "기타": 1
+   },
+   "samples": [
+    "EF9bIdkTdyw: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+    "_FLzqhRJBhU: 403 PERMISSION_DENIED. {'error': {'code': 403, 'message': 'The caller does not have permission', 'status': 'PERMISSION_D"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-09",
+  "blocked": {},
+  "yt": {
+   "n24": 7,
+   "ok24": 4,
+   "errs": {
+    "503/504": 3
+   },
+   "samples": [
+    "sW3gMojKuL4: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+    "6_RHy1TmqsI: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+    "Lc9u2uCJXK4: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand "
+   ]
+  }
+ },
+ {
+  "date": "2026-12-10",
+  "blocked": {},
+  "yt": {
+   "n24": 6,
+   "ok24": 5,
+   "errs": {
+    "기타": 1
+   },
+   "samples": [
+    "pru_-0FW1T4: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'The YouTube video cannot be processed: no supported video form"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-11",
+  "blocked": {
+   "LMB": "AS_OF"
+  },
+  "yt": {
+   "n24": 8,
+   "ok24": 6,
+   "errs": {
+    "기타": 1,
+    "503/504": 1
+   },
+   "samples": [
+    "1m0oC7Qaf0Y: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'The YouTube video cannot be processed: no supported video form",
+    "hYlf9b4q_uk: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand "
+   ]
+  }
+ },
+ {
+  "date": "2026-12-13",
+  "blocked": {
+   "ABCL": "AS_OF",
+   "LMB": "AS_OF"
+  },
+  "yt": {
+   "n24": 5,
+   "ok24": 5,
+   "errs": {},
+   "samples": []
+  }
+ },
+ {
+  "date": "2026-12-14",
+  "blocked": {
+   "ABCL": "AS_OF",
+   "LMB": "AS_OF"
+  },
+  "yt": {
+   "n24": 2,
+   "ok24": 2,
    "errs": {},
    "samples": []
   }
