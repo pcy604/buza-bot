@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-12-03T07:10:52+00:00",
-  "ticker": "031980.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 0.9,
-  "why": ""
- },
- {
-  "at": "2026-12-03T07:10:54+00:00",
-  "ticker": "031980.KQ",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 0,
-  "digest": 1,
-  "links_shown": 0,
-  "chars": 589,
-  "fallback": false
- },
- {
-  "at": "2026-12-03T07:10:55+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 0.7,
-  "why": "주가 등락 및 단순 수급(외국인 순매수) 관련 기사뿐이므로 투자자가 알아야 할 새로운 중요 기업 이벤트가 없습니다."
- },
- {
-  "at": "2026-12-03T07:10:56+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 3
- },
- {
   "at": "2026-12-03T07:10:57+00:00",
   "ticker": "417840.KQ",
   "lang": "ko",
@@ -1904,6 +1864,40 @@
  {
   "at": "2026-12-14T19:00:55+00:00",
   "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-14T23:01:11+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 5,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 38.0,
+  "why": "단순 시황 및 해킹 사태 관련 보안 투자 감축을 지적하는 기획·비판 보도 외에 투자 판단에 영향을 줄 핵심 경영 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-14T23:01:12+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 5
+ },
+ {
+  "at": "2026-12-14T23:01:35+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 22.3,
+  "why": "타 종목(에이치브이엠) 관련 테마성 보도 외에 브이엠 관련 주요 소식 없음"
+ },
+ {
+  "at": "2026-12-14T23:01:36+00:00",
+  "ticker": "089970.KQ",
   "stage": "skip",
   "events": 1
  }
