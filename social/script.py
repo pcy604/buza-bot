@@ -157,14 +157,21 @@ def _fit(primary: str, extras: list, cap: int = None) -> str:
     return out
 
 
-def _fit_sec(primary: str, extras: list, cap: int, limit: float) -> str:
+def _fit_sec(primary: str, extras: list, cap: int = None, limit: float = None) -> str:
     """글자 수 **와 초** 둘 다 맞춘다.
 
     2026-12-10 — 글자 수만 보던 탓에 미국판 컷④ 가 33자인데 8.8초였다. TTS 가 티커를
     철자로 읽기 때문이다('AVAV' → '에이브이에이브이' 8음절). 같은 33자라도 한국 이름은
     6.9초다. 자수는 시간의 대리값일 뿐이고, 늘어지는지 아닌지는 **초**가 말한다.
     넘치면 뒤 문장부터 버린다 — 버린 내용은 화면에 그대로 남는다(이 제품의 설계다).
+
+    ⚠️ 2026-12-14 — **모든 컷이 이걸 쓴다.** 12-10 에 컷당 천장(`SEC_CUT_HI`)을 린트에
+    넣으면서 정작 줄이는 쪽은 컷④ 에만 달았다. 검사만 있고 지킬 수단이 없는 규칙이었다.
+    오늘 훅이 8.43초(천장 8.4초)가 되자 `render` 가 ScriptError 로 막아 **하루치 쇼츠가
+    통째로 안 나갔다** — 0.03초 때문에. 천장을 올려 끄는 게 아니라(CLAUDE.md '실패를
+    끄려고 기준을 낮추지 말 것), 컷마다 천장을 지킬 수 있게 한다.
     """
+    limit = SEC_CUT_HI if limit is None else limit
     out = _fit(primary, extras, cap=cap)
     while SP.est_sec(SP.read(out)) > limit:
         sens = [x for x in re.split(r'(?<=[.?!])\s+', out) if x.strip()]
@@ -339,7 +346,7 @@ def cut_hook(fa: dict) -> Cut:
             #   `render` 가 ScriptError 로 막혀 **쇼츠가 아예 안 나갈 뻔했다**(쪼개기 이전부터
             #   그랬다 — 그날 재료 문구가 길면 터지는 상태였다). 템포 압축 원칙(12-02)과도 같다.
             ex.append(f"재료는 {c}.")
-    return Cut('hook', '오늘의 시장', _fit(p, ex, cap=CUT_MAX['hook']), ix=ix,
+    return Cut('hook', '오늘의 시장', _fit_sec(p, ex, cap=CUT_MAX['hook']), ix=ix,
                big=_pct(d1), big_label=f"{nm} {lead.get('close'):,.0f}" if lead.get('close') else nm,
                # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥)
                duo=(dict(lab=sec2.get('name'), big=_pct(sec2.get('d1')),
@@ -428,7 +435,7 @@ def cut_breadth(fa: dict) -> Cut | None:
         ex.append(f"내린 종목은 {b['down']:,}종입니다." if b.get('down') else
                   f"{b.get('universe', 0):,}종목을 셌습니다.")
     bl = fa.get('basis_label') or '오늘'
-    return Cut('breadth', '시장 폭', _fit(p, ex),
+    return Cut('breadth', '시장 폭', _fit_sec(p, ex),
                big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                big_tone='up' if rate >= 50 else 'down',
                note=_note([f"{b.get('basis_txt') or bl} 기준",
@@ -457,7 +464,7 @@ def cut_megacaps(fa: dict) -> Cut | None:
         p = f"대형주 {up_n}종 상승입니다."
     ex = [f"{top['name']} {_ab(top['d1'])}% "
           f"{'상승' if (top.get('d1') or 0) >= 0 else '하락'}."]
-    return Cut('breadth', '대형주', _fit(p, ex),
+    return Cut('breadth', '대형주', _fit_sec(p, ex),
                big=_pct(top.get('d1')), big_label=top['name'],
                note=_note([f"시총 상위 {len(mg)}종",
                            f"주간 신고가 {hl.get('nh')} · 신저가 {hl.get('nl')}" if hl.get('nh') is not None else '']),
@@ -514,7 +521,7 @@ def cut_hilo(fa: dict) -> Cut | None:
     big = (f"{lu['up']}종" if lu.get('up') else
            (f"{secs[0][1]:+.1f}%" if secs else ''))
     lab = ('오늘 상한가' if lu.get('up') else (secs[0][0] if secs else ''))
-    return Cut('hilo', '수급과 업종', _fit(p, ex, cap=CUT_MAX['hilo']),
+    return Cut('hilo', '수급과 업종', _fit_sec(p, ex, cap=CUT_MAX['hilo']),
                big=big or '-', big_label=lab, big_tone='up' if lu.get('up') else 'auto',
                note=_note([screen, f"하한가 {lu['down']}종" if lu.get('down') is not None else ''],
                           limit=46),
@@ -593,7 +600,7 @@ def cut_leaders(fa: dict) -> Cut | None:
     #   내 규칙과 내일. 전부 4~8자 명사구다. 2026-12-10 에 '가장 많이 움직인 종목'(12자)으로
     #   달았다가 차니 지적 — 혼자 두 배 길어 제목 줄의 리듬이 깨졌다.
     return Cut('leaders', '돈의 방향',
-               _fit_sec(p, ex, CUT_MAX['leaders'], SEC_CUT_HI),
+               _fit_sec(p, ex, cap=CUT_MAX['leaders']),
                big=_pct(big_v), big_label=big_l, note='',
                viz=dict(type='leaders', themes=th, sectors=secs3, stocks=feat, gainers=gn,
                         losers=ls))

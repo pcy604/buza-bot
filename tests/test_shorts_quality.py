@@ -591,6 +591,12 @@ def test_missing_capture_does_not_stop_the_build(monkeypatch, tmp_path, capsys):
     bad = types.ModuleType('social.shot')
     bad.shot_cards = lambda *a, **k: (_ for _ in ()).throw(RuntimeError('사이트에 못 닿는다'))
     monkeypatch.setitem(sys.modules, 'social.shot', bad)
+    # ⚠️ 2026-12-14 — sys.modules 만 바꾸면 **이 파일 전체를 돌릴 때는 안 먹는다.**
+    #   `from . import shot` 은 먼저 패키지 속성(`social.shot`)을 보고, 앞선 테스트가
+    #   이미 진짜 모듈을 임포트해 뒀으면 그걸 집어 온다. 그래서 이 테스트는 혼자 돌리면
+    #   통과하고 파일째 돌리면 깨져 있었다(실제로 깨진 채였다 — 단독 실행만 보고 있었다).
+    import social as _pkg
+    monkeypatch.setattr(_pkg, 'shot', bad, raising=False)
     assert S.grab(['hook', 'hilo'], tmp_path) == {}
     assert '::warning::' in capsys.readouterr().out
 
@@ -1282,3 +1288,41 @@ def test_a_cut_cannot_drag_on_even_if_the_total_fits():
     #   초로 자르는 장치가 실제로 도는지 — 말도 안 되게 긴 덧문장을 주면 버려야 한다
     out = SC._fit_sec('코스피가 2.0% 올랐습니다.', ['반대로 ' + '가' * 200 + ' 하락.'], 400, 6.0)
     assert out == '코스피가 2.0% 올랐습니다.'
+
+
+def test_a_section_tag_is_not_the_index_reason():
+    """⭐ 2026-12-14 — 오늘 쇼츠가 안 나갔다. 원인 두 개를 한 번에 붙잡는다.
+
+    실제 기사: `[특징주] AI 해킹 우려에 보안주 강세…일부 상한가` (연합뉴스).
+    이게 훅에 "코스피 1.4% 상승. 코스닥도 3.7% 상승. 재료는 [특징주] AI 해킹 우려." 로 들어갔다.
+      ① **인과가 틀렸다** — AI 해킹 우려는 보안주가 오른 이유지 코스피가 오른 이유가 아니다.
+         12-05 방향 가드는 기사의 방향만 봤지 주어는 안 봤다.
+      ② `[특징주]` 를 음성이 그대로 읽어 훅이 8.43초, 컷 천장(8.4초)을 0.03초 넘겼고
+         `render` 가 ScriptError 로 막아 **하루치가 통째로 안 나갔다.**
+    """
+    from social.sources import _news
+    tagged = dict(why=[dict(title='[특징주] AI 해킹 우려에 보안주 강세…일부 상한가', source='연합뉴스')])
+    assert _news(tagged) == [], '개별 종목 기사가 지수 재료로 들어왔다'
+    #   머리표가 붙어도 **시장** 기사면 머리표만 벗기고 쓴다
+    mkt = dict(why=[dict(title='[마켓뷰] 반도체 투자 기대에 코스피 급등', source='연합뉴스')])
+    got = _news(mkt)
+    assert got and '[' not in got[0]['cause'], got
+    assert got[0]['cause'] == '반도체 투자 기대', got
+
+
+def test_every_cut_has_a_way_to_meet_its_own_ceiling():
+    """검사만 있고 지킬 수단이 없는 규칙은 린트가 아니라 **차단기**다.
+
+    12-10 에 컷당 천장(SEC_CUT_HI)을 린트에 넣으면서 줄이는 쪽은 컷④ 에만 달았다.
+    그래서 훅이 0.03초 넘자 고칠 길이 없어 쇼츠가 통째로 막혔다(2026-12-14).
+    재료 문구는 그날 기사에서 오므로 길이를 우리가 못 정한다 — 그러니 **모든 컷**이
+    초 기준으로 줄일 수 있어야 한다.
+    """
+    from social import script as SC
+    day = _day(1.4, 63.0, 0.5)
+    #   말도 안 되게 긴 재료가 와도 훅은 천장을 안 넘는다
+    day['news'] = [dict(cause='반도체와 이차전지와 조선과 방산 기대' * 3, source='연합뉴스', dir='up')]
+    s = SC.build(day, kind='kr')
+    for c in s.cuts:
+        assert c.sec <= SC.SEC_CUT_HI, f'컷({c.key}) {c.sec:.1f}초 — 줄이는 장치가 없다'
+    assert not [b for b in SC.lint(s) if '한 컷은' in b], SC.lint(s)
