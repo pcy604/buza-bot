@@ -19,6 +19,12 @@ FIN_CACHE_PATH = Path(__file__).parent / 'ir_financials.json'
 PROFILE_CACHE_PATH = Path(__file__).parent / 'ir_profile.json'
 TRANSCRIPT_CACHE_PATH = Path(__file__).parent / 'ir_transcript.json'
 CIK_TTL = 7 * 86400
+# SEC 티커 표는 1만종이 넘는다. 이보다 적으면 캐시가 아니라 사고다 — 믿지 않고 다시 받는다.
+#   2026-12-07~15 (8일) — 테스트가 깐 가짜 1종(TSLA)짜리 표가 cik_map.json 에 그대로 커밋됐고,
+#   아래 mtime TTL 이 CI 체크아웃마다 '방금 받은 것'으로 보여 **영영 다시 받지 않았다**.
+#   그동안 미국 종목은 전부 `resolve_ticker -> (None, None)` → probe 가 "SEC EDGAR에 없는 티커"로
+#   하드 차단 → 사용자는 `/report AAPL` 에 "🚫 지원할 수 없어요"만 받았다.
+CIK_MIN_ROWS = 1_000
 TEXT_LIMIT = 250_000
 EXTRA_TEXT_LIMIT = 15_000
 SEC_HEADERS = {'User-Agent': config.SEC_UA, 'Accept-Encoding': 'gzip, deflate'}
@@ -106,10 +112,21 @@ def watches_of(chat_id: int) -> list:
 # ── 티커 → CIK ──────────────────────────────────────────────────────
 def _cik_map() -> dict:
     if CIK_CACHE.exists() and time.time() - CIK_CACHE.stat().st_mtime < CIK_TTL:
-        return json.loads(CIK_CACHE.read_text(encoding='utf-8'))
+        try:
+            cached = json.loads(CIK_CACHE.read_text(encoding='utf-8'))
+        except Exception as e:
+            print(f'::warning::cik_map.json 을 읽지 못했다({e}) — SEC 에서 다시 받는다')
+            cached = {}
+        if len(cached) >= CIK_MIN_ROWS:
+            return cached
+        # 크기로 거른다. 날짜로는 못 거른다 — CI 체크아웃이 mtime 을 '지금'으로 찍는다.
+        print(f'::warning::cik_map.json 이 {len(cached)}종뿐이다(정상 1만+) — 캐시를 버리고 SEC 에서 다시 받는다')
     r = requests.get('https://www.sec.gov/files/company_tickers.json', headers=SEC_HEADERS, timeout=30)
     r.raise_for_status()
     m = {v['ticker'].upper(): {'cik': v['cik_str'], 'name': v['title']} for v in r.json().values()}
+    if len(m) < CIK_MIN_ROWS:
+        # 받아온 것마저 작으면 쓰지 않는다. 멀쩡한 캐시를 가짜로 덮는 게 이 사고의 본체였다.
+        raise RuntimeError(f'SEC 티커 표가 {len(m)}종뿐 — 캐시를 덮지 않는다')
     CIK_CACHE.write_text(json.dumps(m, ensure_ascii=False), encoding='utf-8')
     return m
 

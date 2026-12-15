@@ -21,6 +21,14 @@ TMP = Path(tempfile.mkdtemp())
 prefs.PREFS_PATH = TMP / 'user_prefs.json'
 ir.STATE_PATH = TMP / 'ir_state.json'
 ir.NEWS_LOG_PATH = TMP / 'news_log.json'
+# ⚠️ 아래 fake_get 이 sec.gov 응답을 **TSLA 1종짜리 가짜**로 바꾼다. 이걸 tmp 로 안 돌리면
+#   _cik_map() 이 그 가짜를 **레포의 진짜 cik_map.json 에 쓴다** — 2026-12-07 그게 커밋돼
+#   8일간 미국 /report 가 전부 "지원할 수 없어요" 였다. 가짜를 깔면 저장 경로도 같이 돌린다.
+ir.CIK_CACHE = TMP / 'cik_map.json'
+# 이 테스트의 관심사는 '온보딩이 미국 티커를 알아보나' 지 'SEC 표가 몇 종인가' 가 아니다.
+#   그래서 아래 가짜는 TSLA 1종만 준다 — 운영용 최소 행수 가드를 여기서만 내린다.
+#   (가드 자체는 ir.CIK_MIN_ROWS 에 그대로 살아 있다. 위 CIK_CACHE 와 짝으로 봐야 한다.)
+ir.CIK_MIN_ROWS = 1
 kr.names = lambda refresh=False: {'005930': '삼성전자', '000660': 'SK하이닉스'}
 kr.to_symbol = lambda code: ({'005930': '005930.KS', '000660': '000660.KS'}[code], '')
 
