@@ -755,7 +755,8 @@ def cut_rule(fa: dict) -> Cut:
     say = (p + ' ' + CTA).strip()
     return Cut('rule', '내 규칙과 내일', say,
                big={'open': '매수 가능', 'closed': '매수 중지', 'partial': '부분 허용'}.get(g['state'], '판정 불가'),
-               big_label=f"주봉 {lbl} · {g.get('basis') or g.get('made') or ''} 금요일 종가 확정",
+               big_label=(f"주봉 {lbl} · {_bs} 금요일 종가 확정" if (_bs := (g.get('basis') or g.get('made') or ''))
+                          else f"주봉 {lbl} 기준 · 이번 주 계획표 없음"),
                big_tone='flat',      # 등락이 아니다 — 부호 색을 칠하면 뜻이 뒤집힌다
                note=_note([flip_s, tomorrow_point(fa),
                            f"매수 후보 {buys}종" if buys else ''], limit=52),

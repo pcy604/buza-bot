@@ -421,9 +421,8 @@ def _gauge(rows: list, lbl: str = '5주선', basis: str = '') -> str:
     if not rs:
         return ''
     mx = max(abs(r['gap']) for r in rs) or 1
-    bs = f" ({_esc(str(basis))})" if basis else ''
-    out = [f"<div class='gauge'>막대 = 오늘 종가와 주봉 {_esc(lbl)} 거리 · "
-           f"칩 = 금요일 종가{bs} 확정 판정</div>"]
+    bs = f"({_esc(str(basis)[5:] or str(basis))})" if basis else ''
+    out = [f"<div class='gauge'>막대 = 오늘 {_esc(lbl)} 거리 · 칩 = 금요일{bs} 판정</div>"]
     for i, r in enumerate(rs):
         g = float(r['gap'])
         cls = 'up' if g >= 0 else 'dn'
@@ -1303,11 +1302,56 @@ def _fit_page(pg, c: dict, i: int, n: int, date: str, write) -> list:
                     " return document.body.offsetHeight; }")      # 모션 끝난 화면에서 검사
         bad = pg.evaluate(_AUDIT_JS % json.dumps(SAFE))
         if not bad:
+            if k == 0 and not base.get('_vz'):
+                _grow(pg, base, i, n, date, write)
             return []
         if k == MAX_SHRINK:
             return bad
         print(f"  컷{i} 넘침 — 줄여서 다시 그린다({k + 1}/{MAX_SHRINK}): {bad[0]}", flush=True)
     return []
+
+
+# `.viz` 안에서 그림이 실제로 쓰는 세로 비율. 1.0 이면 꽉 찬 것.
+_USED_JS = """() => {
+  const v = document.querySelector('.viz');
+  if (!v || !v.clientHeight) return 1;
+  const ch = [...v.children].filter(e => e.getBoundingClientRect().height > 0);
+  if (!ch.length) return 1;
+  const top = Math.min(...ch.map(e => e.getBoundingClientRect().top));
+  const bot = Math.max(...ch.map(e => e.getBoundingClientRect().bottom));
+  return (bot - top) / v.getBoundingClientRect().height;
+}"""
+GROW_MAX = 1.35          # 이보다 키우면 선·글자가 다른 컷과 눈에 띄게 달라 보인다
+
+
+def _grow(pg, base: dict, i: int, n: int, date: str, write) -> None:
+    """그림이 자리를 많이 비우면 **키워서** 다시 그린다 (2026-12-15 차니 5p).
+
+    `--vz` 는 여태 줄이는 쪽으로만 썼다. 그래서 재료가 적은 컷(규칙 게이지 두 줄)은
+    가운데에 작게 떠 있고 위아래가 하얗게 남았다 — 차니 5페이지 "지금은 답 없다 그냥".
+    같은 손잡이를 반대로도 쓴다. 키운 뒤 검사에 걸리면 그냥 원래대로 둔다(되돌려 그린다).
+    """
+    try:
+        used = float(pg.evaluate(_USED_JS))
+    except Exception:
+        return
+    if not (0 < used < 0.80):        # 이미 어지간히 차 있으면 손대지 않는다
+        return
+    for vz in (min(GROW_MAX, 0.95 / used), 1.18, 1.08):
+        if vz <= 1.02:
+            continue
+        f = write(html(dict(base, _vz=round(vz, 3)), i, n, date))
+        pg.goto(f.resolve().as_uri(), wait_until='load')
+        pg.evaluate("() => document.fonts.ready")
+        pg.evaluate("() => { document.getAnimations().forEach(a => a.finish());"
+                    " return document.body.offsetHeight; }")
+        if not pg.evaluate(_AUDIT_JS % json.dumps(SAFE)):
+            print(f'  컷{i} 그림이 자리의 {used:.0%}만 썼다 — {vz:.2f}배로 키운다', flush=True)
+            return
+    f = write(html(base, i, n, date))          # 다 걸렸다 — 원래 화면으로 되돌린다
+    pg.goto(f.resolve().as_uri(), wait_until='load')
+    pg.evaluate("() => document.fonts.ready")
+    pg.evaluate("() => { document.getAnimations().forEach(a => a.finish()); return document.body.offsetHeight; }")
 
 
 def shoot(cuts: list, out_dir: Path, date: str = '', frames: bool = True) -> list:

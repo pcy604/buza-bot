@@ -564,8 +564,10 @@ def test_every_cut_has_a_site_capture_mapped():
     import os
     os.environ.setdefault('SCREENER_DIR', '../stock-dashboard')
     keys = [c.key for c in build(kind='kr').cuts]
+    # `hook` 은 히트맵을 쓰므로 'heat' 로 들어 있고, `rule` 은 2026-12-15 부터 **우리가 그린다**
+    #   (아래 test_the_rule_cut_is_drawn_not_captured 가 그 결정을 지킨다).
     for k in keys:
-        assert k in CUT_SHOT or k == 'hook', f'컷 {k} 에 대응하는 사이트 캡처가 없다'
+        assert k in CUT_SHOT or k in ('hook', 'rule'), f'컷 {k} 에 대응하는 사이트 캡처가 없다'
     from social.shots import DUO
     known = set(SH.CARDS) | set(SH.REGIONS) | set(SH.REGION_TEXT) | set(SH.REGION_CLIP) | {'ix_duo'}
     for cut, (shot_keys, cap) in CUT_SHOT.items():
@@ -1228,13 +1230,25 @@ def test_the_fall_rides_along_with_the_rise_on_one_page():
         assert S._lead_order(cand, reg) == cand, f'{reg} 에서 순서가 바뀌었다'
 
 
-def test_the_rule_cut_does_not_borrow_the_dense_breadth_card():
-    """2026-12-10 차니 "빼자" — 규칙 컷이 '시장 폭' 카드를 예비로 빌려 오면서
-    '참고 · 코스피+코스닥 전 종목 2,656종 … 상한가 6 · 하한가 1' 문단이 쇼츠에 들어갔다.
-    쇼츠 한 장에 너무 빽빽하고, 같은 카드가 이미 2페이지에 나온다. 그 숫자는 사이트에만.
+def test_the_rule_cut_is_drawn_not_captured():
+    """⭐ 2026-12-15 차니 (5p) "지금은 답 없다 그냥.. 우짜냐".
+
+    마지막 컷은 **결론**이다. 그런데 화면은 사이트 규칙 카드를 46%만 남긴 조각 + 52주 신고가
+    + 주간 신고/신저였다 — 셋 다 '판정' 이 아니고, 신고가 카드는 컷②·④ 에 이미 나온 재탕이다.
+    (12-10 에도 여기서 '시장 폭' 카드를 빌려 와 차니가 "빼자" 고 했다. 한 장씩 빼는 걸로는
+    안 됐다 — 이 컷에는 애초에 캡처로 채울 것이 없었다.)
+
+    우리에겐 `card9._gauge` 가 있다: 지수별 5주선 거리 막대 + 금요일 확정 판정 칩.
+    그게 이 컷이 말하려는 바로 그 그림이고, 크기를 우리가 정하니 글자가 읽힌다
+    (2026-12-05 에 지수 칩을 우리가 그리기로 한 것과 같은 이유).
     """
     import social.shots as S
-    assert 'breadth' not in S.CUT_SHOT['rule'][0]
+    assert 'rule' not in S.CUT_SHOT, "여기에 'rule' 이 있으면 `apply` 가 게이지를 캡처로 덮는다"
+    # 그리고 그 게이지는 실제로 그려져야 한다
+    import social.card9 as C
+    h = C._gauge([dict(lab='코스피', gap=-0.47, ok=False, last=5064.3),
+                  dict(lab='코스닥', gap=5.36, ok=True, last=707.9)], '5주선', '2026-12-14')
+    assert '코스피' in h and '매수 중지' in h and '매수 가능' in h and '+5.4%' in h
 
 
 def test_the_fall_chips_are_red_and_labelled_as_a_fall():

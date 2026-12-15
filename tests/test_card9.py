@@ -299,3 +299,42 @@ def test_a_capture_is_never_cut_through_a_line_of_text(tmp_path):
     im.save(src)
     cut = Image.open(C9._shot_fit(src)).height
     assert not any(t < cut < b for t, b in lines), f'글자 한가운데({cut}px)를 잘랐다'
+
+
+def test_a_sparse_picture_is_grown_to_fill_its_slot(tmp_path):
+    """⭐ 2026-12-15 차니 (5p) "지금은 답 없다 그냥.. 우짜냐".
+
+    `--vz` 는 여태 **줄이는 쪽으로만** 썼다. 그래서 재료가 적은 컷(규칙 게이지 두 줄)은
+    가운데에 작게 떠 있고 위아래가 하얗게 남았다. 같은 손잡이를 반대로도 쓴다 —
+    키운 뒤 안전영역 검사에 걸리면 그냥 원래대로 되돌린다.
+    """
+    from playwright import sync_api as playwright
+
+    cut = dict(key='rule', title='내 규칙과 내일', say='코스닥만 신규 매수가 열려 있습니다. '
+               '전체 히트맵은 프로필 링크에서 무료.', big='부분 허용',
+               big_label='주봉 5주선 · 2026-12-14 금요일 종가 확정', big_tone='flat',
+               note='내일 볼 것 — 코스피 금요일 종가 5,017',
+               viz=dict(type='gauge', lbl='5주선', basis='2026-12-14',
+                        rows=[dict(lab='코스피', gap=-0.47, ok=False, last=5064.3),
+                              dict(lab='코스닥', gap=5.36, ok=True, last=707.9)],
+                        creed=[('원칙', '지수 주봉 5주선 위에서만 신규 매수 · 10종 분산')]))
+    used = "() => { const v = document.querySelector('.viz');" \
+           " const ch = [...v.children].filter(e => e.getBoundingClientRect().height > 0);" \
+           " const t = Math.min(...ch.map(e => e.getBoundingClientRect().top));" \
+           " const b = Math.max(...ch.map(e => e.getBoundingClientRect().bottom));" \
+           " return (b - t) / v.getBoundingClientRect().height; }"
+    f = tmp_path / 'c.html'
+    with playwright.sync_playwright() as pw:
+        b = C9._launch(pw)
+        pg = b.new_page(viewport={'width': C9.W, 'height': C9.H}, device_scale_factor=1)
+        bad = C9._fit_page(pg, cut, 5, 5, '2026-12-15',
+                           lambda h, _f=f: (_f.write_text(h, encoding='utf-8'), _f)[1])
+        after = pg.evaluate(used)
+        pg.set_content(C9.html(cut, 5, 5, '2026-12-15'))
+        pg.wait_for_timeout(120)
+        before = pg.evaluate(used)
+        b.close()
+    assert not bad, bad
+    assert before < 0.80, f'표본이 이미 꽉 차 있다({before:.0%}) — 이 검사가 아무것도 안 본다'
+    assert after > before + 0.1, f'자리를 {before:.0%}만 쓰는데 안 키웠다 (→ {after:.0%})'
+    assert after <= 1.001, f'키워 놓고 넘쳤다({after:.0%})'
