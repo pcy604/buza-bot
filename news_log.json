@@ -1,41 +1,5 @@
 [
  {
-  "at": "2026-12-03T07:10:57+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 0.8,
-  "why": "행사(수상) 및 단순 증권 방송 종목 추천 기사 외에 보유자가 알아야 할 실적, 계약, 공시 등 중요 사건이 없습니다."
- },
- {
-  "at": "2026-12-03T07:10:57+00:00",
-  "ticker": "417840.KQ",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-03T11:01:11+00:00",
-  "ticker": "373220.KS",
-  "events": 12,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 38.4
- },
- {
-  "at": "2026-12-03T11:02:42+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 89.5,
-  "why": "채권 프로필에 관한 일반 정보 외에 투자자가 주목할 만한 주요 기업 이벤트나 뉴스가 없습니다."
- },
- {
   "at": "2026-12-03T11:02:42+00:00",
   "ticker": "PFE",
   "stage": "skip",
@@ -1900,5 +1864,45 @@
   "ticker": "089970.KQ",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-15T07:11:05+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 12,
+  "result": "ok",
+  "digest": 4,
+  "model": "gemini-3.8-flash",
+  "sec": 29.4,
+  "why": ""
+ },
+ {
+  "at": "2026-12-15T07:11:06+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 8,
+  "digest": 4,
+  "links_shown": 5,
+  "chars": 3931,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-15T07:15:53+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 286.1,
+  "why": "단순 기술 소개 및 업계 일반론 관련 주목 종목 기사로, 실적이나 수주 등 투자자가 주목할 주요 경영 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-15T07:15:53+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 2
  }
 ]
