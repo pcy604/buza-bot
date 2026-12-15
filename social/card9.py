@@ -779,6 +779,22 @@ def _leaders_plan(themes: list, sectors: list, stocks: list, gainers: list,
     return n
 
 
+def _grp_lab(vals, what: str) -> str:
+    """묶음 머리말은 **보여 주는 값의 부호**가 정한다 (2026-12-15).
+
+    12-15(코스피 -2.7%) 실물: 오른 업종이 하나도 없는 날이라 덜 빠진 업종 셋이 올라왔는데
+    머리말은 '강세 업종' 이었다 — 화면에 **'강세 업종 · 항공 여객 운송 -6.9%'** 가 찍혔다.
+    사실이 뒤집힌다. 컷③은 2026-12-04 #69 에 같은 일로 이미 고쳤다(부호로 판단).
+    여기도 같은 규칙으로 간다. 섞인 날은 그냥 '업종' — 그게 정직하다.
+    """
+    vs = [v for v in vals if v is not None]
+    if vs and all(v < 0 for v in vs):
+        return f'약세 {what}'
+    if vs and all(v >= 0 for v in vs):
+        return f'강세 {what}'
+    return what
+
+
 def _leaders_note(themes: list, sectors: list, stocks: list, gainers: list, drop: int = 0,
                   losers: list = ()) -> str:
     """컷④ 보조줄 — **그리는 곳에서 센다.**
@@ -787,9 +803,10 @@ def _leaders_note(themes: list, sectors: list, stocks: list, gainers: list, drop
     #36 뒤로는 넘치면 재료를 덜어 내므로(`drop`) 대본이 미리 셀 수가 없다.
     """
     n = _leaders_plan(themes, sectors, stocks, gainers, drop, losers)
-    bits = [f'{lab} {n[k]}' for k, lab in (('sectors', '강세 업종'), ('themes', '테마'),
-                                           ('stocks', '특징주'), ('gainers', '상승 상위'),
-                                           ('losers', '하락 주도')) if n[k]]
+    labs = dict(sectors=_grp_lab([x[1] for x in sectors[:n['sectors']]], '업종'),
+                themes=_grp_lab([t.get('ret') for t in themes[:n['themes']]], '테마'),
+                stocks='특징주', gainers='상승 상위', losers='하락 주도')
+    bits = [f'{labs[k]} {n[k]}' for k in ('sectors', 'themes', 'stocks', 'gainers', 'losers') if n[k]]
     return ' · '.join(bits)
 
 
@@ -815,14 +832,16 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
             sub = f"<u>{cnt}종</u>" if cnt else ''
             ch += (f"<span class='chip {'up' if v >= 0 else 'dn'}'>{_esc(nm)}{sub}"
                    f"<b>{v:+.1f}%</b></span>")
-        blocks.append(f"<div class='lgrp'><em>강세 업종</em><div class='chips'>{ch}</div></div>")
+        _lab = _grp_lab([x[1] for x in sectors[:n['sectors']]], '업종')
+        blocks.append(f"<div class='lgrp'><em>{_lab}</em><div class='chips'>{ch}</div></div>")
     if n['themes']:
         ch = ''
         for t in themes[:n['themes']]:
             sub = (f"<u>{t['up']}/{t['n']}종</u>" if t.get('up') and t.get('n') else '')
             ch += (f"<span class='chip {'up' if (t.get('ret') or 0) >= 0 else 'dn'}'>"
                    f"{_esc(str(t['name']).split('/')[0])}{sub}<b>{t['ret']:+.1f}%</b></span>")
-        blocks.append(f"<div class='lgrp'><em>강세 테마</em><div class='chips'>{ch}</div></div>")
+        _lab = _grp_lab([t.get('ret') for t in themes[:n['themes']]], '테마')
+        blocks.append(f"<div class='lgrp'><em>{_lab}</em><div class='chips'>{ch}</div></div>")
     if n['stocks']:
         rows = ''.join(f"<div class='lrow'><span>{_esc(x['name'])}</span>"
                        f"<em>{_esc(x.get('tag') or '')}</em>"
@@ -1243,6 +1262,11 @@ _AUDIT_JS = """() => {
   const vz = document.querySelector('.viz');
   if (vz && vz.scrollHeight > vz.clientHeight + 1)
     out.push(`viz: 미니차트 잘림 ${vz.scrollHeight}>${vz.clientHeight}`);
+  /* 2026-12-15 — 가로는 안 보고 있었다. `--vz` 를 줄이는 데만 쓰던 동안에는 가로가 남기만
+     했으니 티가 안 났는데, 키우는 쪽(_grow)을 넣자마자 상승 비율 막대의 **맨 오른쪽 막대가
+     잘렸다**(864>640, 실측). `.viz` 는 overflow:hidden 이라 소리 없이 잘린다. */
+  if (vz && vz.scrollWidth > vz.clientWidth + 1)
+    out.push(`viz: 미니차트 가로 잘림 ${vz.scrollWidth}>${vz.clientWidth}`);
   const d = document.documentElement;
   if (d.scrollHeight > 1920 + 1) out.push(`문서 세로 ${d.scrollHeight}>1920`);
   if (d.scrollWidth > 1080 + 1) out.push(`문서 가로 ${d.scrollWidth}>1080`);

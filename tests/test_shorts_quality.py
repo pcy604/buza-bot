@@ -1477,3 +1477,25 @@ def test_the_overflow_allowance_is_not_spent_when_the_top_cannot_shrink(tmp_path
     p2 = [_fake_card(tmp_path, k, 0.55) for k in keys2]
     with Image.open(S._stack(tmp_path, 'leaders', p2, keys2)) as im:
         assert im.height / im.width > S.TARGET, '랭킹 카드까지 보수적으로 담으면 화면이 빈다'
+
+
+def test_a_group_is_not_called_strong_when_every_value_in_it_is_negative():
+    """컷④ 묶음 머리말은 **보여 주는 값의 부호**가 정한다 (2026-12-15).
+
+    12-15(코스피 -2.7%) 실물 카드: 오른 업종이 없는 날이라 덜 빠진 업종 셋이 올라왔는데
+    머리말은 '강세 업종' 이었다 — 화면에 '강세 업종 · 항공 여객 운송 -6.9%' 가 찍혔다.
+    컷③은 같은 일로 2026-12-04 에 이미 고쳤다(#69). 카드 쪽도 같은 규칙으로.
+    """
+    import social.card9 as C
+    down = [('항공 여객 운송', -6.9, 5), ('바이오·원료의약', -5.0, 12), ('은행', -4.9, 8)]
+    h = C._leaders([], down, [], [], 0, [])
+    assert '강세 업종' not in h, '전부 음수인데 강세라고 썼다'
+    assert '약세 업종' in h
+    note = C._leaders_note([], down, [], [], 0, [])
+    assert '강세 업종' not in note and '약세 업종' in note
+
+    up = [('전자결제', 6.6, 4), ('의료AI', 3.7, 9)]
+    assert '강세 업종' in C._leaders([], up, [], [], 0, [])
+    # 섞인 날은 그냥 '업종' — 어느 쪽으로도 말하지 않는다.
+    mix = C._leaders([], [('전선', 10.0, 7), ('은행', -4.9, 8)], [], [], 0, [])
+    assert '강세 업종' not in mix and '약세 업종' not in mix and '>업종<' in mix
