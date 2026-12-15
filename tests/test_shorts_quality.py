@@ -1215,9 +1215,11 @@ def test_the_fall_rides_along_with_the_rise_on_one_page():
     assert S.MIN_N.get('leaders') == 2, '한 장만 들어가면 그날의 한쪽만 보여 준다'
     assert 'losers' not in S.CUT_SHOT, '별도 컷은 되돌렸다 — 되살리려면 위 근거부터 다시 보라'
     assert 'losers' not in S.CUT_ORDER
-    #   하락장에는 내린 쪽이 머리기사다. 상승·보합에서는 순서를 건드리지 않는다.
-    assert S._lead_order(cand, 'down')[0] == 'losers'
-    assert S._lead_order(cand, 'up') == cand and S._lead_order(cand, 'flat') == cand
+    #   ⚠️ 2026-12-15 차니 "배치 순서도 바꿔" — 장세로 순서를 뒤집지 않는다. 상승이 먼저다.
+    #   12-10 에 내가 넣은 하락장 뒤집기가 12-15(-2.7%) 영상에서 실제로 돌았고, 사이트
+    #   종합 탭(상승 상위 → 하락 상위)과 순서가 어긋났다. 어느 장세에서도 원래 순서다.
+    for reg in ('down', 'up', 'flat', ''):
+        assert S._lead_order(cand, reg) == cand, f'{reg} 에서 순서가 바뀌었다'
 
 
 def test_the_rule_cut_does_not_borrow_the_dense_breadth_card():

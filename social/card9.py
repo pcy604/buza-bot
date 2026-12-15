@@ -168,7 +168,7 @@ body{font-family:%(family)s;color:var(--ink);-webkit-font-smoothing:antialiased}
   content:'';position:absolute;top:0;right:0;width:144px;height:100%%}
 .top{display:flex;align-items:center;gap:14px;height:52px;flex:0 0 auto}
 .brand{font-size:28px;font-weight:900;letter-spacing:.12em;color:var(--gold)}
-.logo{height:42px;width:auto;display:block}
+.logo{height:42px;width:42px;flex:0 0 auto;object-fit:contain;display:block}
 .date{font-size:26px;color:var(--ink3)}
 .dots{margin-left:auto;display:flex;gap:10px}
 .dots i{width:26px;height:8px;border-radius:4px;background:var(--line)}
@@ -237,14 +237,19 @@ body.wide .viz{margin-top:22px}
        white-space:nowrap;animation:rise .3s ease-out .5s both}
 /* 사이트 캡처 — 비율 그대로, 남는 쪽을 비운다(잘라 내면 숫자가 사라진다) */
 /* 캡처가 자리보다 작으면 **세로 가운데**에 둔다 — 위에 붙이면 아래가 통째로 비어 보인다 */
-.shot{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.shot img{width:100%%;max-height:100%%;height:auto;object-fit:contain;display:block;
+/* ⚠️ 2026-12-15 — 선택자를 `.viz` 안으로 **가둔다.** `shot` 은 그림 칸의 class 이면서
+   동시에 **body 의 class** 다(`<body class="shot wide">`). 그래서 `.shot img` 가
+   머리줄의 로고까지 잡아 **폭 100%%** 로 늘렸다 — 로고가 가로로 길쭉한 흰 띠가 되고
+   그만큼 STOCK STUDIAN·날짜가 오른쪽으로 밀렸다(차니 지적). 캡처가 붙는 날에만
+   나타나서 로컬 폴백 렌더로는 안 보였다 — 실제 영상 5장이 전부 그 상태였다. */
+.viz .shot{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.viz .shot img{width:100%%;max-height:100%%;height:auto;object-fit:contain;display:block;
           border-radius:14px;box-shadow:0 2px 14px rgba(22,24,29,.07)}
-.shot.cover img{width:100%%;height:100%%;object-fit:cover;object-position:top center}
+.viz .shot.cover img{width:100%%;height:100%%;object-fit:cover;object-position:top center}
 /* 캡처 여러 장 — 비율대로 나눠 갖고, 합쳐서 자리를 넘지 않는다 */
-.shots{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px;
+.viz .shots{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px;
        align-items:center;justify-content:center;overflow:hidden}
-.shots img{width:100%%;min-height:0;object-fit:contain;object-position:center;display:block;
+.viz .shots img{width:100%%;min-height:0;object-fit:contain;object-position:center;display:block;
            border-radius:14px;box-shadow:0 2px 14px rgba(22,24,29,.07)}
 .vcap{font-size:34px;color:var(--ink3);margin-bottom:-6px}
 .jg{display:block;font-size:26px;font-weight:700;font-style:normal;margin-top:4px;

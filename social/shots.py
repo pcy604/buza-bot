@@ -279,13 +279,15 @@ def _for_mkt(cand, mkt: str):
 
 
 def _lead_order(cand, regime: str):
-    """하락장이면 '하락 주도' 를 맨 앞으로 — 그날의 머리기사는 내린 쪽이다(2026-12-10).
+    """순서는 **장세와 무관하게 고정**이다 — 상승 상위가 먼저, 하락 상위가 뒤.
 
-    상승장·보합에서는 손대지 않는다. 억지로 뒤집으면 +41% 가 아래로 밀린다.
+    ⚠️ 2026-12-15 차니 — 12-10 에 내가 "하락장이면 그날의 머리기사는 내린 쪽" 이라며
+    하락장에 순서를 뒤집게 해 뒀다. 12-15(코스피 -2.7%) 영상에서 그게 실제로 돌아
+    컷④ 가 하락 쪽으로 열렸고, 차니가 "배치 순서도 바꿔" 라고 했다. 뒤집기를 거둔다.
+    사이트 종합 탭도 상승 → 하락 순서다. 같은 숫자를 보여 주는 두 화면이 날에 따라
+    순서가 달라지면, 보고 온 사람이 사이트에서 같은 걸 못 찾는다.
     """
-    if regime != 'down' or 'losers' not in cand:
-        return cand
-    return ('losers',) + tuple(x for x in cand if x != 'losers')
+    return cand
 
 
 def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None, regime: str = '') -> dict:
