@@ -29,7 +29,10 @@ CUT_SHOT = {
     'heat':    (('heatmap',), '업종 히트맵'),
     # 뒤쪽은 **짧은 날 채우는 예비** 다 — 카드가 짧게 나온 날에도 화면이 비지 않게.
     'breadth': (('trend_kr', 'week52', 'newhigh', 'breadth'), '상승 종목 비율과 주간 신고가·신저가'),
-    'hilo':    (('flow', 'sector_strong', 'sector_weak', 'breadth'), '수급과 업종'),
+    #   2026-12-15 — 4번째 예비를 `breadth` → `theme` 로. `breadth` 는 컷②가 이미 쓰는
+    #   같은 카드이고(같은 영상에 두 번), 그 카드의 '참고 · 전 종목 …' 문단은 쇼츠 한 장에
+    #   너무 빽빽하다 — 12-10 에 컷⑤ 예비에서 뺀 것과 같은 이유다.
+    'hilo':    (('flow', 'sector_strong', 'sector_weak', 'theme'), '수급과 업종'),
     # ⭐ 2026-12-10 — 재료 **순서**가 이 컷의 전부다. `_stack` 은 자리가 찰 때까지만 담는데
     #   실측으로 두 장에서 찬다(2/4장). 전에는 ('theme','bigcap','newhigh','losers') 라
     #   앞 두 장이 다 상승 쪽이었고 **하락 주도가 한 번도 화면에 안 나왔다**(12-07 차니 요청이
@@ -122,7 +125,12 @@ TARGET = _target()
 #     그래서 '들어가면 좋은 칸'이 아니라 '반드시 들어가는 칸'으로 둔다. 넘치는 만큼은
 #     아래 ②가 맨 위 카드(수급)의 꼬리를 잘라 메운다(신용잔고 줄이 잘리고 외국인 두 줄은 남는다).
 #   leaders 2 — 상승 상위 **와** 하락 주도. 한 장만 들어가면 그날의 한쪽만 보여 준다.
-MIN_N = {'hook': 2, 'heat': 2, 'hilo': 3, 'leaders': 2}
+# 2026-12-15 — hilo 3 → 2. 세 칸(수급·강세·약세)을 전폭으로 쌓으면 1.5 라 자리(1.31)를 넘고,
+#   '반드시 셋' 을 지키는 값은 결국 **잘라서** 지켜졌다(수급 72% · 약세 업종 59%).
+#   수급 카드는 자르면 '개인' 줄이 날아가고(NO_CROP), 그러면 모자란 몫이 전부 약세 업종에 간다.
+#   그래서 둘만 온전히 넣는다. 약세 업종은 자막이 말한다("반대로 X는 약세") — 화면에서 빠진다.
+#   ⏭ 되살리는 길: 수급 카드를 **차트 한 장**으로 줄이면(차니 3p 요청) 셋이 다시 들어간다.
+MIN_N = {'hook': 2, 'heat': 2, 'hilo': 2, 'leaders': 2}
 LEAD_MAX = {'hook': 0.82, 'heat': 0.82}   # 맨 위 그림이 가질 수 있는 최대 폭 비율
 # 맨 위 그림을 줄일 수 있는 **하한**. 컷①은 지수 카드가 더 줄면 숫자를 못 읽으므로
 #   줄이지 않고(=LEAD_MAX 와 같게) 히트맵 아래를 조금 자르는 쪽을 택한다.
@@ -137,7 +145,29 @@ CROP_OK = 0.18
 #   끝난다 — 실측으로 한국 컷③이 비율 1.15(자리 1.31)로 **12%를 하얗게** 비웠다.
 #   맨 위만 자르고 맨 아래는 안 자르던 것이 원인이다. 꼬리를 잘라 한 장을 더 받는다.
 FILL_MIN = 0.93      # 자리의 이만큼도 못 채우면 한 장 더 시도한다
-TAIL_MIN = 0.55      # 마지막 장이 이보다 적게 남으면 넣지 않는다 — 제목만 남은 조각은 빈 자리만 못하다
+# 2026-12-15 — 0.55 → 0.70. 차니가 "약세 업종 박스 잘림" 이라고 한 그 장이 59%만 남은 것이었다.
+#   41%가 없는 상자는 '더 있음' 이 아니라 '깨짐' 으로 읽힌다. 30%까지는 꼬리로 보이고
+#   그 아래는 카드를 **빼는 쪽**이 낫다 — 빈자리는 흠이지만 깨진 상자는 틀린 화면이다.
+TAIL_MIN = 0.70      # 마지막 장이 이보다 적게 남으면 넣지 않는다 — 제목만 남은 조각은 빈 자리만 못하다
+
+# ⭐ 2026-12-15 차니 — "상승 종목 비율 차트 자체가 짤려있잖아"(2p) · "수급 박스가 약간 짤린 거
+#   아니가"(3p) · "약세 업종 박스 잘림"(3p). 세 지적이 **같은 원인**이다: `_stack` 이 자리에
+#   맞추려고 맨 위(`lead`)와 맨 아래(`tail`)를 세로로 잘라 왔다.
+#   랭킹 카드는 잘려도 뜻이 안 바뀐다(상위 N 이니까 아래 몇 줄이 없어도 '상위' 다).
+#   **그러나 이 카드들은 다르다** —
+#     · 차트 카드(trend_kr · week52): 아래쪽이 x축·범례다. 자르면 그림이 거짓이 된다.
+#     · 수급 카드(flow): 네 줄(외국인·기관·개인·합계)이 다 있어야 뜻이 선다. 한 줄만 없어도
+#       "개인은?" 이 된다.
+#     · 상승 비율 카드(breadth): 막대 띠 + 숫자 줄이 한 덩어리다.
+#   그래서 이 키들은 **자르지 않는다.** 모자라면 자르는 대신 한 장 덜 담는다.
+NO_CROP = {'trend_kr', 'week52', 'flow', 'breadth'}
+# ⚠️ 두 장을 **나란히**(반 폭으로) 놓는 안은 접었다 — 숫자로 접었다.
+#   캡처는 430 CSS px × dsf 3 = 1290px 이고 그림 자리는 864px 이라 전폭이면 0.67 배로 들어간다.
+#   반 폭이면 0.33 배 — 14 CSS px 글자가 1080 프레임에서 14px 이 된다. 폰에서 5pt 다.
+#   2026-12-02 #50 에 같은 일이 있었다('강세 테마' 가 엄지손톱) — 읽을 수 없는 카드는 없는 것만 못하다.
+#   반 폭으로 **따로 찍으면**(215 CSS px) 글자 크기는 같아지지만 그 폭에서 카드 내용이
+#   어떻게 접히는지를 이 컨테이너에서는 볼 수 없다(프록시가 streamlit.app 을 막는다).
+#   → 지금은 **자르지 않는 쪽**을 택한다: 들어갈 만큼만 넣는다.
 
 
 def reconcile(fa: dict, seen: dict) -> dict:
@@ -348,7 +378,9 @@ def grab(keys, out_dir: Path, mkt: str = 'KR', seen: dict = None, regime: str = 
         used.update(fresh)
         got_paths = [raw[sk] for sk in keys]
         if got_paths:
-            one = _stack(out_dir, k, got_paths)     # 여러 장이면 미리 한 장으로 합친다
+            # keys 를 같이 넘긴다 — 어느 장이 차트고 어느 장이 랭킹인지 알아야
+            #   '자르면 안 되는 카드'(NO_CROP)와 '나란히 놓을 짝'(PAIR)을 가린다.
+            one = _stack(out_dir, k, got_paths, keys)   # 여러 장이면 미리 한 장으로 합친다
             if one:
                 out[k] = one
     if duo:
@@ -379,7 +411,7 @@ def _fade_cut(im, px: int = 26):
     return im
 
 
-def _stack(out_dir: Path, key: str, paths: list):
+def _stack(out_dir: Path, key: str, paths: list, keys: list | None = None):
     """캡처 여러 장을 **그림 자리가 찰 만큼만** 세로로 합친다 (2026-12-02 #48).
 
     왜 장수를 고정하지 않나
@@ -394,25 +426,40 @@ def _stack(out_dir: Path, key: str, paths: list):
       `object-fit:contain` 은 **이미지 상자 안에서** 레터박스를 만들어 폭의 70%만 쓴다.
       미리 한 장으로 합치면 `_shot_fit`(자르기)과 `width:100%` 가 그대로 듣는다.
     """
-    ps = [x for x in paths if x and Path(x).exists()]
+    pk = list(zip(paths, keys if keys is not None else [None] * len(paths)))
+    pk = [(x, k) for x, k in pk if x and Path(x).exists()]
+    ps = [x for x, _ in pk]
     if len(ps) < 2:
         return ps[0] if ps else None
     ims = []
     try:
         from PIL import Image
         ims = [Image.open(x).convert('RGB') for x in ps]
+        kl = [k for _, k in pk]
+        minn = max(1, MIN_N.get(key, 1))
         W = max(i.width for i in ims)
         hs = [i.height * W / i.width for i in ims]      # 전폭으로 놓았을 때의 높이
         gap = W * 0.018
         room = TARGET * W
 
         lo = LEAD_MIN.get(key, LEAD_MIN_DEF)
+        if kl and kl[0] in NO_CROP:      # 차트의 x축·수급의 '개인' 줄을 자르느니 한 장 덜 담는다
+            lo = 1.0
         # ① **맨 위를 최대로 줄여서도 들어갈 수 있을 때까지** 담는다.
         #   `<= room` 으로 보수적으로 끊었더니 한 장 덜 담겨 높이의 30%가 비었다(#48 4페이지).
         #   2026-12-02 #52: 그래도 한 장만 담겨 67%만 찬 컷이 나왔다. `_shot_fit` 이 흡수할 수
         #   있는 만큼(CROP_OK)은 넘겨 담는다 — 조금 잘리는 쪽이 하얗게 비는 쪽보다 낫다.
-        n = min(len(ims), max(1, MIN_N.get(key, 1)))
-        while n < len(ims) and sum(hs[1:n + 1]) + gap * n + hs[0] * lo <= room * (1 + CROP_OK):
+        n = min(len(ims), minn)
+        #   ⚠️ 2026-12-15 — 넘겨 담기(CROP_OK)는 `card9._shot_fit` 이 **아래를 잘라** 흡수한다.
+        #     그러니 마지막으로 담는 장이 '자르면 안 되는 카드' 면 그 여유를 쓰면 안 된다 —
+        #     `_stack` 에서 안 자르고 `_shot_fit` 에서 잘리면 보호한 적이 없는 것과 같다.
+        #     그리고 **맨 위가 못 줄어드는 날에도** 그 여유는 쓸 수 없다. ②가 모자란 몫을
+        #     맨 위에서 떼지 못하면 그 몫까지 전부 맨 아래 한 장에 몰린다 — 12-15 실측으로
+        #     약세 업종이 59%만 남은 경로가 바로 이것이었다.
+        while n < len(ims):
+            slack = 0.0 if (kl[n] in NO_CROP or kl[0] in NO_CROP) else CROP_OK
+            if sum(hs[1:n + 1]) + gap * n + hs[0] * lo > room * (1 + slack):
+                break
             n += 1
         hs, use = hs[:n], ims[:n]
 
@@ -425,6 +472,9 @@ def _stack(out_dir: Path, key: str, paths: list):
             nxt = ims[n].height * W / ims[n].width
             left = room - (sum(hs) + gap * n)                 # 새 칸과 간격을 뺀 남은 높이
             frac = left / nxt if nxt else 0
+            #   ⚠️ 2026-12-15 — 자르면 안 되는 카드는 **통째로 들어갈 때만** 받는다.
+            if kl[n] in NO_CROP and frac < 1.0:
+                frac = 0
             if frac >= TAIL_MIN:
                 use, hs, n, tail = ims[:n + 1], hs + [nxt], n + 1, min(1.0, frac)
             else:
@@ -439,24 +489,35 @@ def _stack(out_dir: Path, key: str, paths: list):
         rest = sum(hs[1:]) + gap * (n - 1)
         if hs[0] * lead + rest > room:
             lead = max(lo, min(lead, (room - rest) / hs[0]))
+        lead = max(lead, lo)             # lo 가 1.0(자르지 않는 카드)이면 여기서 되돌아온다
         # ②-b 맨 위를 하한까지 줄여도 넘치면 **맨 아래 꼬리**도 자른다 (2026-12-07).
         #   MIN_N 으로 '반드시 들어가는 칸'이 생기면서 필요해졌다 — 전에는 모자란 만큼을
         #   맨 위에서만 떼었고, 그걸로 안 되면 ③이 카드를 **버렸다.** 반드시 넣어야 하는 칸을
         #   버릴 수는 없으니 모자란 만큼을 위아래가 나눠 낸다. 아래쪽은 랭킹의 하위 몇 줄이라
         #   잘려도 뜻이 안 바뀐다(상위 N 이다). 여기서도 TAIL_MIN 밑으로는 안 내려간다 —
         #   제목만 남은 조각은 빈 자리만 못하다. 그래도 넘치면 ③이 맡는다.
-        if n > 1 and hs[0] * lead + rest > room:
+        if n > 1 and hs[0] * lead + rest > room and not (len(kl) >= n and kl[n - 1] in NO_CROP):
             over = hs[0] * lead + rest - room
             tail = max(TAIL_MIN, min(tail, (hs[-1] - over) / hs[-1]))
             rest = sum(hs[1:-1]) + hs[-1] * tail + gap * (n - 1)
         # ③ 그래도 많이 넘치면 **맨 위를 버린다**. 컷①에서 주인공은 히트맵이고, 지수 카드는
         #   머리글이다 — 게다가 코스피·코스닥 숫자는 이제 훅 배지가 크게 박는다(2026-12-02 #52:
         #   비율 1.87 → 히트맵 아래 29%가 잘려 업종 몇 줄이 통째로 사라졌다).
-        if n > max(1, MIN_N.get(key, 1)) and hs[0] * lead + rest > room * (1 + CROP_OK):
-            print(f'    {key}: 맨 위 그림을 버린다 — 넣으면 주인공이 '
-                  f'{1 - room / (hs[0] * lead + rest):.0%} 잘린다', flush=True)
-            use, hs, lead = use[1:], hs[1:], 1.0
-            n -= 1
+        #   ⚠️ 2026-12-15 — 맨 위가 **자르면 안 되는 카드**(차트·수급)면 그걸 버리는 건
+        #      주객전도다. 컷②의 주인공은 바로 그 상승 비율 차트다. 그럴 땐 **뒤에서** 뺀다.
+        if n > minn and hs[0] * lead + rest > room * (1 + CROP_OK):
+            if kl and kl[0] in NO_CROP:
+                while n > minn and hs[0] + sum(hs[1:n]) + gap * (n - 1) > room * (1 + CROP_OK):
+                    n -= 1
+                    print(f'    {key}: 뒤에서 한 장 뺀다 — 맨 위({kl[0]})는 자르면 '
+                          f'그림이 거짓이 된다', flush=True)
+                use, hs, tail = use[:n], hs[:n], 1.0
+                rest = sum(hs[1:]) + gap * (n - 1)
+            else:
+                print(f'    {key}: 맨 위 그림을 버린다 — 넣으면 주인공이 '
+                      f'{1 - room / (hs[0] * lead + rest):.0%} 잘린다', flush=True)
+                use, hs, lead = use[1:], hs[1:], 1.0
+                n -= 1
 
         rs = [i.resize((W, max(1, int(h)))) for i, h in zip(use, hs)]   # 폭은 전부 같다
         if lead < 1.0 and rs:
