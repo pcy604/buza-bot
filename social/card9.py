@@ -806,7 +806,8 @@ def _leaders_note(themes: list, sectors: list, stocks: list, gainers: list, drop
     labs = dict(sectors=_grp_lab([x[1] for x in sectors[:n['sectors']]], '업종'),
                 themes=_grp_lab([t.get('ret') for t in themes[:n['themes']]], '테마'),
                 stocks='특징주', gainers='상승 상위', losers='하락 주도')
-    bits = [f'{labs[k]} {n[k]}' for k in ('sectors', 'themes', 'stocks', 'gainers', 'losers') if n[k]]
+    bits = [f'{labs[k]}\u00a0{n[k]}'
+            for k in ('sectors', 'themes', 'stocks', 'gainers', 'losers') if n[k]]
     return ' · '.join(bits)
 
 
@@ -856,7 +857,7 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
                      f"{_esc(x['name'])}<b>{x['ret']:+.1f}%</b></span>"
                      for x in gainers[:n['gainers']])
         if more:
-            ch += f"<span class='chip more'>+{more}종 사이트에</span>"
+            ch += f"<span class='chip more'>나머지 {more}종은 사이트에</span>"
         blocks.append(f"<div class='lgrp'><em>상승 상위</em><div class='chips'>{ch}</div></div>")
     if n['losers']:
         # 하락 주도 — 상승 상위 **바로 밑**에 둔다. 2026-12-10 차니와 확인: 이 카드의 요지는
@@ -865,7 +866,7 @@ def _leaders(themes: list, sectors: list, stocks: list, gainers: list = (), drop
         ch = ''.join(f"<span class='chip dn'>{_esc(x['name'])}<b>{x['ret']:+.1f}%</b></span>"
                      for x in losers[:n['losers']])
         if more:
-            ch += f"<span class='chip more'>+{more}종 사이트에</span>"
+            ch += f"<span class='chip more'>나머지 {more}종은 사이트에</span>"
         blocks.append(f"<div class='lgrp'><em>하락 주도</em><div class='chips'>{ch}</div></div>")
     return f"<div class='leaders' data-fit='leaders'>{''.join(blocks)}</div>" if blocks else ''
 

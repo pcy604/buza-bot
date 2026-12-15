@@ -166,7 +166,8 @@ def test_leaders_note_is_counted_by_the_renderer_at_every_shrink_level():
             cnt = seg.count("<span class='chip" if tag == 'chip' else "<div class='lrow'>")
             cnt -= 1 if (tag == 'chip' and '사이트에' in seg) else 0
             assert cnt == n[key], f'drop={drop} · 화면 {lab} {cnt} != 계획 {n[key]}'
-            assert f'{short} {cnt}' in note, f'drop={drop} · 보조줄 «{note}» 에 {short} {cnt} 없음'
+            flat = note.replace('\xa0', ' ')
+            assert f'{short} {cnt}' in flat, f'drop={drop} · 보조줄 «{note}» 에 {short} {cnt} 없음'
 
 
 def test_leaders_shows_only_some_names_and_says_so():
@@ -178,7 +179,7 @@ def test_leaders_shows_only_some_names_and_says_so():
     plan = _leaders_plan(v['themes'], v['sectors'], v['stocks'], v['gainers'])
     extra = len(FA_LEAD['gainers']) - plan['gainers']
     if extra > 0:
-        assert f'+{extra}종 사이트에' in html
+        assert f'나머지 {extra}종은 사이트에' in html
         for x in FA_LEAD['gainers'][plan['gainers']:]:
             assert x['name'] not in html, '안 보여 주기로 한 종목이 화면에 있다'
 
@@ -1261,7 +1262,8 @@ def test_the_fall_chips_are_red_and_labelled_as_a_fall():
     assert "<span class='chip dn'>피델릭스" in h
     assert "<span class='chip up'>피델릭스" not in h
     assert C._leaders_note([], [], [], [dict(name='a', ret=1.0)], 0,
-                           losers=[dict(name='b', ret=-1.0)]).endswith('하락 주도 1')
+                           losers=[dict(name='b', ret=-1.0)]
+                           ).replace('\xa0', ' ').endswith('하락 주도 1')
 
 
 def test_the_script_reads_both_sides_when_it_can():
