@@ -41,7 +41,7 @@
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "ABCL": {
-  "last_try": "2026-12-14T05:35:40.142389+00:00",
+  "last_try": "2026-12-15T07:16:15.970924+00:00",
   "fails": 0,
   "last_ok": "2026-11-12T06:05:23.351839+00:00",
   "last_error": "SystemExit: ABCL: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)"
@@ -102,13 +102,13 @@
   "last_ok": "2026-11-18T03:42:01.017509+00:00"
  },
  "SATL": {
-  "last_try": "2026-12-13T23:00:41.063525+00:00",
+  "last_try": "2026-12-14T23:01:41.162433+00:00",
   "last_error": "SystemExit: SATL: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)",
   "fails": 0,
   "last_ok": "2026-11-21T23:10:49.395728+00:00"
  },
  "LMB": {
-  "last_try": "2026-12-13T19:08:49.965129+00:00",
+  "last_try": "2026-12-14T11:04:12.030013+00:00",
   "last_error": "SystemExit: LMB: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)",
   "fails": 0,
   "last_ok": "2026-11-10T06:03:57.729468+00:00"
@@ -153,7 +153,7 @@
   "last_ok": "2026-12-12T11:05:07.568535+00:00"
  },
  "PFE": {
-  "last_try": "2026-12-12T19:06:16.874581+00:00",
+  "last_try": "2026-12-14T19:11:49.567819+00:00",
   "fails": 0,
   "last_ok": "2026-11-21T07:32:18.563652+00:00",
   "last_error": "SystemExit: PFE: 사전 점검에서 차단됨(LLM 호출 0회, 쿼터 소모 없음)"
