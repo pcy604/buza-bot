@@ -387,3 +387,13 @@ def test_spoken_passes_speech_lint():
 def test_real_data(kind):
     s = SC.build(kind=kind)
     assert SC.lint(s) == [], ' | '.join(SC.lint(s))
+
+
+def test_the_total_ceiling_matches_what_lint_actually_allows():
+    """2026-12-15 — 두 울타리가 조용히 어긋나 있었다.
+
+    `lint` 는 컷 수에 비례해 재고(SEC_HI×n + SEC_EXTRA), `TOTAL_HI` 는 손으로 적힌 수였다.
+    5컷짜리 한국판이 린트를 통과하면서 TOTAL_HI 는 넘긴 날이 있었는데 아무도 몰랐다.
+    둘은 같은 것을 재므로 같은 수여야 한다 — 한쪽만 고치면 다시 어긋난다.
+    """
+    assert SC.TOTAL_HI == SC.SEC_HI * 5 + SC.SEC_EXTRA['leaders']

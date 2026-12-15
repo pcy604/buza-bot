@@ -109,13 +109,19 @@ def test_subtitle_font_shrinks_as_lines_grow():
 
     2026-12-07 상한을 52 → 44 로 낮췄다(차니: 자막이 제목보다 커 보인다). 그래서 짧은 문장은
     상한에 걸려 평평하다 — **상한보다 긴 글**에서 줄어드는지를 본다.
+
+    ⚠️ 2026-12-15 — 한 줄 상한을 19 → 23 으로 넓히자 같은 글이 8줄에서 6줄이 되어
+      세로 한도(SUB_H)에 안 걸렸고, 이 검사가 글꼴 계산이 아니라 **표본 길이**를 재고 있었음이
+      드러났다. 줄 수가 세로 한도를 넘도록 표본을 늘린다(넘겨야 글꼴이 줄어든다).
     """
-    from social.card9 import SUB_MAX, _subtitle
+    from social.card9 import SUB_H, SUB_MAX, _subtitle
     short = int(re.search(r'font-size:(\d+)px', _subtitle('짧게 한 줄.')).group(1))
-    longr = int(re.search(r'font-size:(\d+)px',
-                          _subtitle('외국인은 오늘 2.9조원을 샀습니다. 그리고 오른 종목은 81%입니다. '
-                                    '평균은 45%였습니다. 업종은 전선이 가장 셌고 테마는 초전도체가 '
-                                    '앞섰습니다. 내일은 코스피 금요일 종가를 봅니다.')).group(1))
+    _long = _subtitle('외국인은 오늘 2.9조원을 샀습니다. 그리고 오른 종목은 81%입니다. '
+                      '평균은 45%였습니다. 업종은 전선이 가장 셌고 테마는 초전도체가 '
+                      '앞섰습니다. 내일은 코스피 금요일 종가를 봅니다. 신고가는 23종이었고 '
+                      '신저가는 2종이었습니다. 반도체가 지수를 끌어올렸습니다.')
+    assert len(re.findall('<i>', _long)) * 1.34 * short > SUB_H, '표본이 세로 한도를 안 넘는다'
+    longr = int(re.search(r'font-size:(\d+)px', _long).group(1))
     assert short > longr, f'{short} vs {longr}'
     assert short <= 44, f'자막 상한이 제목(58px)에 가깝다: {short}'
 
@@ -1328,3 +1334,66 @@ def test_every_cut_has_a_way_to_meet_its_own_ceiling():
     for c in s.cuts:
         assert c.sec <= SC.SEC_CUT_HI, f'컷({c.key}) {c.sec:.1f}초 — 줄이는 장치가 없다'
     assert not [b for b in SC.lint(s) if '한 컷은' in b], SC.lint(s)
+
+
+# ── 훅의 '왜' — 기사가 아니라 히트맵에서 (2026-12-15 차니 1p) ──────────────────
+def test_the_hook_names_the_sector_that_moved_the_index():
+    """"급락한 경우 그 이유를 간단히 서술하거나, 특징 업종을 간략히 요약" (차니 1p).
+
+    기사 제목에만 기대면 '시장이 주어인 기사' 가 없는 날 훅이 숫자만 읊고 끝난다.
+    히트맵은 매일 있는 우리 산출물이니 거기서 직접 뽑는다 — 시총 가중 기여도 1위 업종.
+    """
+    import social.script as S
+    hm = ([dict(name=f'반{i}', sec='반도체', mc=300.0, ret=-5.0) for i in range(3)]
+          + [dict(name=f'식{i}', sec='음식료', mc=10.0, ret=1.0) for i in range(3)])
+    assert S._driver(hm, -2.7) == '반도체가 지수를 끌어내렸습니다.'
+    assert S._driver(hm, +2.7) == '', '지수가 올랐는데 내린 업종을 범인으로 삼으면 인과가 거꾸로다'
+    # 지수가 사실상 안 움직인 날엔 끈 업종이랄 게 없다
+    assert S._driver(hm, 0.1) == ''
+    # 한 업종에 3종 미만이면 그 종목이 업종을 대변하게 된다 — 말하지 않는다
+    solo = [dict(name='혼자', sec='반도체', mc=900.0, ret=-9.0),
+            dict(name='둘', sec='반도체', mc=900.0, ret=-9.0)]
+    assert S._driver(solo, -2.7) == ''
+    # 고르게 빠진 날 — 어느 업종도 기여도의 30% 를 넘지 못하면 '이 업종이 끌었다' 는 거짓
+    flat = [dict(name=f'{s}{i}', sec=s, mc=100.0, ret=-2.0)
+            for s in ('가', '나', '다', '라', '마') for i in range(3)]
+    assert S._driver(flat, -2.0) == ''
+
+
+def test_the_hook_does_not_say_a_sector_number_the_site_also_says():
+    """컷③(강세·약세 업종)이 사이트 숫자로 업종 등락률을 말한다. 훅이 따로 계산한 값을
+    읊으면 한 영상에 같은 업종의 등락률이 둘이 되고, 출처가 달라 숫자 대조로 못 잡는다."""
+    import re, social.script as S
+    hm = ([dict(name=f'반{i}', sec='반도체', mc=300.0, ret=-5.0) for i in range(3)]
+          + [dict(name=f'식{i}', sec='음식료', mc=10.0, ret=1.0) for i in range(3)])
+    out = S._driver(hm, -2.7)
+    assert out and not re.search(r'\d', out), out
+
+
+def test_a_name_and_its_number_stay_on_one_line():
+    """2026-12-15 차니 (4p) "박스 안에 줄바꿈도 맘에 안들어".
+
+    19자 상한에서는 '반대로 아이티센엔텍' / '12.4% 하락.' 으로 갈렸다 — 종목명과 등락률이
+    다른 줄에 있으면 둘을 눈으로 다시 이어야 한다. 쇼츠에서 그 0.3초가 비싸다.
+    """
+    from social.card9 import _wrap
+    for sen in ('반대로 아이티센엔텍 12.4% 하락.',
+                '바이오비쥬가 45.6% 올랐습니다.',
+                '오른 종목 34%, 평균 아래입니다.',
+                '전체 히트맵은 프로필 링크에서 무료.'):
+        assert _wrap(sen) == [sen], f'한 줄에 들어가야 한다: {_wrap(sen)}'
+
+
+def test_the_subtitle_box_width_is_what_the_browser_actually_reports():
+    """글꼴을 폭에서 거꾸로 계산하므로 **낙관적인 폭 = 넘치는 줄**이다.
+
+    2026-12-15 실측: `.subin` clientWidth = 802px. 전에 적혀 있던 838 은 SAFE 900 에서
+    손으로 뺀 수였고 36px 낙관적이었다 — 23자 한글 한 덩어리(828px)가 넘칠 폭이다.
+    ⚠️ 이 수를 올려 잡으려면 브라우저에서 다시 재고 올릴 것(tests/test_card9.py 가 재는 법).
+    """
+    from social import card9 as C9
+    assert C9.SUB_W <= 802, '브라우저가 보고한 글상자 폭보다 크다'
+    assert C9.SUB_MAX * 36 > C9.SUB_W, '상한 글꼴에서 한 줄이 폭에 안 찬다 — 글자가 작아 보인다'
+    # 가장 긴 줄이 상한에 닿으면 글꼴이 줄어 폭 안에 들어와야 한다
+    fs = min(36, C9.SUB_W / C9.SUB_MAX)
+    assert C9.SUB_MAX * fs <= C9.SUB_W, f'{C9.SUB_MAX}자 × {fs:.0f}px 가 {C9.SUB_W}px 를 넘는다'

@@ -321,7 +321,8 @@ def render(rec: dict, dash_url: str = '') -> str:
         b, t = kr.get('breadth_all') or {}, kr.get('turnover_tn') or {}
         if b:
             tot = b['up'] + b['down'] + b['flat']
-            L += ['', '🌡 <b>시장 폭</b>',
+            # 2026-12-15 — 제목을 '시장 폭' 에서 바꿨다(사이트 카드·쇼츠 컷과 같은 이름으로).
+            L += ['', '🌡 <b>오른 종목 비율</b>',
                   f"{UP} 상승 {b['up']:,} · {DOWN} 하락 {b['down']:,} · {FLAT} 보합 {b['flat']:,} — 상승 {round(b['up'] / tot * 100) if tot else 0}%",
                   f"상한가 {b['limit_up']} · 하한가 {b['limit_down']}"
                   + (' · 거래대금 ' + ' · '.join(f'{k} {v:,.1f}조' for k, v in t.items()) if t else '')]

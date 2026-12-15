@@ -88,7 +88,7 @@ def content_from_rec(rec: dict, photos: list):
     # 2026-11-28 투자 신호등 제거(차니)
     if n.get('ledger'):
         core.append('📒 실전 원장\n' + _plain(n['ledger']))
-    for lab, k in (('📊 시장 폭', 'breadth'), ('💰 돈의 흐름', 'flow'), ('🏷 업종', 'sector'), ('📈 종목', 'stocks')):
+    for lab, k in (('📊 오른 종목 비율', 'breadth'), ('💰 돈의 흐름', 'flow'), ('🏷 업종', 'sector'), ('📈 종목', 'stocks')):
         if n.get(k):
             core.append(f'{lab}\n{_plain(n[k])}')
     hook = f"{TITLE.get(kind, '시황')} {str(date)[5:].replace('-', '/')} — {_plain(n.get('summary'))}"

@@ -72,7 +72,13 @@ SEC_EXTRA = {'leaders': 2.0}
 # 2026-12-05 — 상한 29 → 30. 훅에 **재료 한 줄**이 들어왔고(약한 점 보완), 글로벌 훅인 날은
 #   나스닥·코스피·코스닥 세 지수를 다 말한다(차니: "코스닥은 왜 언급 없는데?").
 #   그 1초가 '숫자만 읊는 영상'과 '왜가 있는 영상'을 가른다.
-TOTAL_LO, TOTAL_HI = 23.0, 30.0        # 5컷 기준(문서·테스트가 쓰는 값)
+# ⚠️ 2026-12-15 — 이 수는 **손으로 적어 두면 `lint` 와 조용히 어긋난다.** 실제로 어긋나 있었다:
+#   `lint` 는 컷 수에 비례해 `SEC_HI * n + SEC_EXTRA` 를 보므로 5컷이면 34.0초까지 통과시키는데,
+#   여기 적힌 30.0 은 문서·테스트·`render` 의 실제 길이 검사가 본다. 12-15 한국판(33.8초)은
+#   린트를 통과하면서 이 상한은 넘긴 상태였다 — 아무도 몰랐다.
+#   그래서 **같은 식에서 뽑는다.** 늘어남을 막는 진짜 울타리는 컷 하나의 천장(SEC_CUT_HI)이다.
+TOTAL_LO = 23.0                        # 목표 하한(문서·테스트가 쓰는 값)
+TOTAL_HI = SEC_HI * 5 + SEC_EXTRA['leaders']   # = 34.0 · `lint` 의 5컷 상한과 같은 수
 
 # 발행 전 금지어 — 개별 종목 매수·매도 권유(유사투자자문). 사실 기술은 허용.
 BAN = re.compile(r'사세요|사야|사라|매수하세요|매수하라|매도하세요|팔아라|파세요|추천|담으|담아|'
@@ -250,6 +256,51 @@ def _heat_note(hm: list, basis: str) -> str:
     return f"시총 상위 {n}종 · 업종 {len(big)}묶음{bs}"
 
 
+def _driver(hm: list, d1) -> str:
+    """지수를 끈 **업종** 한 마디 — 기사가 아니라 우리 히트맵에서 직접 뽑는다.
+
+    ⭐ 2026-12-15 차니 (1p) "급락한 경우 그 이유를 간단히 서술하거나, 특징 업종을 간략히 요약"
+    훅의 '왜' 는 여태 기사 제목(`sources._news`)뿐이었다. 기사는 **남이 쓴 글**이라
+    12-14 에 `[특징주] AI 해킹 우려` 를 지수 재료로 읽는 사고가 났고, 고친 뒤에도
+    '시장이 주어인 기사' 가 없는 날엔 훅이 숫자만 읊고 끝난다.
+    히트맵은 우리 산출물이고 매일 있다 — 시총 가중으로 지수를 가장 많이 끈 업종을 센다.
+
+    기여도 = Σ(시총 × 등락) / Σ(전체 시총). 지수 방향과 **같은 부호**인 업종 중 가장 큰 것.
+    ⚠️ 숫자는 **일부러 말하지 않는다.** 업종 등락률은 컷③(강세·약세 업종)이 사이트 숫자로
+       말한다. 여기서 우리가 따로 계산한 값을 읊으면 한 영상 안에 같은 업종의 등락률이
+       둘이 되고, 숫자 대조(xcheck)가 잡을 수도 없다(출처가 다르니까).
+
+    거르는 조건
+      · 지수가 사실상 안 움직인 날(|d1| < 0.4)은 끈 업종이랄 게 없다.
+      · 3종 미만 업종은 한 종목이 업종을 대변하게 된다 — 뺀다.
+      · 전체 기여도 합의 30% 미만이면 '이 업종이 끌었다' 가 거짓이다(고르게 빠진 날).
+    """
+    if d1 is None or abs(d1) < 0.4:
+        return ''
+    secs = {}
+    for r in hm:
+        mc, ret = float(r.get('mc') or 0), r.get('ret')
+        if mc > 0 and ret is not None:
+            secs.setdefault(str(r.get('sec') or '').strip(), []).append((mc, float(ret)))
+    secs.pop('', None)
+    tot = sum(mc for v in secs.values() for mc, _ in v)
+    if len(secs) < 2 or tot <= 0:
+        return ''
+    contrib = {k: sum(mc * ret for mc, ret in v) / tot for k, v in secs.items() if len(v) >= 3}
+    if not contrib:
+        return ''
+    up = d1 >= 0
+    same = {k: c for k, c in contrib.items() if (c >= 0) == up and abs(c) > 0}
+    if not same:
+        return ''
+    name, c = max(same.items(), key=lambda kv: abs(kv[1]))
+    if abs(c) < 0.30 * sum(abs(x) for x in contrib.values()):
+        return ''
+    if not SP.readable(name):
+        return ''
+    return f"{name}{J.i(name)} 지수를 {'끌어올렸습니다' if up else '끌어내렸습니다'}."
+
+
 # ── 컷 ①  훅 — 질문 + 업종 히트맵 ──────────────────────────────────────────
 # 2026-12-02 차니: 훅에서 **질문형·구어체를 쓰지 않는다**('지금 사도 될까요?' 를 빼라).
 #   사실을 먼저 놓고, 그 사실이 왜 이상한지는 다음 문장이 말한다.
@@ -337,6 +388,10 @@ def cut_hook(fa: dict) -> Cut:
     # ── '왜' 한 줄 (2026-12-05 차니 "약한 점 보완") — 숫자만 읊으면 끝까지 볼 이유가 없다.
     #   ⚠️ **방향이 맞을 때만** 말한다. 급락일에 "증안펀드 기대가 재료였습니다" 는 인과가 거꾸로다.
     #     기사 제목의 동사에서 뽑은 `dir` 로 거른다(sources._news).
+    #   히트맵이 먼저다 — 우리 숫자고 매일 있다. 기사는 그 뒤(없는 날이 많다).
+    _dv = _driver(hm, d1)
+    if _dv:
+        ex.append(_dv)
     _dir = 'up' if (d1 or 0) > 0 else ('down' if (d1 or 0) < 0 else '')
     for _w in (fa.get('news') or [])[:1]:
         c = (_w.get('cause') or '').strip()
@@ -435,7 +490,7 @@ def cut_breadth(fa: dict) -> Cut | None:
         ex.append(f"내린 종목은 {b['down']:,}종입니다." if b.get('down') else
                   f"{b.get('universe', 0):,}종목을 셌습니다.")
     bl = fa.get('basis_label') or '오늘'
-    return Cut('breadth', '시장 폭', _fit_sec(p, ex),
+    return Cut('breadth', '오른 종목 비율', _fit_sec(p, ex),
                big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                big_tone='up' if rate >= 50 else 'down',
                note=_note([f"{b.get('basis_txt') or bl} 기준",

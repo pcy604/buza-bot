@@ -64,12 +64,12 @@ k3 = market.render(KR3)
 assert '52주 신고가 8종' in k3 and '🟢 NHN +6.6%' in k3 and '신규상장 +1.0% 🆕' in k3, k3
 assert '에스텍 +30.0% <i>상한가</i>' in k3 and '상한가 1종: 에스텍' in k3 and '(2.6조)' in k3 and '(3,739억)' in k3, k3
 assert '반도체 기판 <b>+11.2%</b> — 심텍홀딩스' in k3 and '약세 손해보험 -2.5%' in k3, k3
-assert k3.index('시장 폭') < k3.index('52주 신고가') < k3.index('시총 상위 10'), '시장 폭 바로 뒤'
+assert k3.index('오른 종목 비율') < k3.index('52주 신고가') < k3.index('시총 상위 10'), '오른 종목 비율 바로 뒤'
 print('✅ 신고가·특징주·거래대금 상위')
 tnx = market._idx_line({'sym': '^TNX', 'name': '미국 10년물(%)', 'close': 5.12, 'd1': -0.4, 'd5': -1.9}, 'daily')
 assert '5.12% <b>-2bp</b>' in tnx, tnx
 assert market._round_ai('코스피 3.29% 상승, 5일 -4.55%') == '코스피 3.3% 상승, 5일 -4.5%' or '-4.6%' in market._round_ai('5일 -4.55%')
-print('✅ 한국 장 렌더 · 시장 폭·대장주·업종·인사이트·bp·소수 1자리')
+print('✅ 한국 장 렌더 · 오른 종목 비율·대장주·업종·인사이트·bp·소수 1자리')
 
 w = market.render({'kind': 'weekly', 'date': '2026-10-19', 'engine': 'template', 'markdown': '', 'facts': dict(F, kind='weekly')})
 assert '주간 시황' in w and '<b>-6.3%</b> · 1개월 -14.7%' in w and '코스피' in w, w

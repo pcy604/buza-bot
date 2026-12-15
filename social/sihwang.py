@@ -129,7 +129,7 @@ def build_kr(fa: dict | None = None):
          + ('다. ' if rate >= 50 else '에 그쳤다. ')
          + f"52주 신고가를 낸 종목은 {b.get('new_high')}종, 신저가는 {b.get('new_low')}종이다. "
          + (f"거래대금은 {b['turnover']}원이었다." if b.get('turnover') else ''))
-    cards.append(card('시장 폭', 'breadth', t,
+    cards.append(card('오른 종목 비율', 'breadth', t,
                       big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                       big_tone='auto' if rate >= 50 else 'down',
                       short=f"{b['universe']:,}종목 중 {b['up']:,}종이 올랐다. 신고가는 {b.get('new_high')}종이다."))
@@ -285,7 +285,7 @@ def build_daily(fa: dict | None = None):
              f"상승 {b.get('up'):,}종, 하락 {b.get('down'):,}종으로 상승 비율은 {b['rate']:.0f}%다."
              + (f" 주간 52주 신고가는 {hl.get('nh')}종, 신저가는 {hl.get('nl')}종이다."
                 if hl.get('nh') is not None else ''))
-        cards.append(card('시장 폭', 'breadth', t, big=f"{b['rate']:.0f}%",
+        cards.append(card('오른 종목 비율', 'breadth', t, big=f"{b['rate']:.0f}%",
                           big_label=f"{b.get('universe'):,}종목 중 {b.get('up'):,}종 상승",
                           big_tone='up' if b['rate'] >= 50 else 'down',
                           short=f"상승 비율은 {b['rate']:.0f}%다."))
