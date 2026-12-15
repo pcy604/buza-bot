@@ -94,7 +94,11 @@ def _no_network(request, monkeypatch):
 
 # ── ③ 레포에 커밋된 운영 상태 파일을 테스트가 덮지 않게 ─────────────────────
 _STATE = ('job_state.json', 'news_log.json', 'verify_log.json', 'quality_log.json',
-          'earnings_state.json', 'ir_site_state.json', 'deck_quota.json', 'deck_refresh.json')
+          'earnings_state.json', 'ir_site_state.json', 'deck_quota.json', 'deck_refresh.json',
+          # 2026-12-15 추가. 이 목록에 없어서 8일짜리 장애가 났다 — test_kr_watch 가 SEC 응답을
+          #   가짜로 바꾸면서 ir.CIK_CACHE 는 안 바꿔, 가짜 1종짜리 표가 진짜 cik_map.json 에
+          #   쓰이고 그대로 커밋됐다(0227919). 미국 /report 가 전부 "지원할 수 없어요" 가 됐다.
+          'cik_map.json')
 
 
 @pytest.fixture(autouse=True)
