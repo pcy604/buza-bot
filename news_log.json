@@ -1,28 +1,5 @@
 [
  {
-  "at": "2026-12-03T23:00:55+00:00",
-  "ticker": "PFE",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 2,
-  "digest": 1,
-  "links_shown": 2,
-  "chars": 1633,
-  "fallback": false
- },
- {
-  "at": "2026-12-04T07:10:33+00:00",
-  "ticker": "SATL",
-  "lang": "ko",
-  "events": 4,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 3.6,
-  "why": "제공된 보도가 단순 주가 차트 및 재무 정보 페이지 링크로, 보유자가 알아야 할 주요 경영 소식이나 실적 발표가 없습니다."
- },
- {
   "at": "2026-12-04T07:10:34+00:00",
   "ticker": "SATL",
   "stage": "skip",
@@ -1926,6 +1903,29 @@
   "digest": 1,
   "links_shown": 2,
   "chars": 1126,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-15T23:00:38+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 19,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 5.1,
+  "why": ""
+ },
+ {
+  "at": "2026-12-15T23:00:39+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 8,
+  "digest": 2,
+  "links_shown": 6,
+  "chars": 3639,
   "fallback": false
  }
 ]
