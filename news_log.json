@@ -1,72 +1,5 @@
 [
  {
-  "at": "2026-12-03T17:12:12+00:00",
-  "ticker": "373220.KS",
-  "events": 12,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 34.1
- },
- {
-  "at": "2026-12-03T17:15:43+00:00",
-  "ticker": "LLY",
-  "events": 3,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 210.3
- },
- {
-  "at": "2026-12-03T19:01:33+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 57.9,
-  "why": "AXT INC(AXTI)와 관련하여 주가에 직접적인 영향을 미칠 만한 새로운 실적 발표, 계약, 규제 등의 주요 사건은 없고, 단순 컨퍼런스 참가 행사 소식만 있어 추릴 내용이 없습니다."
- },
- {
-  "at": "2026-12-03T19:01:33+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-03T19:03:17+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 15,
-  "result": "ok",
-  "digest": 4,
-  "model": "gemini-3.6-flash",
-  "sec": 103.3,
-  "why": ""
- },
- {
-  "at": "2026-12-03T19:03:18+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 9,
-  "digest": 4,
-  "links_shown": 5,
-  "chars": 3892,
-  "fallback": false
- },
- {
-  "at": "2026-12-03T19:03:38+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 18.8,
-  "why": "주가 등락 외에 실적, 계약, 규제 등 보유자가 알아야 할 실질적인 기업 이벤트 관련 뉴스가 없습니다."
- },
- {
   "at": "2026-12-03T19:03:39+00:00",
   "ticker": "036930.KQ",
   "stage": "skip",
@@ -1906,5 +1839,75 @@
   "result": "error",
   "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
   "sec": 332.9
+ },
+ {
+  "at": "2026-12-15T12:01:48+00:00",
+  "ticker": "SATL",
+  "events": 4,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 241.7
+ },
+ {
+  "at": "2026-12-15T12:04:56+00:00",
+  "ticker": "373220.KS",
+  "events": 4,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 187.1
+ },
+ {
+  "at": "2026-12-15T12:08:05+00:00",
+  "ticker": "089970.KQ",
+  "events": 3,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 187.6
+ },
+ {
+  "at": "2026-12-15T12:08:55+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 21,
+  "result": "ok",
+  "digest": 4,
+  "model": "gemini-3.6-flash",
+  "sec": 49.6,
+  "why": ""
+ },
+ {
+  "at": "2026-12-15T12:08:56+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 9,
+  "digest": 4,
+  "links_shown": 5,
+  "chars": 3863,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-15T12:09:12+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 13,
+  "result": "ok",
+  "digest": 4,
+  "model": "gemini-3.6-flash",
+  "sec": 15.1,
+  "why": ""
+ },
+ {
+  "at": "2026-12-15T12:09:13+00:00",
+  "ticker": "LLY",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 9,
+  "digest": 4,
+  "links_shown": 5,
+  "chars": 3845,
+  "fallback": false
  }
 ]
