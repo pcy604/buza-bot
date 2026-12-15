@@ -1,19 +1,5 @@
 [
  {
-  "at": "2026-12-03T11:02:42+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-03T11:08:02+00:00",
-  "ticker": "LLY",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 319.7
- },
- {
   "at": "2026-12-03T17:12:12+00:00",
   "ticker": "373220.KS",
   "events": 12,
@@ -1904,5 +1890,21 @@
   "ticker": "036930.KQ",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-12-15T11:06:22+00:00",
+  "ticker": "373220.KS",
+  "events": 5,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 351.1
+ },
+ {
+  "at": "2026-12-15T11:11:56+00:00",
+  "ticker": "089970.KQ",
+  "events": 3,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 332.9
  }
 ]
