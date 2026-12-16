@@ -1,44 +1,5 @@
 [
  {
-  "at": "2026-12-04T07:10:59+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-12-04T07:12:24+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 84.6,
-  "why": "수출의 탑 수상 등 단순 행사성 포상 보도로 투자 판단에 중대한 영향을 미치는 사건이 없음"
- },
- {
-  "at": "2026-12-04T07:12:25+00:00",
-  "ticker": "417840.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-04T11:02:10+00:00",
-  "ticker": "373220.KS",
-  "events": 9,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 96.0
- },
- {
-  "at": "2026-12-04T11:08:26+00:00",
-  "ticker": "089970.KQ",
-  "events": 7,
-  "result": "error",
-  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
-  "sec": 375.5
- },
- {
   "at": "2026-12-04T11:11:07+00:00",
   "ticker": "PFE",
   "lang": "ko",
@@ -1921,5 +1882,47 @@
   "ticker": "036930.KQ",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-16T11:04:03+00:00",
+  "ticker": "373220.KS",
+  "events": 13,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 211.3
+ },
+ {
+  "at": "2026-12-16T11:08:15+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 10,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 251.5,
+  "why": "2027년 가이던스 및 ELREXFIO 임상 3상 결과는 이미 알린 내용이며, 나머지는 주가 등락·애널리스트 투자의견 등 제외 대상입니다."
+ },
+ {
+  "at": "2026-12-16T11:08:16+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 10
+ },
+ {
+  "at": "2026-12-16T11:08:40+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 23.6,
+  "why": "실적 발표 관련 옵션 변동성 분석 및 주식 분할 전망 칼럼 외에 실질적인 신규 기업 사건이 없음"
+ },
+ {
+  "at": "2026-12-16T11:08:40+00:00",
+  "ticker": "LLY",
+  "stage": "skip",
+  "events": 2
  }
 ]
