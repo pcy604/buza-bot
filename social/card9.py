@@ -1041,6 +1041,11 @@ def _shot_fit(path):
     try:
         from PIL import Image
         src = Path(path)
+        #   ⭐ 2026-12-16 — `_whole` 은 `shots._stack` 이 "이건 한 조각도 자르지 마라" 로
+        #   붙인 표시다(쌓은 것이 전부 차트·수급·업종 같은 '통째' 카드일 때). 넘치는 몫은
+        #   `_fit_page` 가 전체를 줄여서 낸다 — 자르면 상자가 깨진 것처럼 보인다.
+        if src.stem.endswith('_whole'):
+            return src
         with Image.open(src) as im:
             w, h = im.size
             want = int(w * SHOT_H / SHOT_W)            # 슬롯 비율이면 이 높이

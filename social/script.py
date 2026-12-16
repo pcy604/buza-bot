@@ -568,7 +568,7 @@ def cut_hilo(fa: dict) -> Cut | None:
     # ⚠️ 2026-12-10 — 컷④ 가 '상승 종목 vs 하락 종목' 으로 바뀌면서 **'반대로' 가 두 컷 연속**
     #   으로 나왔다(실측 미국판: 컷③ "반대로 자동차는 약세" / 컷④ "반대로 WOOF 24.3% 하락").
     #   숫자가 붙은 컷④ 쪽이 세다. 컷④ 가 대비를 말하는 날엔 여기선 강한 쪽만 말한다 —
-    #   반대쪽 업종은 화면 카드(`sector_weak`)에 그대로 남는다.
+    #   반대쪽 업종은 화면 카드(`sector` = '업종 강·약' 의 약세 쪽)에 그대로 남는다.
     if other and SP.readable(other[0][0]) and not (fa.get('losers') or []):
         ex.append(f"반대로 {other[0][0]}{J.eun(other[0][0])} {'약세' if lead_up else '강세'}.")
     if alt:

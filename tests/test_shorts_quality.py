@@ -1143,25 +1143,26 @@ def test_stack_fills_the_slot_with_one_more_card_when_there_is_room():
     assert im2.height < room * 0.9, '조각만 남는 장을 억지로 넣었다'
 
 
-def test_page3_boxes_are_whole_even_if_that_means_one_fewer(tmp_path):
-    """2026-12-07 → 2026-12-15 — 약속이 바뀐 자리다. 역사를 같이 남긴다.
+def test_page3_boxes_are_whole_and_none_is_dropped(tmp_path):
+    """2026-12-07 → 12-15 → 12-16. 약속이 두 번 바뀐 자리다. 역사를 같이 남긴다.
 
-    12-07 차니: "첫번째 이미지처럼 박스 하나 더 넣어라, 약세 업종." 그래서 `MIN_N['hilo']=3`
-    으로 **세 칸을 강제**했다. 세 칸을 전폭으로 쌓으면 비율이 1.47(실측: 수급 0.385 ·
-    강세 0.523 · 약세 0.523)이라 자리(1.31)를 넘는다 — 그래서 그 약속은 결국
-    **잘라서** 지켜졌다. 12-15 영상에서 수급은 72%, 약세 업종은 (긴 날) 절반만 남았고
-    차니가 둘 다 짚었다("수급 박스가 약간 짤린 거 아니가" · "약세 업종 박스 잘림").
+    12-07 차니: "박스 하나 더 넣어라, 약세 업종" → `MIN_N['hilo']=3`. 그런데 세 칸은
+    자리(1.31)를 넘어서, 그 약속은 결국 **잘라서** 지켜졌다. 12-15 영상에서 수급은 72%,
+    약세 업종은 절반만 남았고 차니가 둘 다 짚었다.
+    12-15 에 나는 칸을 하나 빼는 쪽을 **혼자 골랐다.** 12-16 차니: "왜 박스 없애고 또
+    니맘대로 만들었냐고" · "박스 잘리면 안 돼지 대안 없어?"
 
-    41%가 없는 상자는 '더 있음' 이 아니라 '깨짐' 으로 읽힌다. 그래서 지금의 약속은
-    **들어가는 만큼만 온전히**다: 수급 카드는 자르지 않고(NO_CROP — 자르면 '개인' 줄이
-    날아간다), 모자라면 칸을 하나 뺀다. 약세 업종은 자막이 말한다("반대로 X는 약세").
-
-    ⏭ 세 칸이 돌아오려면 수급 카드가 비율 0.22 쯤이어야 한다. 같은 날 그 카드를 차트로
-      바꿨는데(차니 3p 요청) 실측은 0.385 → **0.543 으로 커졌다** — 추이 세 줄이 글자 두 줄보다
-      높다. 이 길로는 안 돌아온다.
+    12-16 의 답은 자르기도 빼기도 아니다 — **사이트에서 강세·약세 업종을 한 상자로 합쳤다**
+    (`업종 강·약`, 행 수 5+5 그대로). 실측(ui_home 이 만드는 HTML 을 430px 로 띄워 잼):
+    수급 0.498 + 합본 0.760 + 간격 0.018 = **1.276 < 자리 1.306.** 두 칸이 온전히 들어간다.
+    그래도 넘치는 날을 위해 `_stack` 은 '전부 통째 카드' 면 이름에 `_whole` 을 붙이고,
+    `card9._shot_fit` 은 그걸 **자르지 않는다**(넘치는 몫은 `_fit_page` 가 전체를 줄여서 낸다).
     """
     from PIL import Image
 
+    import pathlib
+
+    from social import card9 as C
     from social import shots as S
 
     def mk(n, h):
@@ -1170,15 +1171,21 @@ def test_page3_boxes_are_whole_even_if_that_means_one_fewer(tmp_path):
         return str(q)
 
     W = 1290
-    keys = ['flow', 'sector_strong', 'sector_weak', 'theme']
-    for scale in (1.0, 1.2, 1.35):
-        ps = [mk(f'f{scale}', int(W * 0.385 * scale)), mk(f's{scale}', int(W * 0.523 * scale)),
-              mk(f'k{scale}', int(W * 0.523 * scale)), mk(f'j{scale}', int(W * 0.40 * scale))]
-        with Image.open(S._stack(tmp_path, 'hilo', ps, keys)) as im:
-            r = im.height / im.width
-        # 자리를 넘기면 `card9._shot_fit` 이 **아래를 더 잘라** 맨 아래 상자가 깨진다
-        assert r <= S.TARGET * 1.001, f'x{scale}: 자리를 {r / S.TARGET - 1:.0%} 넘겼다'
-        assert r / S.TARGET >= 0.68, f'x{scale}: 자리의 {r / S.TARGET:.0%}만 쓴다'
+    keys = ['flow', 'sector', 'theme']
+    for scale in (1.0, 1.2, 1.35):            # 내용이 길어지는 날까지
+        ps = [mk(f'f{scale}', int(W * 0.498 * scale)), mk(f's{scale}', int(W * 0.760 * scale)),
+              mk(f'j{scale}', int(W * 0.40 * scale))]
+        out = S._stack(tmp_path, 'hilo', ps, keys)
+        with Image.open(out) as im:
+            r, h = im.height / im.width, im.height
+        #   ① 두 칸은 반드시 들어간다 — 합친 높이가 둘의 합보다 작으면 뭔가 잘린 것이다
+        need = (0.498 + 0.760) * scale * W + W * 0.018
+        assert h >= need * 0.999, f'x{scale}: 두 칸을 다 넣지 않았다({h} < {need:.0f})'
+        #   ② 전부 통째 카드이므로 `_shot_fit` 이 손대지 않는다
+        assert pathlib.Path(out).stem.endswith('_whole'), f'x{scale}: _whole 표시가 없다'
+        assert str(C._shot_fit(out)) == str(out), f'x{scale}: 통째 합성물을 잘랐다'
+        #   ③ 자리를 넘기면 `_fit_page` 가 줄인다 — 넘치는 양이 터무니없지는 않은지만 본다
+        assert r <= S.TARGET * 1.35, f'x{scale}: 자리를 {r / S.TARGET - 1:.0%} 넘겼다'
 
 
 def test_no_workflow_can_ship_the_scrapped_old_shorts():
@@ -1451,7 +1458,7 @@ def test_no_box_is_left_showing_less_than_most_of_itself(tmp_path):
     """
     from social import shots as S
     assert S.TAIL_MIN >= 0.70, '꼬리를 이보다 많이 자르면 상자가 깨져 보인다'
-    keys = ['flow', 'sector_strong', 'sector_weak', 'theme']
+    keys = ['flow', 'sector', 'theme']
     paths = [_fake_card(tmp_path, k, a) for k, a in zip(keys, [0.49, 0.49, 0.49, 0.50])]
     out = S._stack(tmp_path, 'hilo', paths, keys)
     from PIL import Image
@@ -1468,12 +1475,22 @@ def test_the_overflow_allowance_is_not_spent_when_the_top_cannot_shrink(tmp_path
     맨 위가 못 줄어드는 날(차트·수급)에는 그 빚이 전부 맨 아래 한 장에 몰린다 —
     12-15 에 약세 업종이 59%만 남은 경로가 이것이었다. 그런 날은 여유를 쓰지 않는다.
     """
+    import pathlib
+
     from social import shots as S
     from PIL import Image
-    keys = ['flow', 'sector_strong', 'sector_weak']
+    keys = ['flow', 'sector']
     paths = [_fake_card(tmp_path, k, 0.49) for k in keys]
     with Image.open(S._stack(tmp_path, 'hilo', paths, keys)) as im:
         assert im.height / im.width <= S.TARGET * 1.001
+    #   2026-12-16 — 통째 카드만 쌓였는데 그래도 넘치는 날: 자르지 않고 **작게** 낸다.
+    #   (전에는 이 경우에도 `_shot_fit` 이 아래를 잘라 상자가 깨졌다.)
+    big = [_fake_card(tmp_path, k + '_big', 0.75) for k in keys]
+    out = S._stack(tmp_path, 'hilo', big, keys)
+    assert pathlib.Path(out).stem.endswith('_whole'), '통째 카드만 쌓았는데 표시가 없다'
+    with Image.open(out) as im:
+        assert im.height / im.width > S.TARGET, '넘치는데도 자리에 맞췄다 — 잘랐다는 뜻'
+        assert im.height >= (0.75 * 2) * im.width * 0.999, '두 장 중 하나가 잘렸다'
     # 맨 위가 랭킹 카드면 ②가 거기서 떼므로 여유를 써도 된다(옛 동작 유지)
     keys2 = ['bigcap', 'losers', 'theme']
     p2 = [_fake_card(tmp_path, k, 0.55) for k in keys2]
