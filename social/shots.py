@@ -223,14 +223,19 @@ def reconcile(fa: dict, seen: dict) -> dict:
             else:
                 rows = [(got[0], got[1])]
             fa = dict(fa, **{fld: rows})
-    # 수급 — 재료가 비어 있을 때만 채운다(화면에서 읽은 값이 유일한 출처가 된다).
-    #   이게 없으면 컷③ 이 "오늘 돈이 몰린 업종이 뚜렷했습니다" 라는 군말로 열린다.
+    # 수급 — 업종·테마와 **똑같이** 화면 값으로 덮는다.
+    #   ⚠️ 2026-12-16 — 전에는 '재료가 비어 있을 때만' 채웠다. 그래서 12-15 컷③ 은
+    #   카드에 '외국인 -2.7조' 가 큼직하게 찍힌 채로 "외국인은 2.8조원을 팔았습니다" 라고
+    #   말했다(둘 다 12-15·코스피+코스닥인데 원천이 달라 끝자리가 갈렸다). 보는 사람에게
+    #   0.1조는 '둘 중 하나는 틀렸다' 는 신호다. 화면이 정본이다 — 이 파일이 있는 이유.
     fg = seen.get('flow_fgn')
-    if fg and not (fa.get('flow_today') or {}).get('외국인'):
+    if fg:
         amt = fg[1]
         txt = f"{amt / 1e4:+.1f}조" if abs(amt) >= 1e4 else f"{amt:+,.0f}억"
+        was = ((fa.get('flow_today') or {}).get('외국인') or [None, None])[1]
         fa = dict(fa, flow_today=dict(fa.get('flow_today') or {}, 외국인=[amt, txt]))
-        chg.append(f'수급(외국인): 화면에서 {txt}')
+        if txt != was:
+            chg.append(f'수급(외국인): {was or "(비어 있음)"} → {txt}')
     gn = list(fa.get('gainers') or [])
     got = _pair('gainer', (gn[0] or {}).get('name') if gn else None)
     if got:

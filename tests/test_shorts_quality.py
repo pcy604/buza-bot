@@ -1005,9 +1005,13 @@ def test_the_voice_takes_its_numbers_from_the_screen_when_the_facts_are_empty():
     # 조 단위도 사람이 쓰는 대로
     big = S.reconcile(base, {'flow_fgn': ('외국인', 29000.0)})
     assert '2.9조' in SC.cut_hilo(big).say
-    # 재료에 이미 있으면 덮지 않는다 — 화면 읽기는 **빈 칸을 메우는 것**이지 덮어쓰기가 아니다
+    #   ⚠️ 2026-12-16 — 여기엔 '재료에 이미 있으면 덮지 않는다' 가 적혀 있었다. 12-15 실물이
+    #   그 규칙을 뒤집었다: 카드에 '외국인 -2.7조' 가 큼직하게 찍힌 채로 음성은 "2.8조원을
+    #   팔았습니다" 라고 말했다(둘 다 12-15·코스피+코스닥인데 원천이 달라 끝자리가 갈렸다).
+    #   보는 사람에게 0.1조 차이는 '둘 중 하나는 틀렸다' 는 신호다. 업종·테마가 이미 그렇듯
+    #   **화면이 정본**이다 — 빈 칸 메우기가 아니라 덮어쓰기.
     had = dict(base, flow_today={'외국인': [100.0, '+100억']})
-    assert '100억' in SC.cut_hilo(S.reconcile(had, {'flow_fgn': ('외국인', 9999.0)})).say
+    assert '9,999억' in SC.cut_hilo(S.reconcile(had, {'flow_fgn': ('외국인', 9999.0)})).say
 
 
 # 카드(hm-box h5)가 아니라 구역·클립으로 잡는 캡처 키 — CARDS 에 없는 게 정상이다

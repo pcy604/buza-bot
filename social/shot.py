@@ -202,45 +202,68 @@ def _save(loc, out: Path, pad=10):
 #   **읽는 시점이 다르다**(리포트 재료는 새로 뽑고, 사이트는 배포된 산출물을 본다).
 #   필드 이름을 맞추는 걸로는 못 막는다 — 같은 DOM 에서 읽어야 100% 같다.
 READ_BOX = {
-    'theme':      '테마 등락',
-    'sector_up':  '업종 등락',
-    'sector_dn':  '업종 등락',
-    'gainer':     '상승 상위',
+    #        (카드 제목, 묶음)  — 묶음은 카드 안 '강세'/'약세' 머리말. None 이면 묶음이 없는 카드.
+    'theme':      ('테마 등락', '강세'),
+    'sector_up':  ('업종 등락', '강세'),
+    'sector_dn':  ('업종 등락', '약세'),
+    'gainer':     ('상승 상위', None),
     # 2026-12-02 — 컷③ 음성이 "오늘 돈이 몰린 업종이 뚜렷했습니다" 라는 **군말**로 나갔다.
-    #   화면에는 '코스피 외국인 +7,828억' 이 또렷이 있는데 재료 쪽 flow_today 가 비어 있어서다.
+    #   화면에는 외국인 순매수 금액이 또렷이 있는데 재료 쪽 flow_today 가 비어 있어서다.
     #   화면에 있는 숫자를 화면에서 읽어 쓴다 — 그게 이 파일이 존재하는 이유다.
-    'flow':       '수급 — 투자자별 매매',
+    'flow':       ('수급 — 투자자별 매매', None),
 }
-# '코스피 외국인 +7,828억 · 외국인 5일 …' → ('코스피 외국인', +7828, '억')
-_FLOW = re.compile(r'코스피\s*외국인\s*([+-][\d,]+)\s*(억|조)')
-# '<b>이름</b> +7.2% <em>12/15종 상승</em>' → ('고체산화물 연료전지', 7.2)
-_ROW = re.compile(r'^\s*(.+?)\s+([+-]\d+(?:\.\d+)?)%', re.M)
+#   ⭐ 2026-12-16 — 전에는 `코스피 외국인 +7,828억` 을 찾았다. 그 문구는 수급 카드 개편으로
+#   **닫힌 <details> 안으로 들어갔고**, 닫힌 details 의 글자는 `inner_text()` 에 나오지 않는다.
+#   그래서 flow_fgn 이 조용히 사라져, 카드는 '-2.7조' 인데 자막은 '2.8조원' 이라고 말했다(실측).
+#   이제 차트 줄(`외국인 / 막대 / -2.7조`, 코스피+코스닥 합산 당일)을 읽는다 — 화면에 **크게
+#   찍힌 바로 그 숫자**라 자막과 어긋날 수가 없다. 소수점(`-2.7조`)이 붙는다.
+_FLOW = re.compile(r'외국인\s*([+-][\d,]+(?:\.\d+)?)\s*(억|조)')
+#   집계 카드(업종·테마·상승 상위)의 줄을 **구조로** 읽는다. 한 줄을 통째로 정규식에 넣으면
+#   보조문구가 이름에 섞인다 — 2026-12-16 실측 '전자결제 10/12종 상승 · 쿠콘·갤럭시아머니트리'.
+#   (옛 정리 정규식은 `\d+종` 만 떼어 `10/12종` 을 못 잡았다.)
+#   줄 모양은 `_sec_rows` · `_rank_box` 가 같다: <span>이름 <em>보조</em></span><span>±N%</span>.
+_ROWS_JS = """el => {
+  let grp = '';
+  const out = [];
+  for (const ch of el.children) {
+    if (ch.classList.contains('hm-sep')) { grp = ch.textContent.trim(); continue; }
+    const r = ch.matches('details.hm-det') ? ch.querySelector(':scope > summary')
+            : (ch.classList.contains('hm-row') ? ch : null);
+    if (!r) continue;
+    const sps = [...r.querySelectorAll(':scope > span')];
+    if (sps.length < 2) continue;
+    const c = sps[0].cloneNode(true);
+    c.querySelectorAll('em, i').forEach(x => x.remove());
+    const m = (sps[sps.length - 1].textContent || '').match(/([+-]\d+(?:\.\d+)?)%/);
+    if (m) out.push({grp: grp, name: c.textContent.replace(/[\s\u00a0\u00b7\u25b6]+$/, '').trim(),
+                     ret: parseFloat(m[1])});
+  }
+  return out;
+}"""
 
 
 def read_facts(p) -> dict:
     """지금 화면의 카드에서 1위 이름·등락률을 읽는다. 못 읽은 항목은 빠진다."""
-    out = {}
-    for key, title in READ_BOX.items():
+    out, rows = {}, {}
+    for key, (title, grp) in READ_BOX.items():
         try:
-            if key == 'flow':
-                loc = p.locator('div.hm-box').filter(has_text=title).first
-                if loc.count():
-                    m = _FLOW.search(loc.inner_text(timeout=5_000))
-                    if m:
-                        v = float(m.group(1).replace(',', '')) * (1e4 if m.group(2) == '조' else 1)
-                        out['flow_fgn'] = ('외국인', v)       # 단위: 억원
-                continue
             loc = p.locator('div.hm-box').filter(has_text=title).first
             if not loc.count():
                 continue
-            txt = loc.inner_text(timeout=5_000)
-            body = txt.split('\n', 1)[1] if '\n' in txt else ''
-            m = _ROW.search(body)
-            if m:
-                # '전력기기 18종 · LS ELECTRIC·효성중공업 ▶' → '전력기기'
-                #   업종 줄은 이름 뒤에 종목 수와 대장주가 붙는다. 테마·상승 상위는 이름뿐이다.
-                nm = re.sub(r'\s+\d+종\b.*$', '', m.group(1)).strip(' ·▶')
-                out[key] = (nm, float(m.group(2)))
+            if key == 'flow':
+                m = _FLOW.search(loc.inner_text(timeout=5_000))
+                if m:
+                    v = float(m.group(1).replace(',', '')) * (1e4 if m.group(2) == '조' else 1)
+                    out['flow_fgn'] = ('외국인', v)       # 단위: 억원
+                continue
+            if title not in rows:
+                rows[title] = loc.evaluate(_ROWS_JS)
+            #   ⚠️ 2026-12-16 — 강세·약세가 **한 카드**로 합쳐졌다. 묶음을 보지 않으면
+            #   sector_dn 이 카드 첫 줄(= 강세 1위)을 집어, 약세 업종 자리에 '정밀기기 +4.5%'
+            #   가 들어간다(실측). 묶음이 비어 있으면 묶음 없는 카드이므로 그대로 쓴다.
+            hit = [r for r in rows[title] if (not grp) or r['grp'] == grp]
+            if hit:
+                out[key] = (hit[0]['name'], float(hit[0]['ret']))
         except Exception as e:
             print(f'[화면 읽기 실패 {key}] {type(e).__name__}: {e}', file=sys.stderr)
     return out
