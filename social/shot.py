@@ -218,11 +218,22 @@ READ_BOX = {
 #   이제 차트 줄(`외국인 / 막대 / -2.7조`, 코스피+코스닥 합산 당일)을 읽는다 — 화면에 **크게
 #   찍힌 바로 그 숫자**라 자막과 어긋날 수가 없다. 소수점(`-2.7조`)이 붙는다.
 _FLOW = re.compile(r'외국인\s*([+-][\d,]+(?:\.\d+)?)\s*(억|조)')
+#   ⭐ 2026-12-16 — 기관도 같이 읽는다. 전에는 외국인만 읽어서 `shots.reconcile` 이 외국인만
+#   화면 값으로 덮었고, 기관은 재료(스냅샷) 값이 그대로 남았다. 그래서 컷③ 한 장 안에서
+#   카드는 `기관 +1,444억`(화면) · 아래 캡션은 `기관 +2,154억`(스냅샷) 이라고 말했다(실측).
+#   한 화면에 두 출처가 섞이면 보는 사람에겐 둘 중 하나가 틀린 것이다.
+_FLOW_INST = re.compile(r'기관\s*([+-][\d,]+(?:\.\d+)?)\s*(억|조)')
+_FLOW_RETL = re.compile(r'개인\s*([+-][\d,]+(?:\.\d+)?)\s*(억|조)')
+
+
+def _amt(m) -> float:
+    """정규식 짝 → 억원."""
+    return float(m.group(1).replace(',', '')) * (1e4 if m.group(2) == '조' else 1)
 #   집계 카드(업종·테마·상승 상위)의 줄을 **구조로** 읽는다. 한 줄을 통째로 정규식에 넣으면
 #   보조문구가 이름에 섞인다 — 2026-12-16 실측 '전자결제 10/12종 상승 · 쿠콘·갤럭시아머니트리'.
 #   (옛 정리 정규식은 `\d+종` 만 떼어 `10/12종` 을 못 잡았다.)
 #   줄 모양은 `_sec_rows` · `_rank_box` 가 같다: <span>이름 <em>보조</em></span><span>±N%</span>.
-_ROWS_JS = """el => {
+_ROWS_JS = r"""el => {
   let grp = '';
   const out = [];
   for (const ch of el.children) {
@@ -251,10 +262,16 @@ def read_facts(p) -> dict:
             if not loc.count():
                 continue
             if key == 'flow':
-                m = _FLOW.search(loc.inner_text(timeout=5_000))
+                txt = loc.inner_text(timeout=5_000)
+                m = _FLOW.search(txt)
                 if m:
-                    v = float(m.group(1).replace(',', '')) * (1e4 if m.group(2) == '조' else 1)
-                    out['flow_fgn'] = ('외국인', v)       # 단위: 억원
+                    out['flow_fgn'] = ('외국인', _amt(m))        # 단위: 억원
+                mi = _FLOW_INST.search(txt)
+                if mi:
+                    out['flow_inst'] = ('기관', _amt(mi))        # 단위: 억원
+                mr = _FLOW_RETL.search(txt)
+                if mr:
+                    out['flow_retl'] = ('개인', _amt(mr))        # 단위: 억원
                 continue
             if title not in rows:
                 rows[title] = loc.evaluate(_ROWS_JS)

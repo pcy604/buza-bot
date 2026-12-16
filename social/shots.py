@@ -228,14 +228,37 @@ def reconcile(fa: dict, seen: dict) -> dict:
     #   카드에 '외국인 -2.7조' 가 큼직하게 찍힌 채로 "외국인은 2.8조원을 팔았습니다" 라고
     #   말했다(둘 다 12-15·코스피+코스닥인데 원천이 달라 끝자리가 갈렸다). 보는 사람에게
     #   0.1조는 '둘 중 하나는 틀렸다' 는 신호다. 화면이 정본이다 — 이 파일이 있는 이유.
-    fg = seen.get('flow_fgn')
-    if fg:
-        amt = fg[1]
-        txt = f"{amt / 1e4:+.1f}조" if abs(amt) >= 1e4 else f"{amt:+,.0f}억"
-        was = ((fa.get('flow_today') or {}).get('외국인') or [None, None])[1]
-        fa = dict(fa, flow_today=dict(fa.get('flow_today') or {}, 외국인=[amt, txt]))
-        if txt != was:
-            chg.append(f'수급(외국인): {was or "(비어 있음)"} → {txt}')
+    #   ⚠️ 2026-12-16 — 전에는 **외국인만** 덮었다. 그래서 기관은 재료(스냅샷 마감 확정치)
+    #   값이 그대로 남아, 컷③ 한 장 안에서 카드는 `기관 +1,444억`(화면) · 아래 캡션은
+    #   `기관 +2,154억`(스냅샷) 이라고 말했다(실측). 한 화면에 두 출처가 섞이면 보는 사람에겐
+    #   둘 중 하나가 틀린 것이다 — **주체를 통째로** 화면에 맞춘다. 화면에서 못 읽은 주체는
+    #   **지운다**. 빈칸은 틀린 숫자보다 낫고, 대본이 알아서 그 주체를 말하지 않는다.
+    fl_seen = {k: seen.get(v) for k, v in
+               (('외국인', 'flow_fgn'), ('기관', 'flow_inst'), ('개인', 'flow_retl'))}
+    if fl_seen['외국인']:
+        ft, moved = dict(fa.get('flow_today') or {}), False
+        for who, got in fl_seen.items():
+            was = (ft.get(who) or [None, None])[1]
+            if got:
+                amt = got[1]
+                txt = f"{amt / 1e4:+.1f}조" if abs(amt) >= 1e4 else f"{amt:+,.0f}억"
+                ft[who] = [amt, txt]
+                if txt != was:
+                    chg.append(f'수급({who}): {was or "(비어 있음)"} → {txt}')
+                    moved = True
+            elif who in ft:
+                ft.pop(who)
+                chg.append(f'수급({who}): {was} → (화면에 없어 지움)')
+                moved = True
+        #   ⚠️ **기타는 잔차다** — `-(개인+외국인+기관)`. 다른 주체를 화면 값으로 갈아 끼웠는데
+        #   기타만 재료에서 계산된 값으로 남으면 셈이 안 맞는다(실측: 외국인 -8,617·기관 +1,444·
+        #   개인 +37 인데 기타는 +9,232 — -9,320/+2,154 로 낸 잔차였다). 화면에는 기타가 없으니
+        #   다시 계산할 수도 없다. 그래서 **무엇이든 바뀌었으면 기타는 지운다.**
+        #   화면과 재료가 같아지면(= 사이트가 마감 확정치를 보면) 아무것도 안 바뀌어 기타가 남는다.
+        if moved and '기타' in ft:
+            ft.pop('기타')
+            chg.append('수급(기타): 잔차라 다른 주체가 바뀌면 못 쓴다 → 지움')
+        fa = dict(fa, flow_today=ft)
     gn = list(fa.get('gainers') or [])
     got = _pair('gainer', (gn[0] or {}).get('name') if gn else None)
     if got:

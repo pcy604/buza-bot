@@ -410,6 +410,26 @@ def _creed(rows: list) -> str:
     return f"<div class='creed'>{li}</div>" if li else ''
 
 
+def _basis_chip(basis: str = '') -> str:
+    """칩이 **어느 날 종가로** 내려진 판정인지 — 요일을 읽어서 적는다.
+
+    ⚠️ 2026-12-16 — 컷⑤ 가 `칩 = 금요일(12-15) 판정` 으로 나갔다. 12-15 는 **화요일**이다.
+    규칙이 금요일 종가로 판정하는 것은 맞지만, 계획표가 늘 금요일에 만들어지지는 않는다
+    (이번엔 화요일에 월요일 종가로 만들어졌다). '금요일' 을 글자 그대로 박아 두고 날짜만
+    갈아 끼우니 거짓말이 됐다 — `sources.basis_label` 과 같은 판단이다.
+    금요일이면 `금요일(12-11)`, 아니면 `12-15(화) 종가` 라고 적는다.
+    """
+    t = str(basis or '')[:10]
+    if len(t) != 10:
+        return '금요일 종가'
+    try:
+        import datetime as _dt
+        w = '월화수목금토일'[_dt.date.fromisoformat(t).weekday()]
+    except Exception:
+        return f'{t[5:]} 종가'
+    return f'금요일({t[5:]})' if w == '금' else f'{t[5:]}({w}) 종가'
+
+
 def _gauge(rows: list, lbl: str = '5주선', basis: str = '') -> str:
     """오늘 종가와 주봉 기준선 거리 + **확정 판정**.
 
@@ -421,8 +441,7 @@ def _gauge(rows: list, lbl: str = '5주선', basis: str = '') -> str:
     if not rs:
         return ''
     mx = max(abs(r['gap']) for r in rs) or 1
-    bs = f"({_esc(str(basis)[5:] or str(basis))})" if basis else ''
-    out = [f"<div class='gauge'>막대 = 오늘 {_esc(lbl)} 거리 · 칩 = 금요일{bs} 판정</div>"]
+    out = [f"<div class='gauge'>막대 = 오늘 {_esc(lbl)} 거리 · 칩 = {_esc(_basis_chip(basis))} 판정</div>"]
     for i, r in enumerate(rs):
         g = float(r['gap'])
         cls = 'up' if g >= 0 else 'dn'
