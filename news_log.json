@@ -1,68 +1,5 @@
 [
  {
-  "at": "2026-12-04T19:06:20+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 15.0,
-  "why": ""
- },
- {
-  "at": "2026-12-04T19:06:22+00:00",
-  "ticker": "417840.KQ",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 0,
-  "digest": 1,
-  "links_shown": 0,
-  "chars": 546,
-  "fallback": false
- },
- {
-  "at": "2026-12-04T19:08:14+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 12,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 112.1,
-  "why": "단순 주가 등락 및 업계 일반론 기사뿐이며, 기존 소송 건 외에 투자자가 알아야 할 신규 중요 경영 사건이 없습니다."
- },
- {
-  "at": "2026-12-04T19:08:15+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 12
- },
- {
-  "at": "2026-12-04T19:08:38+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 9,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 22.3,
-  "why": ""
- },
- {
-  "at": "2026-12-04T19:08:39+00:00",
-  "ticker": "089970.KQ",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 8,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 2174,
-  "fallback": false
- },
- {
   "at": "2026-12-04T23:00:38+00:00",
   "ticker": "373220.KS",
   "lang": "ko",
@@ -1935,6 +1872,69 @@
   "digest": 1,
   "links_shown": 6,
   "chars": 2422,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-16T23:05:11+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 265.2,
+  "why": "단순 연말 업계 결산 기획 기사와 일일 매매 동향 외에 주요 경영·투자 관련 뉴스가 없음"
+ },
+ {
+  "at": "2026-12-16T23:05:12+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-16T23:06:36+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 11,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 82.3,
+  "why": ""
+ },
+ {
+  "at": "2026-12-16T23:06:37+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 6,
+  "digest": 1,
+  "links_shown": 6,
+  "chars": 3323,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-16T23:06:42+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 3,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 4.7,
+  "why": ""
+ },
+ {
+  "at": "2026-12-16T23:06:43+00:00",
+  "ticker": "LLY",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 1,
+  "digest": 1,
+  "links_shown": 1,
+  "chars": 1131,
   "fallback": false
  }
 ]
