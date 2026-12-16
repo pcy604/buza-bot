@@ -483,6 +483,9 @@ def cut_breadth(fa: dict) -> Cut | None:
     if nh is not None and nl is not None:
         # '주간 52주' 는 **화면 카드 제목이 그대로 말한다**('주간 52주 신고가 · 신저가').
         #   말에서 빼야 종목 수가 한도에 밀려 사라지지 않는다(2026-12-02).
+        #  2026-12-16 #3 — 여기서는 '주간' 을 붙이지 않는다. 두 글자가 늘면 `_fit_sec` 한도에
+        #  밀려 **종목 수가 통째로 사라진다**(실측). 주간이라는 사실은 화면 카드 제목
+        #  ('주간 52주 신고가 · 신저가')과 아래 보조줄이 말한다 — 2026-12-02 와 같은 판단.
         ex.append(f"신저가 {nl}종." if nl > nh else f"신고가 {nh}종.")
         wk = hl.get('nl_over_nh_weeks')
         ex.append(f"신저가 우위 {wk}주째." if (nl > nh and wk) else f"신고가 {nh}종.")
@@ -496,7 +499,10 @@ def cut_breadth(fa: dict) -> Cut | None:
                note=_note([f"{b.get('basis_txt') or bl} 기준",
                            (f'최근 {len(bh)}거래일 상승 비율' if len(bh) >= 10
                             else (f'상승 비율 기록 {len(bh)}일째' if bh else '오늘 분포')),
-                           f"신고가 {nh} · 신저가 {nl}" if nh is not None else ''], limit=52),
+                           #  2026-12-16 #3 — 컷②는 **주간**(주봉 확정), 컷⑤는 **일간**(오늘)이다.
+                           #  둘 다 '신고가' 라고만 적어 같은 것의 다른 값으로 읽혔다
+                           #  (2컷 28 · 5컷 9). 어느 기간인지 보조줄에 적는다.
+                           f"주간 신고가 {nh} · 신저가 {nl}" if nh is not None else ''], limit=52),
                viz=(dict(type='b30', rows=bh) if len(bh) >= 10 else
                     dict(type='stack', up=b['up'], flat=b.get('flat') or 0, down=b['down'])))
 
@@ -755,7 +761,9 @@ def cut_rule(fa: dict) -> Cut:
     say = (p + ' ' + CTA).strip()
     return Cut('rule', '내 규칙과 내일', say,
                big={'open': '매수 가능', 'closed': '매수 중지', 'partial': '부분 허용'}.get(g['state'], '판정 불가'),
-               big_label=(f"주봉 {lbl} · {_bs} 금요일 종가 확정" if (_bs := (g.get('basis') or g.get('made') or ''))
+               #  2026-12-16 #4 — '금요일' 을 글자로 박아 두고 날짜만 갈아 끼우던 자리.
+               #  12-14(월) 이 '금요일 종가 확정' 으로 나갔다. 요일은 SRC.basis_label 이 읽는다.
+               big_label=(f"주봉 {lbl} · {SRC.basis_label(_bs)}" if (_bs := (g.get('basis') or g.get('made') or ''))
                           else f"주봉 {lbl} 기준 · 이번 주 계획표 없음"),
                big_tone='flat',      # 등락이 아니다 — 부호 색을 칠하면 뜻이 뒤집힌다
                note=_note([flip_s, tomorrow_point(fa),

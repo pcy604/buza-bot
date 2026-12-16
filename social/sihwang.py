@@ -124,16 +124,28 @@ def build_kr(fa: dict | None = None):
     rate = b.get('rate') or 0
     head = ('지수보다 넓은 것은 폭이다.' if rate >= 60 else
             '지수보다 무거운 것은 폭이다.' if rate <= 40 else '지수와 폭이 갈렸다.')
+    #  2026-12-16 #5 — 분모는 **전 종목(보합 포함)** 하나다. 보합 수를 같이 적어, 상승과
+    #  하락을 더해 100 이 안 되는 까닭이 화면에 보이게 한다(전에는 하락을 '100-상승' 으로
+    #  빼서 만들어 보합 46종이 하락으로 둔갑했다).
+    #  #3 — 신고가는 **종가 기준**이 머릿수다. 장중에만 찍고 밀린 종목은 따로 적는다
+    #  (12-16 '신고가 9종' 에 안랩 -10.9% · 라온시큐어 -13.4% 가 섞여 있었다).
+    _dn = b.get('down_rate')
+    _rev = b.get('new_high_reversed')
     t = (f"{head} {b.get('basis', '시총 상위')} {b['universe']:,}종목 가운데 "
-         f"상승 {b['up']:,}종, 하락 {b['down']:,}종으로 상승 비율은 {rate:.0f}%"
+         f"상승 {b['up']:,}종, 하락 {b['down']:,}종, 보합 {b.get('flat') or 0:,}종으로 상승 비율은 {rate:.0f}%"
          + ('다. ' if rate >= 50 else '에 그쳤다. ')
-         + f"52주 신고가를 낸 종목은 {b.get('new_high')}종, 신저가는 {b.get('new_low')}종이다. "
+         + (f"하락 비율은 {_dn:.0f}%다. " if _dn is not None else '')
+         + f"종가 기준 52주 신고가는 {b.get('new_high')}종, 신저가는 {b.get('new_low')}종이다. "
+         + (f"장중에 신고가를 찍고 밀린 종목이 {_rev}종 더 있다. " if _rev else '')
          + (f"거래대금은 {b['turnover']}원이었다." if b.get('turnover') else ''))
     cards.append(card('오른 종목 비율', 'breadth', t,
                       big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                       big_tone='auto' if rate >= 50 else 'down',
                       short=f"{b['universe']:,}종목 중 {b['up']:,}종이 올랐다. 신고가는 {b.get('new_high')}종이다."))
-    numbers += [f"시장 폭 상승 {b['up']:,} / 하락 {b['down']:,} ({b['universe']:,}종) · 상승 비율 {rate:.0f}%",
+    _denom = b.get('denom_txt') or f"{b['universe']:,}종 전체(보합 포함)"
+    numbers += [f"시장 폭 상승 {b['up']:,} / 하락 {b['down']:,} / 보합 {b.get('flat') or 0:,} ({_denom})"
+                f" · 상승 {rate:.0f}%"
+                + (f" · 하락 {b['down_rate']:.0f}%" if b.get('down_rate') is not None else ''),
                 f"코스피 {ks.get('close'):,.0f} · {_pct(ks.get('d1'))} · 52주 고점 대비 {_pct(ks.get('from_52w_high'))}"]
     hooks.append(f"{b['universe']:,}개 종목 중 오른 건 {b['up']:,}개다. 52주 신고가는 {b.get('new_high')}개다.")
 
@@ -204,8 +216,12 @@ def build_kr(fa: dict | None = None):
     # ⑥ 내 규칙 — 이 연재의 전부
     fixed = ', '.join(f"{r['lab']} {'위' if r['rule_ok'] else '아래'}" for r in rs['rows'])
     live = ', '.join(f"{r['lab']} {r['live_gap']:+.1f}%" for r in rs['rows'] if r.get('live_gap') is not None)
+    #  2026-12-16 #4 — `{basis} 확정` 이 12-14(월) 에도 '확정' 이라고 적혔다.
+    #  규칙이 금요일 종가로 판정하는 것과, 계획표가 **실제로 어느 날 종가로 만들어졌는지**는
+    #  다른 사실이다. 요일을 읽어 적는다(SC.SRC.basis_label).
     t = (f"규칙 기준 현재 상태는 {rs['head']}{_josa(rs['head'], '이다', '다')}. "
-         f"판정은 지난 금요일 주봉 {rs['lbl']} 종가로 하며, 확정 기준으로 {fixed}다({rs['basis']} 확정). ")
+         f"판정은 지난 금요일 주봉 {rs['lbl']} 종가로 하며, 확정 기준으로 {fixed}다"
+         f"({SRC.basis_label(rs['basis'])}). ")
     if live:
         same = all(bool(r.get('live_on')) == bool(r['rule_ok']) for r in rs['rows'] if r.get('live_on') is not None)
         t += (f"오늘 종가 기준으로는 {rs['lbl']} 대비 {live}로, 확정 판정과 "
@@ -216,7 +232,7 @@ def build_kr(fa: dict | None = None):
     if tp:
         t += f" {tp.replace('내일 볼 것 — ', '내일 볼 것은 ')}이다."
     cards.append(card('내 규칙과 내일', 'rule', t.strip(),
-                      big=rs['head'], big_label=f"주봉 {rs['lbl']} · {rs['basis']} 확정",
+                      big=rs['head'], big_label=f"주봉 {rs['lbl']} · {SRC.basis_label(rs['basis'])}",
                       big_tone='flat',      # 등락이 아니다 — 색을 칠하면 뜻이 뒤집힌다
                       short=f"규칙 상태는 {rs['head']}{_josa(rs['head'], '이다', '다')}. 판정은 금요일 종가로 한다."))
     numbers += rs['gate_lines'][:1]
@@ -310,7 +326,7 @@ def build_daily(fa: dict | None = None):
 
     fixed = ', '.join(f"{r['lab']} {'위' if r['rule_ok'] else '아래'}" for r in rs['rows'])
     t = (f"규칙 기준 오늘 매수 가능 여부는 {rs['head']}{_josa(rs['head'], '이다', '다')}. "
-         f"판정은 지난 금요일 주봉 {rs['lbl']} 종가로 하며, 확정 기준으로 {fixed}다({rs['basis']} 확정). "
+         f"판정은 지난 금요일 주봉 {rs['lbl']} 종가로 하며, 확정 기준으로 {fixed}다({SRC.basis_label(rs['basis'])}). "
          + ' '.join(x.rstrip('.') + '.' for x in rs['gate_lines'][:2]))
     tp = SC.tomorrow_point(fa)
     if tp:

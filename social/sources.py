@@ -58,6 +58,9 @@ def load_raw(kind: str = 'kr', base: Path | None = None) -> dict:
     plan = _j(base / 'live' / 'plan_latest.json') or _j(base / 'live' / 'plan_public.json')
     return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
                 plan=plan, flow=_j(base / 'results' / 'kr_flow.json'),
+                #  ⭐ 2026-12-16 — 단일 스냅샷. 지수 등락·수급·시장 폭·신고가를 **한 벌로**
+                #  굳혀 둔 파일이다(kr_snapshot.py). 없으면 빈 사전 → 옛 경로로 떨어진다.
+                snap=_j(base / 'results' / 'kr_snapshot.json'),
                 perf=_j(base / 'results' / 'perf_latest.json'),
                 # 실전 원장 공개 성과 — 비율·종목명만 (금액은 들어 있지 않다 · publish_live.py).
                 #   마지막 컷의 '올해 수익률' 원천. 없으면 그 줄이 빠진다.
@@ -85,6 +88,7 @@ def load_remote(kind: str = 'kr', timeout: int = 30) -> dict:
     # 원격에는 공개본만 있다(비공개 원본은 Supabase) — 쇼츠·글에 필요한 게이트는 공개본에 다 있다
     return dict(rec=rep.get(f'latest_{kind}') or {}, daily=rep.get('latest_daily') or {},
                 plan=g('live/plan_public.json'), flow=g('results/kr_flow.json'),
+                snap=g('results/kr_snapshot.json'),      # 단일 스냅샷(2026-12-16)
                 perf=g('results/perf_latest.json'),      # 4.5MB — 주간 신고가·신저가 막대의 원천
                 live=g('live/public_perf.json'))         # 실전 원장 공개 성과(비율만)
 
@@ -151,9 +155,16 @@ def _flow_today(ctx: dict, market: str = 'KOSPI') -> dict:
     같은 숫자가 ctx 에 그대로 있는데도. 문자열 모양이 바뀌면 조용히 0건이 된다.
     단위는 억원. ui_home.flow_box 가 읽는 것과 같은 자리다.
     """
-    t = ((ctx or {}).get('flow') or {}).get('today') or {}
-    row = t.get(market) or {}
-    return {who: (float(v), _won(v)) for who, v in row.items() if v is not None}
+    #  ⭐ 2026-12-16 #2 — **마감 확정 스냅샷이 있으면 그게 정본이다.**
+    #  12-16 실물: 대시보드 -8,617억(kr_flow 12:58 장중) · 시황 -9,385억(마감 뒤) ·
+    #  쇼츠 '-8,617억 · 기관 +2,157억'(둘을 섞음). 세 화면이 같은 하루를 두고 다른 숫자를
+    #  말했다. 계산이 아니라 **읽은 시각**이 달랐다. 이제 한 벌만 읽는다.
+    snap = ((ctx or {}).get('snap') or {})
+    row = (snap.get('flow') or {}).get(market) or {}
+    if not (row and snap.get('sealed') and not row.get('prov')):
+        row = (((ctx or {}).get('flow') or {}).get('today') or {}).get(market) or {}
+    return {who: (float(v), _won(v)) for who, v in row.items()
+            if who in ('개인', '외국인', '기관', '기타') and v is not None}
 
 
 def _news(facts: dict, n_max: int = 2) -> list:
@@ -224,7 +235,14 @@ def hilo_weekly(perf: dict, market: str = 'KR', weeks: int = 10) -> list:
             cnt.setdefault(d[0] if isinstance(d, (list, tuple)) else d, [0, 0])[0] += 1
         for d in x.get('nl') or []:
             cnt.setdefault(d[0] if isinstance(d, (list, tuple)) else d, [0, 0])[1] += 1
-    return [(w, cnt[w][0], cnt[w][1]) for w in sorted(cnt)[-weeks:]]
+    #  ⭐ 2026-12-16 #4 — **진행 중인 주를 뺀다.** 주 라벨은 그 주의 금요일이라, 아직
+    #  끝나지 않은 주는 라벨이 미래 날짜다(12-15 자료인데 마지막 주가 `2026-12-18`).
+    #  그 주의 신고가 28종을 확정인 양 말하면, 다음 주에 숫자가 바뀐다.
+    ws = sorted(cnt)
+    done = last_friday(str((perf or {}).get('date') or '')[:10] or None)
+    if done:
+        ws = [w for w in ws if w <= done] or ws
+    return [(w, cnt[w][0], cnt[w][1]) for w in ws[-weeks:]]
 
 
 # 어느 지수로 판정하나 — **판의 시장에 맞춰야 한다.**
@@ -266,6 +284,45 @@ def gate(plan: dict, rec_facts: dict, kind: str = 'kr') -> dict:
                 live_on=[r['lab'] for r in live_ok], flipped=bool(live_ok) and n_ok == 0,
                 lbl=((((plan or {}).get('index') or {}).get(GATE_IX.get(kind, GATE_IX['kr'])[0][0])
                       or {}).get('lbl') or ('200일선' if kind == 'daily' else '5주선')))
+
+
+_DOW = '월화수목금토일'
+
+
+def last_friday(on: str | None = None) -> str:
+    """`on`(기본 오늘) **이전**의 가장 가까운 금요일. 금요일에 부르면 일주일 전 금요일이다.
+
+    주봉은 그 주가 끝나야 확정된다 — 진행 중인 주의 금요일을 '확정' 이라 부르면 안 된다.
+    stock_screener `kr_snapshot.last_friday` 와 같은 계산.
+    """
+    import datetime as _dt
+    try:
+        d = _dt.date.fromisoformat(str(on)[:10]) if on else _dt.date.today()
+    except Exception:
+        d = _dt.date.today()
+    return str(d - _dt.timedelta(days=((d.weekday() - 4) % 7 or 7)))
+
+
+def basis_label(basis: str | None) -> str:
+    """규칙 판정 기준일 라벨 — **실제 요일을 읽어서** 붙인다.
+
+    ⚠️ 2026-12-16 #4 — 쇼츠 6컷이 `2026-12-14 금요일 종가 확정` 으로 나갔다. 12-14 는
+    **월요일**이다. 규칙이 금요일 종가로 판정하는 건 맞지만, **계획표가 늘 금요일
+    종가로 만들어지지는 않는다**(이번엔 12-15 화요일에 12-14 월요일 종가로 만들어졌다).
+    라벨에 '금요일' 을 글자 그대로 박아 두고 날짜만 갈아 끼우니 거짓말이 됐다.
+
+    금요일이면 `2026-12-11(금) 종가 확정`, 아니면 `2026-12-14(월) 종가 기준` 이다 —
+    금요일이 아닌 날을 '확정' 이라 부르지 않는다(확정은 주가 끝나야 난다).
+    """
+    t = str(basis or '')[:10]
+    if len(t) != 10:
+        return ''
+    try:
+        import datetime as _dt
+        w = _DOW[_dt.date.fromisoformat(t).weekday()]
+    except Exception:
+        return f'{t} 종가 기준'
+    return f'{t}({w}) 종가 확정' if w == '금' else f'{t}({w}) 종가 기준'
 
 
 # 카드뉴스 캡션(`narrative.summary`)의 첫 구절 — "코스피 +1.2%(5,285), 코스닥 -0.7%."
@@ -331,7 +388,9 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         raise RuntimeError(f'latest_{kind} 가 비었다 — market_report.json 확인')
     df = (raw.get('daily') or {}).get('facts') or {}
     n = f.get('narrative') or {}
-    ctx = f.get('ctx') or {}
+    #  단일 스냅샷을 ctx 에 얹어 아래 함수들이 한 곳에서 집게 한다(2026-12-16).
+    snap = raw.get('snap') or {}
+    ctx = dict(f.get('ctx') or {}, snap=snap)
     usb = df.get('us') or {}
     # 2026-12-01 — 미국판도 한국판과 **같은 스키마**로 시장 내부를 받는다.
     #   `internals_us`(새 1급 키) → 없으면 옛 자리 `internals.US`.
@@ -366,9 +425,22 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         lead=lead, second=second,
         xcheck=cross_check(f, lead, second, heads),
         intraday=_intraday(n.get('summary')),
+        #  ⭐ 2026-12-16 #5 — 분모는 **전 종목(보합 포함)** 하나. 비율은 스냅샷이 이미
+        #  낸 값을 그대로 쓰고, 여기서 다시 나누지 않는다. 하락 비율도 세어서 받는다
+        #  ('100 - 상승%' 로 빼면 보합이 하락으로 둔갑한다 — 그래서 '상승 34% / 하락 64%'
+        #   가 나란히 떴다).
+        #  #3 — 신고가는 **종가 기준**이 머릿수다. 장중에만 찍고 밀린 종목은 따로 센다
+        #  (12-16 '신고가 9종' 에 안랩 -10.9% · 라온시큐어 -13.4% 가 들어 있었다).
         breadth=dict(up=up, down=dn, flat=fl, universe=uni,
-                     rate=round(up / uni * 100, 1) if uni else None,
-                     new_high=(ik.get('new_high_52w') or {}).get('n'),
+                     rate=(snap.get('breadth') or {}).get('up_pct',
+                           round(up / uni * 100, 1) if uni else None),
+                     down_rate=(snap.get('breadth') or {}).get('down_pct'),
+                     flat_rate=(snap.get('breadth') or {}).get('flat_pct'),
+                     denom_txt=(snap.get('breadth') or {}).get('denom_txt'),
+                     new_high=((snap.get('hilo') or {}).get('daily') or {}).get('n',
+                               (ik.get('new_high_52w') or {}).get('n')),
+                     new_high_intraday=((snap.get('hilo') or {}).get('daily') or {}).get('n_intraday'),
+                     new_high_reversed=((snap.get('hilo') or {}).get('daily') or {}).get('n_reversed'),
                      new_low=(ik.get('new_low_52w') or {}).get('n'),
                      turnover=ik.get('turnover_txt'), basis=ik.get('basis'),
                      basis_txt=('최근 1주' if ik.get('basis') == 'w1' else ik.get('basis_txt') or '오늘'),
