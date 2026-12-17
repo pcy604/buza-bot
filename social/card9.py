@@ -761,6 +761,18 @@ def _week_lab(wk) -> str:
     return t[5:10]
 
 
+def _hilo_x_labels(rows: list) -> str:
+    """x축 라벨 — 종합 탭처럼 월 단위 눈금만 찍는다 (26주를 다 찍으면 겹친다)."""
+    seen = set()
+    out = []
+    for r in rows:
+        m = str(r[0])[5:7]
+        if m in seen:
+            continue
+        seen.add(m)
+        out.append(f"<span>{_esc(_week_lab(r[0]))}</span>")
+    return ''.join(out)
+
 def _hilo(rows: list) -> str:
     """주간 52주 신고가·신저가 — 꺾은선 두 줄 (상승 비율과 같은 형식).
     범례는 제목 우측 공백에 둔다."""
@@ -800,8 +812,7 @@ def _hilo(rows: list) -> str:
             f"<b style='color:var(--up)'><i style='background:var(--up)'></i>신고가 {last[1]}</b>"
             f"<b style='color:var(--dn)'><i style='background:var(--dn)'></i>신저가 {last[2]}</b>"
             f"</span></div>{svg}"
-            f"<div class='hl-x'><span>{_esc(_week_lab(rows[0][0]))}</span>"
-            f"<span>{_esc(_week_lab(last[0]))}</span></div></div>")
+            f"<div class='hl-x'>{_hilo_x_labels(rows)}</div></div>")
 
 # 컷④ 에 **실제로 그리는** 개수 — `script.cut_leaders` 의 보조줄이 이 값을 센다.
 #   2026-12-01 #31: 보조줄은 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다.

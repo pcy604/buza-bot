@@ -221,7 +221,7 @@ def _news(facts: dict, n_max: int = 2) -> list:
     return out
 
 
-def hilo_weekly(perf: dict, market: str = 'KR', weeks: int = 10) -> list:
+def hilo_weekly(perf: dict, market: str = 'KR', weeks: int = 26) -> list:
     """주간 52주 신고가·신저가 종목 수 — `dashboard._hilo_weekly` 와 **같은 계산**.
 
     perf_latest.json 의 종목마다 `nh`(신고가 주차 목록)·`nl`(신저가 주차 목록)을 주차별로 센다.
@@ -242,7 +242,21 @@ def hilo_weekly(perf: dict, market: str = 'KR', weeks: int = 10) -> list:
     done = last_friday(str((perf or {}).get('date') or '')[:10] or None)
     if done:
         ws = [w for w in ws if w <= done] or ws
-    return [(w, cnt[w][0], cnt[w][1]) for w in ws[-weeks:]]
+    # 대시보드 _hilo_chart 와 같은 기간: 확정 마지막 주 기준 최근 26주.
+    # 신고가·신저가가 없는 주는 0으로 채워 꺾임이 종합 탭과 같아지게 한다.
+    if not ws:
+        return []
+    import datetime as _dt
+    try:
+        end = _dt.date.fromisoformat(str(ws[-1])[:10])
+    except ValueError:
+        return [(w, cnt[w][0], cnt[w][1]) for w in ws[-weeks:]]
+    out = []
+    for i in range(weeks - 1, -1, -1):
+        w = str(end - _dt.timedelta(days=7 * i))
+        c = cnt.get(w) or [0, 0]
+        out.append((w, c[0], c[1]))
+    return out
 
 
 # 어느 지수로 판정하나 — **판의 시장에 맞춰야 한다.**
