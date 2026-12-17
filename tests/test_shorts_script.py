@@ -397,3 +397,27 @@ def test_the_total_ceiling_matches_what_lint_actually_allows():
     둘은 같은 것을 재므로 같은 수여야 한다 — 한쪽만 고치면 다시 어긋난다.
     """
     assert SC.TOTAL_HI == SC.SEC_HI * 5 + SC.SEC_EXTRA['leaders']
+
+
+# ── 시장 폭 101% 가드 (2026-12-17) ───────────────────────────────────────────
+def test_breadth_rate_over_100_is_recomputed_from_counts():
+    """스냅샷 분모가 어긋나 up_pct=101.4 로 봉인된 실제 사고 재현."""
+    snap_b = dict(up=1321, down=1186, flat=146, universe=1303,
+                  up_pct=101.4, down_pct=91.0, flat_pct=11.2,
+                  denom_txt='1,303종 전체(보합 포함)')
+    br = SRC._breadth_rates(snap_b, up=727, dn=521, fl=47, uni=1295)
+    assert br['rate'] == 56.1            # 727/1295 — 같은 컷 차트(56%)와 일치
+    assert br['rate_fixed'] is True
+    assert '1,295' in br['denom_txt']    # 틀린 분모 문구도 같이 버린다
+
+
+def test_breadth_rate_consistent_snapshot_is_kept():
+    snap_b = dict(up_pct=56.1, down_pct=40.2, flat_pct=3.6,
+                  denom_txt='1,295종 전체(보합 포함)')
+    br = SRC._breadth_rates(snap_b, up=727, dn=521, fl=47, uni=1295)
+    assert br['rate'] == 56.1 and br['rate_fixed'] is False
+
+
+def test_breadth_rate_without_counts_is_none_not_wrong():
+    br = SRC._breadth_rates(dict(up_pct=101.4), up=0, dn=0, fl=0, uni=0)
+    assert br['rate'] is None            # 컷②가 대형주 컷으로 떨어진다
