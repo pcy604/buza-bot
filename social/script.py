@@ -105,6 +105,7 @@ class Cut:
     badge: list = field(default_factory=list)   # (폐기) 그림 위에 겹치던 훅 배지
     ix: list = field(default_factory=list)      # 제목 옆 지수 칩 [{name,pct,tone,spark}×2]
     viz: dict = field(default_factory=dict)
+    big_xs: bool = False          # 큰 숫자 축소(차트 3개 페이지 공간 확보)
 
     @property
     def spoken(self) -> str:
@@ -507,8 +508,10 @@ def cut_breadth(fa: dict) -> Cut | None:
                            #  둘 다 '신고가' 라고만 적어 같은 것의 다른 값으로 읽혔다
                            #  (2컷 28 · 5컷 9). 어느 기간인지 보조줄에 적는다.
                            f"주간 신고가 {nh} · 신저가 {nl}" if nh is not None else ''], limit=52),
+               big_xs=True,
                viz=(dict(type='multi', items=[dict(type='b30', rows=bh),
-                                              dict(type='hilo', rows=rows)])
+                                              dict(type='hilo', rows=rows),
+                                              dict(type='flowchart', rows=fa.get('flow_hist') or [])])
                     if len(bh) >= 10 and rows else
                     dict(type='b30', rows=bh) if len(bh) >= 10 else
                     dict(type='stack', up=b['up'], flat=b.get('flat') or 0, down=b['down'])))
@@ -589,18 +592,15 @@ def cut_hilo(fa: dict) -> Cut | None:
     big = (f"{lu['up']}종" if lu.get('up') else
            (f"{secs[0][1]:+.1f}%" if secs else ''))
     lab = ('오늘 상한가' if lu.get('up') else (secs[0][0] if secs else ''))
-    return Cut('hilo', '수급과 업종', _fit_sec(p, ex, cap=CUT_MAX['hilo']),
-               big='', big_label='',
+    return Cut('hilo', '돈이 간 곳', _fit_sec(p, ex, cap=CUT_MAX['hilo']),
+               big=big, big_label=lab, big_xs=True,
                note=_note([f"상한가 {lu['up']}종" if lu.get('up') else '',
                            f"하한가 {lu['down']}종" if lu.get('down') else ''],
                           limit=46),
-               viz=dict(type='flowsec', date=fa.get('date'), kind=fa.get('kind'),
-                        flow={'코스피': fa.get('flow_today') or {},
-                              '코스닥': fa.get('flow_today_kq') or {}},
-                        foreign=fa.get('foreign') or {}, foreign_kq=fa.get('foreign_kq') or {},
-                        credit=fa.get('credit') or {},
+               viz=dict(type='secmovers', kind=fa.get('kind'),
                         up=ups, dn=dns, leads=fa.get('sector_leads') or [],
-                        leads_dn=fa.get('sector_leads_dn') or []))
+                        leads_dn=fa.get('sector_leads_dn') or [],
+                        gainers=fa.get('gainers') or [], losers=fa.get('losers') or []))
 
 
 # ── 컷 ④  주도 테마·종목 ────────────────────────────────────────────────────
@@ -674,10 +674,16 @@ def cut_leaders(fa: dict) -> Cut | None:
     #   제목은 다른 컷과 **같은 꼴**이다 — 오늘의 시장 / 시장 폭 / 수급과 업종 / 돈의 방향 /
     #   내 규칙과 내일. 전부 4~8자 명사구다. 2026-12-10 에 '가장 많이 움직인 종목'(12자)으로
     #   달았다가 차니 지적 — 혼자 두 배 길어 제목 줄의 리듬이 깨졌다.
-    return Cut('leaders', '돈의 방향',
+    return Cut('leaders', '신고가와 우리 종목',
                _fit_sec(p, ex, cap=CUT_MAX['leaders']),
-               big='', big_label='', note='',
-               viz=dict(type='movers', gainers=gn or feat, losers=ls, kind=fa.get('kind')))
+               big=f"{len(fa.get('new_high_names') or [])}종", big_label='52주 신고가', big_xs=True, note='',
+               viz=dict(type='newhigh', kind=fa.get('kind'),
+                        new_high=fa.get('new_high_names') or [],
+                        universe=(fa.get('breadth') or {}).get('universe'),
+                        positions=sorted((((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('positions') or [],
+                                         key=lambda x: -(x.get('ret_pct') or 0)),
+                        avg_ret=(fa.get('live') or {}).get('avg_ret_pct'),
+                        asof=(fa.get('live') or {}).get('asof')))
 
 
 # ── 컷 ④  내 규칙 ────────────────────────────────────────────────────────────
@@ -786,7 +792,15 @@ def cut_rule(fa: dict) -> Cut:
                            f"매수 후보 {buys}종" if buys else ''], limit=52),
                viz=dict(type='gauge', rows=[dict(lab=r['lab'], gap=r.get('live_gap'), ok=r['rule_ok'],
                                                  last=r.get('last')) for r in rows],
-                        lbl=lbl, basis=g.get('basis'), creed=creed_lines(fa)))
+                        lbl=lbl, basis=g.get('basis'), creed=creed_lines(fa),
+                        stat=dict(avg_ret=(fa.get('live') or {}).get('avg_ret_pct'),
+                                  asof=(fa.get('live') or {}).get('asof'),
+                                  since=(((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('since'),
+                                  n=(((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('n'),
+                                  win_n=(fa.get('live') or {}).get('win_n'),
+                                  worst_peak=min([x['from_peak_pct'] for x in
+                                                  ((((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('positions') or [])
+                                                  if x.get('from_peak_pct') is not None], default=None))))
 
 
 # ── 조립 ────────────────────────────────────────────────────────────────────

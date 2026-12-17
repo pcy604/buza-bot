@@ -83,6 +83,12 @@ def facts(d1=4.87, rate=81.0, gate='partial', kq=3.66, sox=4.69, live=(1.91, 7.0
         plan=dict(sleeves=dict(KR=dict(buys=[{}] * 6))),
         news=[dict(cause='증안펀드 기대', source='연합인포맥스')],
         rule_checks=[], ledger=None, summary='',
+        new_high_names=[dict(name='엑스게이트', ret=12.0)],
+        gainers=[dict(name='엑스게이트', ret=12.0 if d1>=0 else 3.0)], losers=[dict(name='하락종목', ret=-9.0 if d1>=0 else -18.0)],
+        flow_hist=[dict(date=f'2026-11-{d:02d}', 외국인=d*100, 기관=-d*50, 개인=-d*50) for d in range(1,21)],
+        live=dict(asof='2026-11-30', avg_ret_pct=7.4, win_n=1,
+                  sleeves=dict(KR=dict(n=1, since='2026-11-03',
+                                       positions=[dict(name='엑스게이트', ret_pct=12.0, from_peak_pct=-1.0, opened='2026-11-09')]))),
     )
 
 
@@ -161,7 +167,7 @@ def test_hook_opens_with_a_fact_not_a_question(name):
 @pytest.mark.parametrize('name', list(CASES))
 def test_every_cut_carries_a_site_visual(name):
     """컷마다 사이트 시각 자료가 하나씩 — 숫자만 띄우면 쇼츠가 아니다."""
-    want = {'hook': 'heat', 'breadth': 'multi', 'hilo': 'flowsec', 'leaders': 'movers', 'rule': 'gauge'}
+    want = {'hook': 'heat', 'breadth': 'multi', 'hilo': 'secmovers', 'leaders': 'newhigh', 'rule': 'gauge'}
     for c in SC.build(CASES[name]).cuts:
         assert c.viz.get('type') == want[c.key], f'{c.key}: {c.viz.get("type")}'
 
@@ -171,7 +177,7 @@ def test_leaders_cut_speaks_only_one_or_two_names():
     c = next(x for x in SC.build(CASES['급등·부분허용']).cuts if x.key == 'leaders')
     spoken_names = [n for n in ('SK하이닉스', '삼성전기', 'SK스퀘어') if n in c.say]
     assert spoken_names == [], f'특징주를 읽고 있다: {c.say}'
-    assert len(c.viz['gainers']) >= 1, '화면에는 특징주가 있어야 한다'
+    assert len(c.viz.get('new_high') or []) + len(c.viz.get('positions') or []) >= 1, '화면에는 신고가·우리 종목이 있어야 한다'
     # '.' 을 세면 소수점('13.4%')까지 문장으로 센다(2026-12-01). 문장 끝만 센다.
     n = len([x for x in re.split(r'(?<=[.?!])\s+', c.say) if x.strip()])
     assert n <= 2, f'문장이 3개 이상이다({n}): {c.say}'
@@ -225,9 +231,9 @@ def test_us_and_kr_have_identical_cut_structure():
     assert [c.key for c in kr.cuts] == [c.key for c in us.cuts] == \
         ['hook', 'breadth', 'hilo', 'leaders', 'rule'], ([c.key for c in us.cuts])
     assert [c.title for c in kr.cuts] == [c.title for c in us.cuts]
-    assert [c.viz['type'] for c in kr.cuts] == ['heat', 'multi', 'flowsec', 'movers', 'gauge']
+    assert [c.viz['type'] for c in kr.cuts] == ['heat', 'multi', 'secmovers', 'newhigh', 'gauge']
     # 컷2 만 다르다 — 미국은 30일 로그가 아직 짧아 분포 막대로 떨어진다(의도된 단계적 저하)
-    assert [c.viz['type'] for c in us.cuts] == ['heat', 'stack', 'flowsec', 'movers', 'gauge']
+    assert [c.viz['type'] for c in us.cuts] == ['heat', 'stack', 'secmovers', 'newhigh', 'gauge']
     assert SC.lint(us) == [], ' | '.join(SC.lint(us))
 
 
@@ -251,7 +257,7 @@ def test_us_breadth_cut_fills_when_log_is_long_enough():
     fa['breadth_hist'] = [dict(date=f'2026-11-{d:02d}', up=1500 + d * 10, down=1000 - d * 10, flat=20)
                           for d in range(1, 31)]
     cuts = SC.build(fa).cuts
-    assert [c.viz['type'] for c in cuts] == ['heat', 'multi', 'flowsec', 'movers', 'gauge']
+    assert [c.viz['type'] for c in cuts] == ['heat', 'multi', 'secmovers', 'newhigh', 'gauge']
     # '30거래일'은 화면 카드가 적는다(2026-12-02 템포) — 말은 판정만 한다
     assert '평균' in next(c for c in cuts if c.key == 'breadth').say
 
@@ -268,7 +274,7 @@ def test_us_version_is_five_cuts_not_three():
     assert len(s.cuts) == 5, [c.key for c in s.cuts]
     assert SC.lint(s) == [], ' | '.join(SC.lint(s))
     lead = next(c for c in s.cuts if c.key == 'leaders')
-    assert lead.viz['type'] == 'movers', '미국 섹터(facts.us.sectors)가 안 붙었다'
+    assert lead.viz['type'] == 'newhigh', '미국 섹터(facts.us.sectors)가 안 붙었다'
 
 
 def test_flat_day_does_not_claim_a_direction():
