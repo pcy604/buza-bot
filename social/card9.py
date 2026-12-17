@@ -289,6 +289,7 @@ body.wide .viz{margin-top:22px}
 /* ── 주간 52주 신고가·신저가 ── */
 .hilo{width:100%%}
 .multi{display:flex;flex-direction:column;gap:34px}
+.multi.compact{gap:18px}.multi.compact .box{padding:18px 26px}.multi.compact .brow{font-size:32px;padding:4px 0}.multi.compact .box h3{margin-bottom:8px}
 .box{background:var(--card);border-radius:18px;padding:26px 30px}
 .box h3{font-size:34px;color:var(--ink);font-weight:800;margin:0 0 14px}
 .box h3 span{font-weight:500;color:var(--ink3);font-size:27px}
@@ -305,6 +306,14 @@ body.wide .viz{margin-top:22px}
 .hl-up i,.hl-dn i{position:absolute;border-radius:5px;animation:rise .4s ease-out both}
 .hl-mid{height:4px;background:var(--line);margin:6px 0}
 .hl-x{display:flex;justify-content:space-between;margin-top:10px;font-size:28px;color:var(--ink3)}
+.statcard{background:var(--card);border-radius:18px;padding:24px 30px;margin-top:20px}
+.statcard h3{font-size:34px;font-weight:800;margin:0 0 8px}
+.statcard h3 span{font-weight:500;color:var(--ink3);font-size:27px}
+.statgrid{display:flex;gap:18px;align-items:baseline}
+.statbig{font-size:92px;font-weight:900;line-height:1.05;letter-spacing:-.04em}
+.statbig.up{color:var(--up)}.statbig.dn{color:var(--dn)}
+.statmeta{font-size:30px;color:var(--ink2);font-weight:700;line-height:1.45}
+.num.xs{font-size:84px}
 .hl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
 .hl-title{font-size:38px;font-weight:800}
 .hl-legend{display:flex;gap:22px;font-size:32px;font-weight:800}
@@ -720,7 +729,7 @@ def _bars30(rows: list) -> str:
     if not pts:
         return ''
     # y축 — 종합 탭 상승 비율 카드와 같은 자: 0·50·100%, 50% 점선 = 반반
-    W, H, pad, gut = 864, 310, 14, 78
+    W, H, pad, gut = 864, 230, 14, 78
     n = len(pts)
     xs = [gut + i * (W - gut - pad) / max(n - 1, 1) for i in range(n)]
     ys = [H - pad - v / 100 * (H - 2 * pad) for _, v in pts]
@@ -784,7 +793,7 @@ def _hilo(rows: list) -> str:
     import math as _math
     step = next(s for s in (10, 20, 25, 50, 100, 200, 500) if mx / s <= 5)
     top = max(step, _math.ceil(mx / step) * step)
-    W, H, pad, gut = 864, 300, 16, 78
+    W, H, pad, gut = 864, 230, 16, 78
     n = len(rows)
     xs = [gut + i * (W - gut - pad) / max(n - 1, 1) for i in range(n)]
     def _y(v):
@@ -1230,6 +1239,83 @@ def _movers(v):
     return "<div class='multi'>" + ''.join(parts) + "</div>"
 
 
+def _flowchart(rows: list) -> str:
+    """투자자별 매매 추이 — 외국인·기관·개인 최근 20거래일 (종합 탭 수급 카드 재료)."""
+    rows=[r for r in (rows or []) if r]
+    if len(rows)<5: return ''
+    series=[('외국인','#1F4E79'),('기관','var(--up)'),('개인','var(--dn)')]
+    vals=[abs(float(r[k])) for r in rows for k,_ in series if r.get(k) is not None]
+    mx=max(vals) if vals else 1
+    import math as _m
+    step=next(x for x in (1000,2000,5000,10000,20000,50000) if mx/x<=3)
+    top=_m.ceil(mx/step)*step
+    W,H,pad,gut=864,210,14,92
+    n=len(rows); xs=[gut+i*(W-gut-pad)/max(n-1,1) for i in range(n)]
+    def Y(v): return H/2 - float(v)/top*(H/2-pad)
+    grid=''
+    for tv in (-top,0,top):
+        ty=Y(tv); lab='0' if tv==0 else f"{tv/10000:+.0f}조" if abs(tv)>=10000 else f"{tv:+,.0f}억"
+        grid+=(f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' stroke='var(--line)' stroke-width='3'/>"
+               f"<text x='{gut-12}' y='{ty+11:.1f}' text-anchor='end' font-size='28' font-weight='700' fill='var(--ink3)'>{lab}</text>")
+    lines=''; legend=''
+    for k,col in series:
+        pts=' '.join(f"{x:.1f},{Y(r.get(k) or 0):.1f}" for x,r in zip(xs,rows))
+        lines+=f"<polyline points='{pts}' fill='none' stroke='{col}' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/>"
+        legend+=f"<b style='color:{col}'><i style='background:{col}'></i>{k}</b>"
+    svg=f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>{grid}{lines}</svg>"
+    return (f"<div class='hilo' data-fit='flowchart'><div class='hl-head'>"
+            f"<span class='hl-title'>투자자별 매매 <span style='font-size:27px;color:var(--ink3);font-weight:500'>(코스피 · 최근 {n}거래일)</span></span>"
+            f"<span class='hl-legend'>{legend}</span></div>{svg}"
+            f"<div class='hl-x'><span>{_esc(str(rows[0].get('date'))[5:])}</span><span>{_esc(str(rows[-1].get('date'))[5:])}</span></div></div>")
+
+def _secboxes(v):
+    parts=[]
+    for title,secs,leads in (('강세 업종',v.get('up') or [],v.get('leads') or []),
+                             ('약세 업종',v.get('dn') or [],v.get('leads_dn') or [])):
+        if secs:
+            ld={x['sector']:x for x in leads}; items=[]
+            for n,val in secs[:3]:
+                x=ld.get(n) or {}; mem='·'.join(x.get('members') or ([x['lead']] if x.get('lead') else []))
+                items.append((n, f"{x.get('n')}종 · {mem} ▶" if x.get('n') else '', val))
+            parts.append(f"<div class='box'><h3>{title} <span>(산업분류 · 시총가중)</span></h3>{_rows(items)}</div>")
+    return parts
+
+def _secmovers(v):
+    parts=_secboxes(v)
+    cap='(시총 $3억+)' if v.get('kind')!='kr' else '(시총 1,000억+)'
+    for title,items in (('상승 상위 ↗',v.get('gainers') or []),('하락 상위 ↗',v.get('losers') or [])):
+        if items:
+            rows=[(x['name'],x.get('tag') or '',x.get('ret')) for x in items[:3]]
+            parts.append(f"<div class='box'><h3>{title} <span>{cap}</span></h3>{_rows(rows)}</div>")
+    return "<div class='multi compact'>" + ''.join(parts) + "</div>"
+
+def _newhigh(v):
+    parts=[]
+    nh=v.get('new_high') or []
+    if nh:
+        rows=[(x['name'],'',x.get('ret')) for x in nh[:6]]
+        parts.append(f"<div class='box'><h3>52주 신고가 {len(nh)}종 ↗ <span>/ {_esc(v.get('universe') or '')}종</span></h3>{_rows(rows)}</div>")
+    pos=v.get('positions') or []
+    if pos:
+        rows=[(x['name'],x.get('opened') or '',x.get('ret_pct')) for x in pos[:6]]
+        avg=v.get('avg_ret')
+        title=f"우리 필터 종목 수익률 <span>({ _esc(v.get('asof') or '')} 기준 · {len(pos)}종"
+        title+=f" · 평균 {avg:+.1f}%)</span>" if avg is not None else ")</span>"
+        parts.append(f"<div class='box'><h3>{title}</h3>{_rows(rows)}</div>")
+    return "<div class='multi'>" + ''.join(parts) + "</div>"
+
+def _statcard(st):
+    if not st or st.get('avg_ret') is None: return ''
+    avg=st['avg_ret']; cls='up' if avg>=0 else 'dn'
+    meta=[]
+    if st.get('since') and st.get('asof'): meta.append(f"{st['since']} → {st['asof']}")
+    if st.get('n'): meta.append(f"보유 {st['n']}종 · 상승 {st.get('win_n','-')}종")
+    if st.get('worst_peak') is not None: meta.append(f"고점 대비 최대 {st['worst_peak']:.1f}%")
+    return (f"<div class='statcard' data-fit='statcard'><h3>전략 포트폴리오 <span>(실전 기록 · 평균 수익률)</span></h3>"
+            f"<div class='statgrid'><div class='statbig {cls}'>{avg:+.1f}%</div>"
+            f"<div class='statmeta'>{'<br>'.join(_esc(m) for m in meta)}</div></div></div>")
+
+
 def _viz(v: dict) -> str:
     v = v or {}
     t = v.get('type')
@@ -1240,7 +1326,7 @@ def _viz(v: dict) -> str:
         return _bars(v.get('items'), v.get('unit', '%'))
     if t == 'gauge':
         # basis(확정 기준일)를 넘긴다 — 2026-12-07 까지 빠져 있어 제목이 '금요일 종가 확정' 까지만 나갔다
-        return _gauge(v.get('rows'), v.get('lbl', '5주선'), v.get('basis') or '') + _creed(v.get('creed'))
+        return _gauge(v.get('rows'), v.get('lbl', '5주선'), v.get('basis') or '') + _statcard(v.get('stat')) + _creed(v.get('creed'))
     if t == 'heat':
         return _heatmap(v.get('rows'), h=v.get('h') or 700)
     if t == 'b30':
@@ -1251,6 +1337,12 @@ def _viz(v: dict) -> str:
         return _flowsec(v)
     if t == 'movers':
         return _movers(v)
+    if t == 'flowchart':
+        return _flowchart(v.get('rows'))
+    if t == 'secmovers':
+        return _secmovers(v)
+    if t == 'newhigh':
+        return _newhigh(v)
     if t == 'multi':
         return "<div class='multi'>" + ''.join(_viz(x) for x in (v.get('items') or [])) + "</div>"
     if t == 'shot':
@@ -1360,7 +1452,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
     cls = _tone(big, cut.get('big_tone') or 'auto')
     # 그림이 주인공인 컷(히트맵)은 큰 숫자를 작게 — 지도가 화면을 차지해야 한다(2026-11-30 차니)
     vz = (cut.get('viz') or {}).get('type')
-    sm = (' sm' if (not re.search(r'\d', big)) or len(re.sub(r'[^0-9A-Za-z가-힣]', '', big)) > 5
+    sm = (' xs' if cut.get('big_xs') else ' sm' if (not re.search(r'\d', big)) or len(re.sub(r'[^0-9A-Za-z가-힣]', '', big)) > 5
           or vz in ('heat', 'leaders') else '')
     dots = ''.join(f"<i class='{'on' if i < idx else ''}'></i>" for i in range(total))
     duo = cut.get('duo') or None

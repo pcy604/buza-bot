@@ -510,6 +510,10 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         # ── 수급·시장 폭·업종 — 전부 구조화 필드(facts.ctx · facts.us). ui_home 이 읽는 것과 같은 자리다.
         flow_today=_flow_today(ctx, 'KOSPI') if kind == 'kr' else {},
         flow_today_kq=_flow_today(ctx, 'KOSDAQ') if kind == 'kr' else {},
+        # 투자자별 매매 추이 — kr_flow.investor 최근 20거래일 (종합 탭 수급 카드와 같은 재료)
+        flow_hist=[dict(date=r.get('date'), 외국인=r.get('외국인'), 기관=r.get('기관'), 개인=r.get('개인'))
+                   for r in ((kfl.get('investor') or {}).get('KOSPI') or [])[-20:]
+                   if any(r.get(k) for k in ('외국인','기관','개인'))] if kind == 'kr' else [],
         breadth_ctx=ctx.get('breadth') or {},          # today/avg/rank/n/up_days — 30일 평균 대비
         hilo=ctx.get('hilo') or {},                    # 미국 주간 신고가·신저가(nh/nl/prev)
         # 미국 — narrative.sector·stocks 가 빈 문자열이라(2026-11-30 확인) 쇼츠 미국판이 3컷 14초로
