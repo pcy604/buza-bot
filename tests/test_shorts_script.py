@@ -403,6 +403,9 @@ def test_the_total_ceiling_matches_what_lint_actually_allows():
     둘은 같은 것을 재므로 같은 수여야 한다 — 한쪽만 고치면 다시 어긋난다.
     """
     assert SC.TOTAL_HI == SC.SEC_HI * 5 + SC.SEC_EXTRA['leaders']
+    # 2026-12-18 — 미국판 12-17 대본 35.9초가 34초 상한에 막혀 발행이 안 됐다.
+    #   원래 스펙(35~45초) 안이므로 5컷 상한은 최소 40초를 허용해야 한다.
+    assert SC.TOTAL_HI >= 40.0
 
 
 # ── 시장 폭 101% 가드 (2026-12-17) ───────────────────────────────────────────
