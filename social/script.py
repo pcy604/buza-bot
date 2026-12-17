@@ -253,6 +253,10 @@ def _heat_note(hm: list, basis: str) -> str:
     # 2026-12-02 차니 1-3: '오늘 등락' 은 뺀다 — 히트맵이 색으로 이미 말한다.
     #   다만 기준이 오늘이 아니면(미국 = 최근 1주) 그건 남긴다. 없으면 거짓이 된다.
     bs = '' if str(basis).startswith('오늘') else f' · {basis}'
+    import os as _os
+    _cap = _os.environ.get('SHORTS_HEAT_CAPTURE_N')
+    if _cap:  # 대시보드 원본 캡처(300종)를 쓰는 판 — 캡션도 그림 기준을 따른다
+        return f"시총 상위 {_cap}종 · 업종 {len(big)}묶음{bs}"
     return f"시총 상위 {n}종 · 업종 {len(big)}묶음{bs}"
 
 
@@ -503,7 +507,10 @@ def cut_breadth(fa: dict) -> Cut | None:
                            #  둘 다 '신고가' 라고만 적어 같은 것의 다른 값으로 읽혔다
                            #  (2컷 28 · 5컷 9). 어느 기간인지 보조줄에 적는다.
                            f"주간 신고가 {nh} · 신저가 {nl}" if nh is not None else ''], limit=52),
-               viz=(dict(type='b30', rows=bh) if len(bh) >= 10 else
+               viz=(dict(type='multi', items=[dict(type='b30', rows=bh),
+                                              dict(type='hilo', rows=rows)])
+                    if len(bh) >= 10 and rows else
+                    dict(type='b30', rows=bh) if len(bh) >= 10 else
                     dict(type='stack', up=b['up'], flat=b.get('flat') or 0, down=b['down'])))
 
 
@@ -583,10 +590,14 @@ def cut_hilo(fa: dict) -> Cut | None:
            (f"{secs[0][1]:+.1f}%" if secs else ''))
     lab = ('오늘 상한가' if lu.get('up') else (secs[0][0] if secs else ''))
     return Cut('hilo', '수급과 업종', _fit_sec(p, ex, cap=CUT_MAX['hilo']),
-               big=big or '-', big_label=lab, big_tone='up' if lu.get('up') else 'auto',
-               note=_note([screen, f"하한가 {lu['down']}종" if lu.get('down') is not None else ''],
+               big='', big_label='',
+               note=_note([f"상한가 {lu['up']}종" if lu.get('up') else '',
+                           f"하한가 {lu['down']}종" if lu.get('down') else ''],
                           limit=46),
-               viz=dict(type='hilo', rows=fa.get('hilo_weekly') or []))
+               viz=dict(type='flowsec',
+                        flow={'코스피': fa.get('flow_today') or {},
+                              '코스닥': fa.get('flow_today_kq') or {}},
+                        up=ups, dn=dns, leads=fa.get('sector_leads') or []))
 
 
 # ── 컷 ④  주도 테마·종목 ────────────────────────────────────────────────────
@@ -662,9 +673,8 @@ def cut_leaders(fa: dict) -> Cut | None:
     #   달았다가 차니 지적 — 혼자 두 배 길어 제목 줄의 리듬이 깨졌다.
     return Cut('leaders', '돈의 방향',
                _fit_sec(p, ex, cap=CUT_MAX['leaders']),
-               big=_pct(big_v), big_label=big_l, note='',
-               viz=dict(type='leaders', themes=th, sectors=secs3, stocks=feat, gainers=gn,
-                        losers=ls))
+               big='', big_label='', note='',
+               viz=dict(type='movers', gainers=gn or feat, losers=ls))
 
 
 # ── 컷 ④  내 규칙 ────────────────────────────────────────────────────────────
@@ -860,7 +870,8 @@ def lint(s: Script) -> list:
             k = len(_NUM.findall(_TERM.sub('△', sen)))
             if k > 1:
                 bad.append(f'{tag} 한 문장에 숫자 {k}개(1문장 1숫자): {sen}')
-        if not c.big:
+        if not c.big and (c.viz or {}).get('type') not in ('flowsec', 'movers'):
+            # 컷3·4는 원래 박스 목록 레이아웃이라 큰 숫자가 없다(2026-12-15 원본 구조)
             bad.append(f'{tag} 큰 숫자가 없다 — 1카드 = 숫자 1개')
         if len(_NUM.findall(c.big)) > 1:
             bad.append(f'{tag} 큰 숫자가 2개 이상: {c.big}')

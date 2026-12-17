@@ -168,9 +168,9 @@ body{font-family:%(family)s;color:var(--ink);-webkit-font-smoothing:antialiased}
 .stage::after{ /* 오른쪽 버튼 영역 — 글자가 침범하지 않게 눈으로도 보이게 하지 않는다(투명) */
   content:'';position:absolute;top:0;right:0;width:144px;height:100%%}
 .top{display:flex;align-items:center;gap:14px;height:52px;flex:0 0 auto}
-.brand{font-size:28px;font-weight:900;letter-spacing:.12em;color:var(--gold)}
+.brand{white-space:nowrap;font-size:28px;font-weight:900;letter-spacing:.12em;color:var(--gold)}
 .logo{height:42px;width:42px;flex:0 0 auto;object-fit:contain;display:block}
-.date{font-size:26px;color:var(--ink3)}
+.date{font-size:26px;color:var(--ink3);white-space:nowrap}
 .dots{margin-left:auto;display:flex;gap:10px}
 .dots i{width:26px;height:8px;border-radius:4px;background:var(--line)}
 .dots i.on{background:var(--gold)}
@@ -184,7 +184,7 @@ body.wide .lab{font-size:34px;margin-top:8px}
 body.wide .viz{margin-top:22px}
 .hero{margin-top:30px;flex:0 0 auto}
 /* line-height 를 1 밑으로 두면 큰 글자가 줄상자를 넘는다(2026-11-30 208>196) */
-.num{font-size:180px;font-weight:900;line-height:1.08;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.num{white-space:nowrap;font-size:180px;font-weight:900;line-height:1.08;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
 .hero.duo{display:flex;gap:26px;align-items:flex-start}
 .hero.duo .ix{flex:1 1 0;min-width:0}
 .num.duo{font-size:104px;letter-spacing:-.035em;line-height:1.06}
@@ -233,7 +233,7 @@ body.wide .viz{margin-top:22px}
    보조 줄(출처·수급)과 같은 줄의 오른쪽으로 뺀다. 그림을 한 픽셀도 가리지 않는다. */
 .footrow{display:flex;align-items:center;gap:16px}
 .footrow .note{flex:1 1 auto;min-width:0}
-.nudge{flex:0 0 auto;background:rgba(22,24,29,.86);color:#fff;
+.nudge{flex:0 0 auto;margin-left:auto;background:rgba(22,24,29,.86);color:#fff;
        font-size:26px;font-weight:800;padding:9px 18px;border-radius:999px;letter-spacing:-.01em;
        white-space:nowrap;animation:rise .3s ease-out .5s both}
 /* 사이트 캡처 — 비율 그대로, 남는 쪽을 비운다(잘라 내면 숫자가 사라진다) */
@@ -288,12 +288,25 @@ body.wide .viz{margin-top:22px}
 .b30lab .mid{color:var(--ink3);font-weight:500}
 /* ── 주간 52주 신고가·신저가 ── */
 .hilo{width:100%%}
+.multi{display:flex;flex-direction:column;gap:34px}
+.box{background:var(--card);border-radius:18px;padding:26px 30px}
+.box h3{font-size:32px;color:var(--ink3);font-weight:800;margin:0 0 16px}
+.brow{display:flex;align-items:baseline;gap:14px;font-size:36px;font-weight:800;padding:7px 0}
+.brow span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow em{font-size:28px;color:var(--ink3);font-style:normal;font-weight:600;white-space:nowrap}
+.brow b{white-space:nowrap}
+
 .hl-lab{display:flex;justify-content:space-between;align-items:baseline;font-size:38px;font-weight:800;margin-bottom:12px}
 .hl-lab span{font-size:30px;color:var(--ink3);font-weight:600}
 .hl-up,.hl-dn{position:relative;width:100%%}
 .hl-up i,.hl-dn i{position:absolute;border-radius:5px;animation:rise .4s ease-out both}
 .hl-mid{height:4px;background:var(--line);margin:6px 0}
 .hl-x{display:flex;justify-content:space-between;margin-top:10px;font-size:28px;color:var(--ink3)}
+.hl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.hl-title{font-size:38px;font-weight:800}
+.hl-legend{display:flex;gap:22px;font-size:32px;font-weight:800}
+.hl-legend i{display:inline-block;width:34px;height:6px;border-radius:3px;vertical-align:middle;margin-right:9px}
+.linechart{width:100%%;display:block}
 /* ── 강세 업종·테마 · 특징주 ── */
 .leaders{width:100%%;display:flex;flex-direction:column;gap:7px}
 .lgrp em{display:block;font-size:30px;color:var(--ink3);font-weight:700;margin-bottom:7px;font-style:normal}
@@ -321,7 +334,7 @@ body.wide .viz{margin-top:22px}
    같은 캡처가 컷마다 다른 크기로 보인다 — 차니 2: "허용 영역(safe box)을 고정하라". */
 .foot{flex:0 0 %(foot)dpx;margin-top:auto;padding-top:22px;display:flex;flex-direction:column;justify-content:flex-end}
 .note{font-size:34px;color:var(--ink3);margin-bottom:12px;line-height:1.35;word-break:keep-all;text-wrap:balance}
-.sub{background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:20px 26px}
+.sub{min-height:150px;display:flex;flex-direction:column;justify-content:center;background:var(--card);border-left:10px solid var(--gold);border-radius:18px;padding:20px 26px}
 /* 자막 줄바꿈 (2026-12-01) — keep-all 이 없으면 브라우저가 '올랐' / '는데' 로 음절을 쪼갠다.
    문장은 `<p>` 로 하나씩 나눠, 줄바꿈이 **문장 경계**에서 먼저 일어나게 한다.
    `nobr` 는 숫자+단위+동사 묶음('1.1%% 올랐는데') 처럼 떨어지면 뜻이 흐려지는 덩어리다. */
@@ -337,8 +350,8 @@ body.wide .viz{margin-top:22px}
 @keyframes hl{to{background-size:100%% 100%%}}
 .subin{display:block}   /* 한 줄 = <i> 하나 (줄바꿈은 파이썬이 정한다) */
 /* ── 등장 모션 (전체 0.6초) ───────────────────────────────────────── */
-@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-@keyframes pop{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+@keyframes rise{from{transform:translateY(14px)}to{transform:none}}
+@keyframes pop{from{transform:scale(.94)}to{transform:none}}
 @keyframes grow{from{transform:scaleX(.02)}to{transform:none}}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 h1{animation:rise .30s ease-out both}
@@ -695,7 +708,7 @@ def _heat_flat(rows: list, w: int, h: int) -> str:
 
 
 def _bars30(rows: list) -> str:
-    """최근 30거래일 상승 종목 비율 막대 — 사이트 '상승 종목 비율' 카드와 같은 계열."""
+    """최근 30거래일 상승 종목 비율 — 꺾은선 (52주 신고가·신저가와 같은 형식)."""
     pts = []
     for r in rows or []:
         tot = (r.get('up') or 0) + (r.get('down') or 0) + (r.get('flat') or 0)
@@ -703,18 +716,25 @@ def _bars30(rows: list) -> str:
             pts.append((r.get('date'), (r['up'] or 0) / tot * 100))
     if not pts:
         return ''
+    W, H, pad = 864, 310, 14
     n = len(pts)
-    gap = 6
-    bw = (864 - gap * (n - 1)) / n
-    bars = ''.join(
-        f"<i style='left:{i * (bw + gap):.1f}px;width:{bw:.1f}px;height:{max(v, 2) / 100 * 310:.1f}px;"
-        f"background:{'var(--up)' if v >= 50 else 'var(--dn)'};opacity:{.45 + .55 * (i / max(n - 1, 1)):.2f};"
-        f"animation-delay:{.08 + i * .012:.2f}s'></i>" for i, (_, v) in enumerate(pts))
-    mid = f"<u style='bottom:{50 / 100 * 420:.0f}px'></u>"
-    return (f"<div class='b30wrap' data-fit='b30'><div class='b30'>{bars}{mid}</div>"
+    xs = [pad + i * (W - 2 * pad) / max(n - 1, 1) for i in range(n)]
+    ys = [H - pad - v / 100 * (H - 2 * pad) for _, v in pts]
+    line = ' '.join(f'{x:.1f},{y:.1f}' for x, y in zip(xs, ys))
+    area = f"{pad},{H-pad} " + line + f" {W-pad},{H-pad}"
+    mid_y = H - pad - 0.5 * (H - 2 * pad)
+    dots = ''.join(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='5' fill='var(--up)'/>"
+                   for x, y in zip(xs[::5], ys[::5]))
+    svg = (f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>"
+           f"<line x1='{pad}' y1='{mid_y:.1f}' x2='{W-pad}' y2='{mid_y:.1f}' "
+           f"stroke='var(--line)' stroke-width='3' stroke-dasharray='10 8'/>"
+           f"<polygon points='{area}' fill='var(--up)' opacity='0.12'/>"
+           f"<polyline points='{line}' fill='none' stroke='var(--up)' stroke-width='6' "
+           f"stroke-linejoin='round' stroke-linecap='round'/>{dots}"
+           f"<circle cx='{xs[-1]:.1f}' cy='{ys[-1]:.1f}' r='10' fill='var(--up)'/></svg>")
+    return (f"<div class='b30wrap' data-fit='b30'>{svg}"
             f"<div class='b30lab'><span>{_esc(str(pts[0][0])[5:])}</span>"
             f"<span class='mid'>50% 선</span><span>오늘 {pts[-1][1]:.0f}%</span></div></div>")
-
 
 def _week_lab(wk) -> str:
     """주 라벨 — 주의 **금요일** 날짜다. 진행 중인 주는 그게 미래 날짜라 그대로 찍으면 안 된다.
@@ -733,33 +753,34 @@ def _week_lab(wk) -> str:
 
 
 def _hilo(rows: list) -> str:
-    """주간 52주 신고가(위)·신저가(아래) — 사이트 `_hilo_chart` 와 같은 그림."""
+    """주간 52주 신고가·신저가 — 꺾은선 두 줄 (상승 비율과 같은 형식).
+    범례는 제목 우측 공백에 둔다."""
     rows = [r for r in (rows or []) if r]
     if not rows:
         return ''
     mx = max(max(a, b) for _, a, b in rows) or 1
+    W, H, pad = 864, 300, 16
     n = len(rows)
-    gap = 10
-    bw = (864 - gap * (n - 1)) / n
-    H = 132
-    up = ''.join(f"<i style='left:{i * (bw + gap):.1f}px;width:{bw:.1f}px;height:{a / mx * H:.1f}px;"
-                 f"bottom:0;background:var(--up);animation-delay:{.08 + i * .03:.2f}s'></i>"
-                 for i, (_, a, _b) in enumerate(rows))
-    dn = ''.join(f"<i style='left:{i * (bw + gap):.1f}px;width:{bw:.1f}px;height:{b / mx * H:.1f}px;"
-                 f"top:0;background:var(--dn);animation-delay:{.08 + i * .03:.2f}s'></i>"
-                 for i, (_, _a, b) in enumerate(rows))
+    xs = [pad + i * (W - 2 * pad) / max(n - 1, 1) for i in range(n)]
+    def pts(idx):
+        return ' '.join(f"{x:.1f},{H-pad-r[idx]/mx*(H-2*pad):.1f}" for x, r in zip(xs, rows))
     last = rows[-1]
+    svg = (f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>"
+           f"<line x1='{pad}' y1='{H-pad}' x2='{W-pad}' y2='{H-pad}' stroke='var(--line)' stroke-width='3'/>"
+           f"<polyline points='{pts(1)}' fill='none' stroke='var(--up)' stroke-width='6' "
+           f"stroke-linejoin='round' stroke-linecap='round'/>"
+           f"<polyline points='{pts(2)}' fill='none' stroke='var(--dn)' stroke-width='6' "
+           f"stroke-linejoin='round' stroke-linecap='round'/>"
+           f"<circle cx='{xs[-1]:.1f}' cy='{H-pad-last[1]/mx*(H-2*pad):.1f}' r='10' fill='var(--up)'/>"
+           f"<circle cx='{xs[-1]:.1f}' cy='{H-pad-last[2]/mx*(H-2*pad):.1f}' r='10' fill='var(--dn)'/></svg>")
     return (f"<div class='hilo' data-fit='hilo'>"
-            f"<div class='hl-lab'><b style='color:var(--up)'>신고가 {last[1]}</b>"
-            f"<span>주간 52주 신고가 · 신저가</span>"
-            f"<b style='color:var(--dn)'>신저가 {last[2]}</b></div>"
-            f"<div class='hl-up' style='height:{H}px'>{up}</div>"
-            f"<div class='hl-mid'></div>"
-            f"<div class='hl-dn' style='height:{H}px'>{dn}</div>"
+            f"<div class='hl-head'><span class='hl-title'>주간 52주 신고가 · 신저가</span>"
+            f"<span class='hl-legend'>"
+            f"<b style='color:var(--up)'><i style='background:var(--up)'></i>신고가 {last[1]}</b>"
+            f"<b style='color:var(--dn)'><i style='background:var(--dn)'></i>신저가 {last[2]}</b>"
+            f"</span></div>{svg}"
             f"<div class='hl-x'><span>{_esc(_week_lab(rows[0][0]))}</span>"
-            f"<span>{_esc(_week_lab(last[0]))}</span></div>"
-            f"</div>")
-
+            f"<span>{_esc(_week_lab(last[0]))}</span></div></div>")
 
 # 컷④ 에 **실제로 그리는** 개수 — `script.cut_leaders` 의 보조줄이 이 값을 센다.
 #   2026-12-01 #31: 보조줄은 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다.
@@ -1112,6 +1133,47 @@ def _shot(path, caption: str = '', fit: str = '') -> str:
     return f"<div class='shot {fit or 'contain'}'><img src='{src}' alt=''></div>"
 
 
+def _rows(items):
+    out=''
+    for name,sub,val in items:
+        cls='up' if (val or 0)>=0 else 'dn'
+        txt=f"{val:+.1f}%" if isinstance(val,(int,float)) else str(val)
+        out+=f"<div class='brow'><span>{_esc(name)}</span><em>{_esc(sub)}</em><b class='{cls}'>{_esc(txt)}</b></div>"
+    return out
+
+def _flowsec(v):
+    parts=[]
+    fl=v.get('flow') or {}
+    if fl:
+        rows=[]
+        for mkt in ('코스피','코스닥'):
+            d=fl.get(mkt) or {}
+            if d:
+                rows.append((mkt,' · '.join(f"{k} {val[1]}" for k,val in d.items() if k!='기타'),None))
+        # 수급은 억 단위 통일 표기 그대로, 값 열은 비운다
+        if rows:
+            body=''.join(f"<div class='brow'><span>{_esc(a)}</span><em>{_esc(b)}</em></div>" for a,b,_ in rows)
+            parts.append(f"<div class='box'><h3>수급 — 투자자별 매매</h3>{body}</div>")
+    leads={x['sector']:x for x in (v.get('leads') or [])}
+    for title,secs in (('강세 업종',v.get('up') or []),('약세 업종',v.get('dn') or [])):
+        if secs:
+            items=[]
+            for n,val in secs[:5]:
+                ld=leads.get(n) or {}
+                sub=f"{ld.get('n')}종 · {ld.get('lead')}" if ld.get('n') else ''
+                items.append((n,sub,val))
+            parts.append(f"<div class='box'><h3>{title}</h3>{_rows(items)}</div>")
+    return "<div class='multi'>" + ''.join(parts) + "</div>"
+
+def _movers(v):
+    parts=[]
+    for title,items,arrow in (('하락 주도 ↘',v.get('losers') or [],''),('상승 상위 ↗',v.get('gainers') or [],'')):
+        if items:
+            rows=[(x['name'],'',x.get('ret')) for x in items[:6]]
+            parts.append(f"<div class='box'><h3>{title}</h3>{_rows(rows)}</div>")
+    return "<div class='multi'>" + ''.join(parts) + "</div>"
+
+
 def _viz(v: dict) -> str:
     v = v or {}
     t = v.get('type')
@@ -1129,6 +1191,12 @@ def _viz(v: dict) -> str:
         return _bars30(v.get('rows'))
     if t == 'hilo':
         return _hilo(v.get('rows'))
+    if t == 'flowsec':
+        return _flowsec(v)
+    if t == 'movers':
+        return _movers(v)
+    if t == 'multi':
+        return "<div class='multi'>" + ''.join(_viz(x) for x in (v.get('items') or [])) + "</div>"
     if t == 'shot':
         if v.get('paths'):
             return _shots(v['paths'], v.get('caption') or '')
@@ -1153,7 +1221,8 @@ def _note_of(cut: dict) -> str:
         return _leaders_note(v.get('themes') or [], v.get('sectors') or [],
                              v.get('stocks') or [], v.get('gainers') or [], int(v.get('drop') or 0),
                              v.get('losers') or [])
-    return str(cut.get('note') or '')
+    import re as _re
+    return _re.sub(r'출처:\s*\S+\.py\s*', '출처: STOCK DASHBOARD · ', str(cut.get('note') or ''))
 
 
 # 중간 컷 유입 넛지 — 어느 컷에 무엇을 적을지. 컷 키로 고른다(2026-12-02 차니 4).
@@ -1224,6 +1293,12 @@ def _head(cut: dict) -> str:
 
 
 def html(cut: dict, idx: int, total: int, date: str) -> str:
+    try:
+        from datetime import date as _d
+        _y,_m,_dd = (int(x) for x in str(date)[:10].split('-'))
+        date = f"{date}({'월화수목금토일'[_d(_y,_m,_dd).weekday()]})"
+    except Exception:
+        pass
     """컷 하나 → 완결된 1080×1920 문서."""
     big = str(cut.get('big') or '')
     cls = _tone(big, cut.get('big_tone') or 'auto')
