@@ -55,7 +55,8 @@ def _site() -> str:
     ⚠️ 이 컨테이너에서는 streamlit.app 에 닿지 못해 어느 주소가 사는지 확인할 수 없다 —
        차니가 확인해 주면 여기만 고치면 된다. 환경변수 SHORTS_SITE 가 이긴다.
     """
-    s = os.environ.get('SHORTS_SITE', '').strip() or 'stock-studian.streamlit.app'
+    # 2026-12-17 확인: stock-studian.streamlit.app 은 Not found. 없는 주소를 박지 않는다.
+    s = os.environ.get('SHORTS_SITE', '').strip() or '@stock_studian'
     return re.sub(r'^https?://', '', s).rstrip('/')
 
 

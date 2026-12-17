@@ -389,7 +389,8 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
     df = (raw.get('daily') or {}).get('facts') or {}
     n = f.get('narrative') or {}
     #  단일 스냅샷을 ctx 에 얹어 아래 함수들이 한 곳에서 집게 한다(2026-12-16).
-    snap = raw.get('snap') or {}
+    # kr_snapshot.json 은 한국 전용이다. 미국판에 얹으면 한국 시장 폭이 미국 자막을 덮는다.
+    snap = (raw.get('snap') or {}) if kind == 'kr' else {}
     ctx = dict(f.get('ctx') or {}, snap=snap)
     usb = df.get('us') or {}
     # 2026-12-01 — 미국판도 한국판과 **같은 스키마**로 시장 내부를 받는다.
@@ -418,7 +419,9 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                    for x in (ik.get('turnover_top') or [])[:3] if x.get('ret') is not None]
 
     cr = (kfl.get('summary') or {}).get('credit') or {}
-    fgn = (kfl.get('summary') or {}).get('KOSPI' if kind == 'kr' else 'KOSPI') or {}
+    fgn = ((kfl.get('summary') or {}).get('KOSPI') or {}) if kind == 'kr' else {}
+    if kind != 'kr':
+        cr = {}
 
     return dict(
         kind=kind, date=date, regime=reg, mag=mag,
@@ -455,8 +458,8 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                       vix=_ix(df, 'VIX'), fx=_ix(df, '원/달러'), dow=_ix(df, '다우'),
                       date=str((raw.get('daily') or {}).get('date') or '')[:10]),
         # ── 수급·시장 폭·업종 — 전부 구조화 필드(facts.ctx · facts.us). ui_home 이 읽는 것과 같은 자리다.
-        flow_today=_flow_today(ctx, 'KOSPI'),
-        flow_today_kq=_flow_today(ctx, 'KOSDAQ'),
+        flow_today=_flow_today(ctx, 'KOSPI') if kind == 'kr' else {},
+        flow_today_kq=_flow_today(ctx, 'KOSDAQ') if kind == 'kr' else {},
         breadth_ctx=ctx.get('breadth') or {},          # today/avg/rank/n/up_days — 30일 평균 대비
         hilo=ctx.get('hilo') or {},                    # 미국 주간 신고가·신저가(nh/nl/prev)
         # 미국 — narrative.sector·stocks 가 빈 문자열이라(2026-11-30 확인) 쇼츠 미국판이 3컷 14초로

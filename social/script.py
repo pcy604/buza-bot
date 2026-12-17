@@ -714,7 +714,7 @@ def creed_lines(fa: dict) -> list:
     out = []
     r = (fa.get('plan') or {}).get('rule') or {}
     bits = []
-    if r.get('ma_weeks'):
+    if r.get('ma_weeks') and fa.get('kind') == 'kr':
         bits.append(f"지수 주봉 {int(r['ma_weeks'])}주선 위에서만 신규 매수")
     if r.get('stop'):
         bits.append(f"보유 고점 대비 −{r['stop'] * 100:.0f}% 손절")
@@ -763,8 +763,11 @@ def cut_rule(fa: dict) -> Cut:
                big={'open': '매수 가능', 'closed': '매수 중지', 'partial': '부분 허용'}.get(g['state'], '판정 불가'),
                #  2026-12-16 #4 — '금요일' 을 글자로 박아 두고 날짜만 갈아 끼우던 자리.
                #  12-14(월) 이 '금요일 종가 확정' 으로 나갔다. 요일은 SRC.basis_label 이 읽는다.
-               big_label=(f"주봉 {lbl} · {SRC.basis_label(_bs)}" if (_bs := (g.get('basis') or g.get('made') or ''))
-                          else f"주봉 {lbl} 기준 · 이번 주 계획표 없음"),
+               big_label=((f"주봉 {lbl} · {SRC.basis_label(_bs)}" if fa.get('kind') == 'kr'
+                           else f"{lbl} · {SRC.basis_label(_bs)}")
+                          if (_bs := (g.get('basis') or g.get('made') or ''))
+                          else (f"주봉 {lbl} 기준 · 이번 주 계획표 없음" if fa.get('kind') == 'kr'
+                                else f"{lbl} 기준 · 이번 주 계획표 없음")),
                big_tone='flat',      # 등락이 아니다 — 부호 색을 칠하면 뜻이 뒤집힌다
                note=_note([flip_s, tomorrow_point(fa),
                            f"매수 후보 {buys}종" if buys else ''], limit=52),
