@@ -379,6 +379,41 @@ def _limit_counts(txt) -> dict:
     return dict(up=int(m.group(1).replace(',', '')), down=int(m.group(2).replace(',', '')))
 
 
+def _breadth_rates(snap_b: dict, up: int, dn: int, fl: int, uni: int) -> dict:
+    """시장 폭 비율 — 스냅샷 값을 쓰되, 종목 수와 어긋나면 종목 수로 다시 계산한다.
+
+    2026-12-17 사고: kr_snapshot 의 breadth 개수는 전 종목(2,653종)인데 분모
+    universe 는 필터된 1,303종이라 up_pct 가 101.4% 로 봉인됐고, 쇼츠 자막에
+    "오른 종목 101%"가 그대로 나갔다. 같은 컷 차트는 internals_kr 개수
+    (727/1,295=56%)라 한 화면 안에서 모순이었다. 스냅샷 warnings 에도
+    "시장 폭 합이 전체와 다르다"고 적혀 있었지만 렌더링이 무시했다.
+
+    가드: 스냅샷 비율이 0~100 밖이거나, 셋의 합이 100에서 벗어나거나,
+    종목 수로 계산한 값과 1.5%p 넘게 다르면 스냅샷 비율·분모 문구를 버리고
+    internals 개수(up/down/flat)로 계산한다. 개수도 못 믿으면 rate=None 으로
+    두어 컷②가 대형주 컷으로 떨어지게 한다 — 틀린 숫자보다 없는 숫자가 낫다.
+    """
+    total = up + dn + fl
+    denom = total or uni
+    calc = None
+    if denom and up >= 0 and dn >= 0 and fl >= 0 and total:
+        calc = dict(rate=round(up / denom * 100, 1),
+                    down_rate=round(dn / denom * 100, 1),
+                    flat_rate=round(fl / denom * 100, 1))
+    pcts = [snap_b.get(k) for k in ('up_pct', 'down_pct', 'flat_pct')]
+    snap_ok = (calc is not None and all(isinstance(p, (int, float)) for p in pcts)
+               and all(0 <= p <= 100 for p in pcts)
+               and abs(sum(pcts) - 100) <= 1.0
+               and abs(pcts[0] - calc['rate']) <= 1.5)
+    if snap_ok:
+        return dict(rate=pcts[0], down_rate=pcts[1], flat_rate=pcts[2],
+                    denom_txt=snap_b.get('denom_txt'), rate_fixed=False)
+    if calc is None:
+        return dict(rate=None, down_rate=None, flat_rate=None,
+                    denom_txt=None, rate_fixed=True)
+    return dict(calc, denom_txt=f'{denom:,}종 전체(보합 포함)', rate_fixed=True)
+
+
 def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -> dict:
     """원천 → 대본·카드가 쓰는 평평한 사전. 모든 숫자는 구조화 필드에서 온다."""
     raw = raw or load_raw(kind, base)
@@ -418,6 +453,8 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
     lead_stocks = [dict(name=x['name'], ret=x.get('ret'), tag=x.get('tag'))
                    for x in (ik.get('turnover_top') or [])[:3] if x.get('ret') is not None]
 
+    # 시장 폭 비율 가드 — 스냅샷이 종목 수와 어긋나면(2026-12-17 '101%') 다시 계산한다.
+    br = _breadth_rates(snap.get('breadth') or {}, up, dn, fl, uni)
     cr = (kfl.get('summary') or {}).get('credit') or {}
     fgn = ((kfl.get('summary') or {}).get('KOSPI') or {}) if kind == 'kr' else {}
     if kind != 'kr':
@@ -435,11 +472,9 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         #  #3 — 신고가는 **종가 기준**이 머릿수다. 장중에만 찍고 밀린 종목은 따로 센다
         #  (12-16 '신고가 9종' 에 안랩 -10.9% · 라온시큐어 -13.4% 가 들어 있었다).
         breadth=dict(up=up, down=dn, flat=fl, universe=uni,
-                     rate=(snap.get('breadth') or {}).get('up_pct',
-                           round(up / uni * 100, 1) if uni else None),
-                     down_rate=(snap.get('breadth') or {}).get('down_pct'),
-                     flat_rate=(snap.get('breadth') or {}).get('flat_pct'),
-                     denom_txt=(snap.get('breadth') or {}).get('denom_txt'),
+                     rate=br['rate'], down_rate=br['down_rate'],
+                     flat_rate=br['flat_rate'], denom_txt=br['denom_txt'],
+                     rate_fixed=br['rate_fixed'],
                      new_high=((snap.get('hilo') or {}).get('daily') or {}).get('n',
                                (ik.get('new_high_52w') or {}).get('n')),
                      new_high_intraday=((snap.get('hilo') or {}).get('daily') or {}).get('n_intraday'),
