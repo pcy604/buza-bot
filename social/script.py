@@ -39,7 +39,7 @@ MIN_CH, MAX_CH = 18, 32
 #   보여 준 것(히트맵 전체·특징주·수급)을 그대로 가리켜야 누를 이유가 된다.
 #   2026-12-02: 25~28초로 줄이면서 CTA 도 짧게. 무엇이 있는지는 컷③④의 유입 배지
 #   (card9 `.nudge`)가 화면으로 계속 말한다 — 말로 다 읊을 필요가 없다.
-CTA = '전체 히트맵은 프로필 링크에서 무료.'
+CTA = '필터 종목·기록은 프로필 링크에서 무료입니다.'
 AIM_LO, AIM_HI = 24, 34
 # 결론 컷(⑤)만 한도가 넓다 — **판정과 CTA 를 둘 다** 실어야 한다.
 #   CTA 가 길이에 밀려 빠지면 쇼츠를 본 사람이 사이트로 올 길이 없다(유입 0).
@@ -52,7 +52,7 @@ RULE_MAX = 52
 #   hilo    : 수급 + 업종. 둘 다 실어야 하고, 업종이 빈 날엔 수급 둘째 주체가 들어간다.
 #   hook 은 2026-12-05 부터 **재료 한 줄**을 더 싣는다(지수 둘 + 왜). 그래서 한도가 넓다.
 #   leaders 40 — '…올랐습니다.(서술형) + 반대로 …하락.(명사형)' 두 문장이 들어갈 폭.
-CUT_MAX = {'hook': 48, 'hilo': 36, 'leaders': 40, 'rule': RULE_MAX}
+CUT_MAX = {'hook': 48, 'breadth': 42, 'hilo': 40, 'leaders': 40, 'rule': RULE_MAX}
 HOOK_MAX = CUT_MAX['hook']      # 옛 이름 — 테스트가 가리킨다
 # 컷 하나가 6.6~9.4초. 총 길이는 **컷 수에 비례**해서 잰다 — 4컷인데 5컷 기준으로
 #   재면 멀쩡한 대본이 '너무 짧다' 로 막힌다(2026-12-01).
@@ -106,6 +106,7 @@ class Cut:
     ix: list = field(default_factory=list)      # 제목 옆 지수 칩 [{name,pct,tone,spark}×2]
     viz: dict = field(default_factory=dict)
     big_xs: bool = False          # 큰 숫자 축소(차트 3개 페이지 공간 확보)
+    big_side: bool = False        # 큰 숫자를 제목 오른쪽에 둔다(2페이지 — 차트 공간 확보)
 
     @property
     def spoken(self) -> str:
@@ -303,7 +304,7 @@ def _driver(hm: list, d1) -> str:
         return ''
     if not SP.readable(name):
         return ''
-    return f"{name}{J.i(name)} 지수를 {'끌어올렸습니다' if up else '끌어내렸습니다'}."
+    return f"{name}{J.i(name)} {'끌어올렸습니다' if up else '끌어내렸습니다'}."
 
 
 # ── 컷 ①  훅 — 질문 + 업종 히트맵 ──────────────────────────────────────────
@@ -412,7 +413,7 @@ def cut_hook(fa: dict) -> Cut:
                duo=(dict(lab=sec2.get('name'), big=_pct(sec2.get('d1')),
                          sub=f"{sec2['close']:,.0f}" if sec2.get('close') else '')
                     if sec2.get('d1') is not None else None),
-               note=_note([_heat_note(hm, fa.get('basis_label') or '오늘') if hm else '',
+               note=_note([fa.get('basis_label') if not str(fa.get('basis_label') or '오늘').startswith('오늘') else '',
                            f"거래대금 {b['turnover']}" if b.get('turnover') else '']),
                viz=(dict(type='heat', rows=hm, h=660) if hm else _spark_viz(lead)))
 
@@ -474,14 +475,25 @@ def cut_breadth(fa: dict) -> Cut | None:
     rate = b['rate']
     avg = (sum(r['up'] / max(r['up'] + r['down'] + r['flat'], 1) for r in bh) / len(bh) * 100
            if len(bh) >= 10 else None)
-    if avg is not None:
-        bull = rate >= avg
-        # 2026-12-02 템포 압축 — '30거래일'은 **화면 카드가 적어 놓는다**('최근 30거래일 평균 46%').
-        #   말로 또 읊으면 숫자를 읽느라 1.5초가 더 든다. 말은 판정만 한다.
-        p = f"오른 종목 {rate:.0f}%, 평균 {'위' if bull else '아래'}입니다."
-    else:
-        p = f"오른 종목은 {rate:.0f}%입니다."
+    # 하단 설명은 이 페이지 박스 숫자만 짚어 해석한다 (2026-12-17 차니).
+    p = (f"오른 종목 {rate:.0f}%, 절반 {'위입니다' if rate > 50 else '아래입니다'}."
+         if rate != 50 else "오른 종목 50%로 반반이었습니다.")
     rows = fa.get('hilo_weekly') or []
+    # x축 통일 — 세 차트 공통 구간만 그린다. 가장 늦게 시작하는 자료(수급)와
+    # 가장 먼저 끝나는 자료(주간 신고가 확정 주)가 구간을 정한다. 없는 구간은 채우지 않는다.
+    bhw = fa.get('breadth_hist_w') or bh
+    fh = fa.get('flow_hist') or []
+    domain = None
+    if bhw and rows and fh:
+        starts = [str(bhw[0]['date'])[:10], str(rows[0][0])[:10], str(fh[0]['date'])[:10]]
+        ends = [str(bhw[-1]['date'])[:10], str(rows[-1][0])[:10], str(fh[-1]['date'])[:10]]
+        domain = (max(starts), min(ends))
+        if domain[0] >= domain[1]:
+            domain = None
+    if domain:
+        bhw = [r for r in bhw if domain[0] <= str(r['date'])[:10] <= domain[1]]
+        rows = [r for r in rows if domain[0] <= str(r[0])[:10] <= domain[1]]
+        fh = [r for r in fh if domain[0] <= str(r['date'])[:10] <= domain[1]]
     hl = fa.get('hilo') or {}
     nh, nl = (rows[-1][1], rows[-1][2]) if rows else (hl.get('nh'), hl.get('nl'))
     ex = []
@@ -491,27 +503,27 @@ def cut_breadth(fa: dict) -> Cut | None:
         #  2026-12-16 #3 — 여기서는 '주간' 을 붙이지 않는다. 두 글자가 늘면 `_fit_sec` 한도에
         #  밀려 **종목 수가 통째로 사라진다**(실측). 주간이라는 사실은 화면 카드 제목
         #  ('주간 52주 신고가 · 신저가')과 아래 보조줄이 말한다 — 2026-12-02 와 같은 판단.
-        ex.append(f"신저가 {nl}종." if nl > nh else f"신고가 {nh}종.")
-        wk = hl.get('nl_over_nh_weeks')
-        ex.append(f"신저가 우위 {wk}주째." if (nl > nh and wk) else f"신고가 {nh}종.")
+        ex.append(f"신고가 {nh}종으로 더 많습니다." if nh > nl
+                  else f"신저가 {nl}종으로 더 많습니다." if nl > nh
+                  else f"신고가·신저가 {nh}종으로 같습니다.")
     else:                       # 주간 자료가 없는 판 — 그래도 30자는 채운다(린트가 막는다)
         ex.append(f"내린 종목은 {b['down']:,}종입니다." if b.get('down') else
                   f"{b.get('universe', 0):,}종목을 셌습니다.")
     bl = fa.get('basis_label') or '오늘'
-    return Cut('breadth', '오른 종목 비율', _fit_sec(p, ex),
+    return Cut('breadth', '시장 체력', _fit_sec(p, ex, cap=CUT_MAX['breadth']),
                big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                big_tone='up' if rate >= 50 else 'down',
                note=_note([f"{b.get('basis_txt') or bl} 기준",
-                           (f'최근 {len(bh)}거래일 상승 비율' if len(bh) >= 10
+                           (f'{domain[0][5:]}~{domain[1][5:]} 공통 구간' if domain else f'최근 {len(bh)}거래일 상승 비율' if len(bh) >= 10
                             else (f'상승 비율 기록 {len(bh)}일째' if bh else '오늘 분포')),
                            #  2026-12-16 #3 — 컷②는 **주간**(주봉 확정), 컷⑤는 **일간**(오늘)이다.
                            #  둘 다 '신고가' 라고만 적어 같은 것의 다른 값으로 읽혔다
                            #  (2컷 28 · 5컷 9). 어느 기간인지 보조줄에 적는다.
                            f"주간 신고가 {nh} · 신저가 {nl}" if nh is not None else ''], limit=52),
-               big_xs=True,
-               viz=(dict(type='multi', items=[dict(type='b30', rows=bh),
-                                              dict(type='hilo', rows=rows),
-                                              dict(type='flowchart', rows=fa.get('flow_hist') or [])])
+               big_side=True,
+               viz=(dict(type='multi', items=[dict(type='b30', rows=bhw, domain=domain),
+                                              dict(type='hilo', rows=rows, domain=domain),
+                                              dict(type='flowchart', rows=fh, domain=domain)])
                     if len(bh) >= 10 and rows else
                     dict(type='b30', rows=bh) if len(bh) >= 10 else
                     dict(type='stack', up=b['up'], flat=b.get('flat') or 0, down=b['down'])))
@@ -565,12 +577,16 @@ def cut_hilo(fa: dict) -> Cut | None:
     if not say and not secs:
         return None
     ex = []
-    if say:
+    # 하단 설명은 이 페이지 박스(업종·상승/하락 상위)만 말한다. 수급은 2페이지 얘기다.
+    gn3 = fa.get('gainers') or []
+    if secs and SP.readable(secs[0][0]):
+        nm = secs[0][0]
+        p = (f"{nm} {_ab(secs[0][1], 1)}%로 가장 셌습니다." if lead_up
+             else f"{nm} {_ab(secs[0][1], 1)}%로 가장 약했습니다.")
+        if gn3 and SP.readable(gn3[0]['name']) and gn3[0].get('ret') is not None:
+            ex.append(f"{gn3[0]['name']} {_ab(gn3[0]['ret'])}% 올랐습니다.")
+    elif say:
         p = say
-        if secs and SP.readable(secs[0][0]):
-            nm = secs[0][0]
-            ex.append(f"업종은 {nm}{J.i(nm)} 선두." if lead_up
-                      else f"업종은 {nm}{J.i(nm)} 가장 크게 내렸습니다.")
     elif secs and SP.readable(secs[0][0]):
         # 수급 카드가 없는 판(미국)에서는 **업종이 주어**다. 군말로 열지 않는다 —
         #   "오늘 돈이 몰린 업종이 뚜렷했습니다" 는 아무것도 말하지 않는다(2026-12-02 #59).
@@ -587,16 +603,10 @@ def cut_hilo(fa: dict) -> Cut | None:
     #   반대쪽 업종은 화면 카드(`sector` = '업종 등락' 의 약세 쪽)에 그대로 남는다.
     if other and SP.readable(other[0][0]) and not (fa.get('losers') or []):
         ex.append(f"반대로 {other[0][0]}{J.eun(other[0][0])} {'약세' if lead_up else '강세'}.")
-    if alt:
-        ex.append(alt)         # 업종이 비는 날의 예비 — 길이 미달로 영상이 막히지 않게
-    big = (f"{lu['up']}종" if lu.get('up') else
-           (f"{secs[0][1]:+.1f}%" if secs else ''))
-    lab = ('오늘 상한가' if lu.get('up') else (secs[0][0] if secs else ''))
-    return Cut('hilo', '돈이 간 곳', _fit_sec(p, ex, cap=CUT_MAX['hilo']),
-               big=big, big_label=lab, big_xs=True,
-               note=_note([f"상한가 {lu['up']}종" if lu.get('up') else '',
-                           f"하한가 {lu['down']}종" if lu.get('down') else ''],
-                          limit=46),
+    # alt(수급 둘째 주체)는 넣지 않는다 — 이 페이지 박스에 없는 얘기다 (2026-12-17)
+    # 큰 숫자(상한가 N종)는 뺐다 — 박스에 종목을 하나씩 더 보여 주는 쪽이 낫다(2026-12-17 차니)
+    return Cut('hilo', '업종과 종목', _fit_sec(p, ex, cap=CUT_MAX['hilo']),
+               note='',
                viz=dict(type='secmovers', kind=fa.get('kind'),
                         up=ups, dn=dns, leads=fa.get('sector_leads') or [],
                         leads_dn=fa.get('sector_leads_dn') or [],
@@ -643,29 +653,19 @@ def cut_leaders(fa: dict) -> Cut | None:
     #   2026-12-10 — 말하는 순서를 바꿨다. 전에는 테마 문장이 머리였는데 이 컷의 요지가
     #   '오른 종목과 내린 종목' 으로 바뀌었으므로 **종목이 먼저**다. 테마는 길이가 남을 때만
     #   읽는다(화면 칩에는 늘 남는다) — 그래야 반대쪽 한 종목이 길이에 밀려 사라지지 않는다.
-    ls = [x for x in (fa.get('losers') or []) if x.get('ret') is not None]
-    t0 = th[0]['name'].split('/')[0] if th else ''
-    #   첫 문장은 **서술형**이다 — 컷②③⑤ 가 다 그렇다(…입니다 / …습니다). 둘째 문장만
-    #   명사형으로 줄인다(컷② '신고가 28종.' · 컷③ '업종은 정밀기기가 선두.' 와 같은 꼴).
-    #   2026-12-10 에 둘 다 명사형으로 썼다가 차니 지적 — 이 컷만 문체가 달랐다.
-    if gn and SP.readable(gn[0]['name']):
-        p = f"{gn[0]['name']}{J.i(gn[0]['name'])} {_ab(gn[0]['ret'])}% 올랐습니다."
-    elif (top := next((x for x in sl if x['sector'] == nm_s and x.get('lead_ret') is not None
-                       and SP.readable(x.get('lead'))), None)):
-        p = f"{top['lead']}{J.i(top['lead'])} {_ab(top['lead_ret'])}% 올랐습니다."
-    elif t0 and SP.readable(t0):
-        p = f"테마는 {t0}{J.i(t0)} 앞섰습니다."
-    elif SP.readable(nm_s):
-        p = f"돈은 {nm_s}{J.ro(nm_s)} 갔습니다."
+    # 설명은 **이 페이지에 있는 것만** 말한다(2026-12-17 차니) — 하락 종목은 3페이지에 있고
+    #   이 페이지는 52주 신고가와 우리 필터 종목뿐이다.
+    nh = fa.get('new_high_names') or []
+    avg = (fa.get('live') or {}).get('avg_ret_pct')
+    if nh and SP.readable(nh[0]['name']) and nh[0].get('ret') is not None:
+        p = f"{nh[0]['name']} {_ab(nh[0]['ret'])}% 올랐습니다."
     else:
-        p = '돈이 몰린 곳이 뚜렷했습니다.'
-    ex = []
-    if ls and SP.readable(ls[0]['name']):
-        ex.append(f"반대로 {ls[0]['name']} {_ab(ls[0]['ret'])}% 하락.")
-    if t0 and SP.readable(t0) and not p.startswith('테마는'):
-        ex.append(f"테마는 {t0}{J.i(t0)} 앞섰습니다.")
+        p = f"52주 신고가는 {len(nh)}종입니다."
+    ex = []  # 신고가 개수는 박스 제목에 있다 — 말로 반복하지 않는다
+    if avg is not None:
+        ex.append(f"필터 평균은 {_ab(avg)}%입니다.")
     if not ex:
-        ex = [f"업종 전체 {_ab(lead_s[1], 0)}% " + ("상승." if lead_s[1] >= 0 else "하락.")]
+        ex = ['신고가 종목은 화면에 있습니다.']
     # 보조줄(개수)은 **카드가 직접 센다**(`card9._leaders_note`) — 넘치면 재료를 덜어 내므로
     #   대본이 미리 셀 수가 없고, 따로 세면 또 어긋난다(2026-12-01 #31 의 병).
     # 큰 숫자는 **종목**이다 — 제목이 '가장 많이 움직인 종목' 인데 업종 등락률(+4.9% 정밀기기)을
@@ -674,9 +674,9 @@ def cut_leaders(fa: dict) -> Cut | None:
     #   제목은 다른 컷과 **같은 꼴**이다 — 오늘의 시장 / 시장 폭 / 수급과 업종 / 돈의 방향 /
     #   내 규칙과 내일. 전부 4~8자 명사구다. 2026-12-10 에 '가장 많이 움직인 종목'(12자)으로
     #   달았다가 차니 지적 — 혼자 두 배 길어 제목 줄의 리듬이 깨졌다.
-    return Cut('leaders', '신고가와 우리 종목',
+    return Cut('leaders', '신고가와 필터 종목',
                _fit_sec(p, ex, cap=CUT_MAX['leaders']),
-               big=f"{len(fa.get('new_high_names') or [])}종", big_label='52주 신고가', big_xs=True, note='',
+               big=(f"{nh[0]['ret']:+.1f}%" if nh and nh[0].get('ret') is not None else f"{len(nh)}종"), big_label=(nh[0]['name']+' · 52주 신고가' if nh else '52주 신고가'), big_xs=True, note='',
                viz=dict(type='newhigh', kind=fa.get('kind'),
                         new_high=fa.get('new_high_names') or [],
                         universe=(fa.get('breadth') or {}).get('universe'),
@@ -762,11 +762,11 @@ def cut_rule(fa: dict) -> Cut:
     rows, lbl = g.get('rows') or [], g.get('lbl') or '5주선'
     on = [r['lab'] for r in rows if r['rule_ok']]
     if g['state'] == 'open':
-        p = '지금은 신규 매수가 열려 있습니다.'
+        p = '신규 매수가 열려 있습니다.'
     elif g['state'] == 'closed':
-        p = '지금은 신규 매수가 막혀 있습니다.'
+        p = '신규 매수가 막혀 있습니다.'
     elif g['state'] == 'partial':
-        p = f"{on[0]}만 신규 매수가 열려 있습니다."
+        p = f"{on[0]}만 열려 있습니다."
     else:
         p = '이번 주 계획표가 없어 판정을 못 합니다.'
     sl_key = 'US' if fa.get('kind') == 'daily' else 'KR'     # 미국판이 한국 후보 수를 적던 것
@@ -777,12 +777,13 @@ def cut_rule(fa: dict) -> Cut:
                  and r.get('live_gap') is not None), None)
     flip_s = f"{flip['lab']} 오늘 {lbl} {flip['live_gap']:+.1f}%" if flip else ''
     # CTA 는 **붙이는 것이 아니라 들어가 있는 것**이다 — _fit 에 맡기면 길이에 밀려 사라진다
-    say = (p + ' ' + CTA).strip()
+    avg5 = (fa.get('live') or {}).get('avg_ret_pct')
+    say = (p + ' ' + CTA).strip()  # 평균은 스탯 카드에 있다 — 말로 반복하지 않는다
     return Cut('rule', '내 규칙과 내일', say,
-               big={'open': '매수 가능', 'closed': '매수 중지', 'partial': '부분 허용'}.get(g['state'], '판정 불가'),
+               big={'open': '매수 가능', 'closed': '매수 중지', 'partial': '일부만 허용'}.get(g['state'], '판정 불가'),
                #  2026-12-16 #4 — '금요일' 을 글자로 박아 두고 날짜만 갈아 끼우던 자리.
                #  12-14(월) 이 '금요일 종가 확정' 으로 나갔다. 요일은 SRC.basis_label 이 읽는다.
-               big_label=((f"주봉 {lbl} · {SRC.basis_label(_bs)}" if fa.get('kind') == 'kr'
+               big_label=((f"주봉 {lbl}(최근 5주 평균선) · {SRC.basis_label(_bs)}" if fa.get('kind') == 'kr'
                            else f"{lbl} · {SRC.basis_label(_bs)}")
                           if (_bs := (g.get('basis') or g.get('made') or ''))
                           else (f"주봉 {lbl} 기준 · 이번 주 계획표 없음" if fa.get('kind') == 'kr'
@@ -798,6 +799,7 @@ def cut_rule(fa: dict) -> Cut:
                                   since=(((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('since'),
                                   n=(((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('n'),
                                   win_n=(fa.get('live') or {}).get('win_n'),
+                                  series=(fa.get('live') or {}).get('series'),
                                   worst_peak=min([x['from_peak_pct'] for x in
                                                   ((((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('positions') or [])
                                                   if x.get('from_peak_pct') is not None], default=None))))
@@ -887,7 +889,7 @@ def lint(s: Script) -> list:
             k = len(_NUM.findall(_TERM.sub('△', sen)))
             if k > 1:
                 bad.append(f'{tag} 한 문장에 숫자 {k}개(1문장 1숫자): {sen}')
-        if not c.big and (c.viz or {}).get('type') not in ('flowsec', 'movers'):
+        if not c.big and (c.viz or {}).get('type') not in ('flowsec', 'movers', 'secmovers'):
             # 컷3·4는 원래 박스 목록 레이아웃이라 큰 숫자가 없다(2026-12-15 원본 구조)
             bad.append(f'{tag} 큰 숫자가 없다 — 1카드 = 숫자 1개')
         if len(_NUM.findall(c.big)) > 1:

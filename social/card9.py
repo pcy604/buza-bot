@@ -314,11 +314,25 @@ body.wide .viz{margin-top:22px}
 .statbig.up{color:var(--up)}.statbig.dn{color:var(--dn)}
 .statmeta{font-size:30px;color:var(--ink2);font-weight:700;line-height:1.45}
 .num.xs{font-size:84px}
+.head-side{flex:0 0 auto;text-align:right}
+.head-side .num{font-size:92px;line-height:1.02}
+.head-side .lab{font-size:30px;margin-top:2px;white-space:nowrap}
+
+/* 2페이지 시장 체력 — 차트만이 아니라 서식 전체를 전폭으로 (2026-12-17 차니) */
+body.full .stage{padding-left:44px;padding-right:76px}
+body.full .brand{font-size:30px} body.full .date{font-size:28px}
+body.full h1{font-size:82px} body.full .head-side .num{font-size:100px}
+body.full .head-side .lab{font-size:33px}
+body.full .hl-title{font-size:42px} body.full .hl-legend{font-size:36px;gap:26px}
+body.full .hl-legend i{width:40px;height:8px}
+body.full .hl-x{font-size:31px} body.full .note{font-size:37px}
+body.full .viz{gap:26px}
 .hl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
 .hl-title{font-size:38px;font-weight:800}
 .hl-legend{display:flex;gap:22px;font-size:32px;font-weight:800}
 .hl-legend i{display:inline-block;width:34px;height:6px;border-radius:3px;vertical-align:middle;margin-right:9px}
 .linechart{width:100%%;display:block}
+body.full .linechart{height:auto}
 /* ── 강세 업종·테마 · 특징주 ── */
 .leaders{width:100%%;display:flex;flex-direction:column;gap:7px}
 .lgrp em{display:block;font-size:30px;color:var(--ink3);font-weight:700;margin-bottom:7px;font-style:normal}
@@ -719,7 +733,30 @@ def _heat_flat(rows: list, w: int, h: int) -> str:
     return f"<div class='heat' data-fit='heat'>{''.join(out)}</div>"
 
 
-def _bars30(rows: list) -> str:
+
+def _xlab(domain) -> str:
+    """x축 라벨 — 세 차트 공통. 같은 기간이면 같은 라벨이 같은 자리에 온다."""
+    if not domain: return ''
+    import datetime as _dt
+    a=_dt.date.fromisoformat(str(domain[0])[:10]); b=_dt.date.fromisoformat(str(domain[1])[:10])
+    labs=[a.strftime('%m-%d')]; cur=_dt.date(a.year,a.month,1)
+    while cur<=b:
+        if a<cur<b: labs.append(cur.strftime('%m월'))
+        cur=_dt.date(cur.year+(cur.month==12), cur.month%12+1, 1)
+    labs.append(b.strftime('%m-%d'))
+    return ("<div class='hl-x' style='padding-left:20px;padding-right:8px'>"
+            + ''.join(f"<span>{x}</span>" for x in labs) + "</div>")
+
+def _xs(dates, domain, W, pad, gut):
+    import datetime as _dt
+    if domain:
+        a=_dt.date.fromisoformat(str(domain[0])[:10]); b=_dt.date.fromisoformat(str(domain[1])[:10])
+        span=max((b-a).days,1)
+        return [gut+(_dt.date.fromisoformat(str(d)[:10])-a).days/span*(W-gut-pad) for d in dates]
+    n=len(dates)
+    return [gut+i*(W-gut-pad)/max(n-1,1) for i in range(n)]
+
+def _bars30(rows: list, domain=None) -> str:
     """최근 30거래일 상승 종목 비율 — 꺾은선 (52주 신고가·신저가와 같은 형식)."""
     pts = []
     for r in rows or []:
@@ -729,20 +766,23 @@ def _bars30(rows: list) -> str:
     if not pts:
         return ''
     # y축 — 종합 탭 상승 비율 카드와 같은 자: 0·50·100%, 50% 점선 = 반반
-    W, H, pad, gut = 864, 230, 14, 78
+    # y축 라벨을 그림 안쪽에 둬 좌우 여백을 실제 선이 쓰게 한다 (2026-12-17 차니).
+    W, H, pad, gut = 864, 208, 8, 20
+    pady = 24
     n = len(pts)
-    xs = [gut + i * (W - gut - pad) / max(n - 1, 1) for i in range(n)]
-    ys = [H - pad - v / 100 * (H - 2 * pad) for _, v in pts]
+    xs = _xs([d for d,_ in pts], domain, W, pad, gut)
+    ys = [H - pady - v / 100 * (H - 2 * pady) for _, v in pts]
     line = ' '.join(f'{x:.1f},{y:.1f}' for x, y in zip(xs, ys))
-    area = f"{gut},{H-pad} " + line + f" {W-pad},{H-pad}"
+    area = f"{gut},{H-pady} " + line + f" {W-pad},{H-pady}"
     grid = ''
     for tv in (0, 50, 100):
-        ty = H - pad - tv / 100 * (H - 2 * pad)
+        ty = H - pady - tv / 100 * (H - 2 * pady)
         dash = " stroke-dasharray='10 8'" if tv == 50 else ''
         grid += (f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' "
                  f"stroke='var(--line)' stroke-width='3'{dash}/>"
-                 f"<text x='{gut-12}' y='{ty+11:.1f}' text-anchor='end' font-size='30' "
-                 f"font-weight='700' fill='var(--ink3)'>{tv}%</text>")
+                 f"<text x='{gut+4}' y='{ty + 9:.1f}' font-size='27' "
+                 f"font-weight='700' fill='var(--ink3)' stroke='#fff' stroke-width='5' "
+                 f"paint-order='stroke'>{tv}%</text>")
     dots = ''.join(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='5' fill='var(--up)'/>"
                    for x, y in zip(xs[::5], ys[::5]))
     svg = (f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>{grid}"
@@ -751,8 +791,8 @@ def _bars30(rows: list) -> str:
            f"stroke-linejoin='round' stroke-linecap='round'/>{dots}"
            f"<circle cx='{xs[-1]:.1f}' cy='{ys[-1]:.1f}' r='10' fill='var(--up)'/></svg>")
     return (f"<div class='b30wrap' data-fit='b30'>{svg}"
-            f"<div class='b30lab'><span>{_esc(str(pts[0][0])[5:])}</span>"
-            f"<span class='mid'>50% 선</span><span>오늘 {pts[-1][1]:.0f}%</span></div></div>")
+            f"<div class='b30lab'><span>상승 종목 비율</span>"
+            f"<span class='mid'>50% 선</span><span>주간 기준</span></div>{_xlab(domain)}</div>")
 
 def _week_lab(wk) -> str:
     """주 라벨 — 주의 **금요일** 날짜다. 진행 중인 주는 그게 미래 날짜라 그대로 찍으면 안 된다.
@@ -782,7 +822,7 @@ def _hilo_x_labels(rows: list) -> str:
         out.append(f"<span>{_esc(_week_lab(r[0]))}</span>")
     return ''.join(out)
 
-def _hilo(rows: list) -> str:
+def _hilo(rows: list, domain=None) -> str:
     """주간 52주 신고가·신저가 — 꺾은선 두 줄 (상승 비율과 같은 형식).
     범례는 제목 우측 공백에 둔다."""
     rows = [r for r in (rows or []) if r]
@@ -793,11 +833,12 @@ def _hilo(rows: list) -> str:
     import math as _math
     step = next(s for s in (10, 20, 25, 50, 100, 200, 500) if mx / s <= 5)
     top = max(step, _math.ceil(mx / step) * step)
-    W, H, pad, gut = 864, 230, 16, 78
+    W, H, pad, gut = 864, 208, 8, 20
+    pady = 24
     n = len(rows)
-    xs = [gut + i * (W - gut - pad) / max(n - 1, 1) for i in range(n)]
+    xs = _xs([r[0] for r in rows], domain, W, pad, gut)
     def _y(v):
-        return H - pad - v / top * (H - 2 * pad)
+        return H - pady - v / top * (H - 2 * pady)
     def pts(idx):
         return ' '.join(f"{x:.1f},{_y(r[idx]):.1f}" for x, r in zip(xs, rows))
     last = rows[-1]
@@ -806,8 +847,9 @@ def _hilo(rows: list) -> str:
         ty = _y(tv)
         grid += (f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' "
                  f"stroke='var(--line)' stroke-width='3'/>"
-                 f"<text x='{gut-12}' y='{ty+11:.1f}' text-anchor='end' font-size='30' "
-                 f"font-weight='700' fill='var(--ink3)'>{tv}</text>")
+                 f"<text x='{gut+4}' y='{ty + 9:.1f}' font-size='27' "
+                 f"font-weight='700' fill='var(--ink3)' stroke='#fff' stroke-width='5' "
+                 f"paint-order='stroke'>{tv}</text>")
     svg = (f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>{grid}"
            f"<polyline points='{pts(1)}' fill='none' stroke='var(--up)' stroke-width='6' "
            f"stroke-linejoin='round' stroke-linecap='round'/>"
@@ -821,7 +863,7 @@ def _hilo(rows: list) -> str:
             f"<b style='color:var(--up)'><i style='background:var(--up)'></i>신고가 {last[1]}</b>"
             f"<b style='color:var(--dn)'><i style='background:var(--dn)'></i>신저가 {last[2]}</b>"
             f"</span></div>{svg}"
-            f"<div class='hl-x'>{_hilo_x_labels(rows)}</div></div>")
+            f"{_xlab(domain) or '<div class=hl-x>'+_hilo_x_labels(rows)+'</div>'}</div>")
 
 # 컷④ 에 **실제로 그리는** 개수 — `script.cut_leaders` 의 보조줄이 이 값을 센다.
 #   2026-12-01 #31: 보조줄은 '테마 3 · 특징주 6종' 인데 화면엔 테마 2 · 특징주 3 이었다.
@@ -1232,41 +1274,43 @@ def _movers(v):
     # 종합 탭 순서: 상승 상위 ↗ (시총 1,000억+) → 하락 상위 ↗ (시총 1,000억+)
     cap='(시총 $3억+)' if v.get('kind')!='kr' else '(시총 1,000억+)'
     parts=[]
-    for title,items in (('상승 상위 ↗',v.get('gainers') or []),('하락 상위 ↗',v.get('losers') or [])):
+    for title,items in (('상승 상위 ↗',v.get('gainers') or []),('하락 상위 ↘',v.get('losers') or [])):
         if items:
             rows=[(x['name'],x.get('tag') or '',x.get('ret')) for x in items[:6]]
             parts.append(f"<div class='box'><h3>{title} <span>{cap}</span></h3>{_rows(rows)}</div>")
     return "<div class='multi'>" + ''.join(parts) + "</div>"
 
 
-def _flowchart(rows: list) -> str:
-    """투자자별 매매 추이 — 외국인·기관·개인 최근 20거래일 (종합 탭 수급 카드 재료)."""
+def _flowchart(rows: list, domain=None) -> str:
+    """투자자별 매매 추이 — 외국인·기관만 그린다 (개인 제외, 2026-12-17 차니)."""
     rows=[r for r in (rows or []) if r]
     if len(rows)<5: return ''
-    series=[('외국인','#1F4E79'),('기관','var(--up)'),('개인','var(--dn)')]
+    series=[('외국인','#0057D9'),('기관','#E8590C')]
     vals=[abs(float(r[k])) for r in rows for k,_ in series if r.get(k) is not None]
     mx=max(vals) if vals else 1
     import math as _m
     step=next(x for x in (1000,2000,5000,10000,20000,50000) if mx/x<=3)
     top=_m.ceil(mx/step)*step
-    W,H,pad,gut=864,210,14,92
-    n=len(rows); xs=[gut+i*(W-gut-pad)/max(n-1,1) for i in range(n)]
-    def Y(v): return H/2 - float(v)/top*(H/2-pad)
+    W,H,pad,gut=864,192,8,20
+    pady=24
+    n=len(rows); xs=_xs([r.get('date') for r in rows], domain, W, pad, gut)
+    def Y(v): return H/2 - float(v)/top*(H/2-pady)
     grid=''
     for tv in (-top,0,top):
         ty=Y(tv); lab='0' if tv==0 else f"{tv/10000:+.0f}조" if abs(tv)>=10000 else f"{tv:+,.0f}억"
         grid+=(f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' stroke='var(--line)' stroke-width='3'/>"
-               f"<text x='{gut-12}' y='{ty+11:.1f}' text-anchor='end' font-size='28' font-weight='700' fill='var(--ink3)'>{lab}</text>")
+               f"<text x='{gut+4}' y='{ty + 9:.1f}' font-size='27' font-weight='700' "
+               f"fill='var(--ink3)' stroke='#fff' stroke-width='5' paint-order='stroke'>{lab}</text>")
     lines=''; legend=''
     for k,col in series:
         pts=' '.join(f"{x:.1f},{Y(r.get(k) or 0):.1f}" for x,r in zip(xs,rows))
-        lines+=f"<polyline points='{pts}' fill='none' stroke='{col}' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/>"
+        lines+=f"<polyline points='{pts}' fill='none' stroke='{col}' stroke-width='6' stroke-linejoin='round' stroke-linecap='round'/>"
         legend+=f"<b style='color:{col}'><i style='background:{col}'></i>{k}</b>"
     svg=f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>{grid}{lines}</svg>"
     return (f"<div class='hilo' data-fit='flowchart'><div class='hl-head'>"
-            f"<span class='hl-title'>투자자별 매매 <span style='font-size:27px;color:var(--ink3);font-weight:500'>(코스피 · 최근 {n}거래일)</span></span>"
+            f"<span class='hl-title'>투자자별 매매 <span style='font-size:27px;color:var(--ink3);font-weight:500'>(코스피 · 일별 순매수)</span></span>"
             f"<span class='hl-legend'>{legend}</span></div>{svg}"
-            f"<div class='hl-x'><span>{_esc(str(rows[0].get('date'))[5:])}</span><span>{_esc(str(rows[-1].get('date'))[5:])}</span></div></div>")
+            f"{_xlab(domain)}</div>")
 
 def _secboxes(v):
     parts=[]
@@ -1274,7 +1318,7 @@ def _secboxes(v):
                              ('약세 업종',v.get('dn') or [],v.get('leads_dn') or [])):
         if secs:
             ld={x['sector']:x for x in leads}; items=[]
-            for n,val in secs[:3]:
+            for n,val in secs[:4]:
                 x=ld.get(n) or {}; mem='·'.join(x.get('members') or ([x['lead']] if x.get('lead') else []))
                 items.append((n, f"{x.get('n')}종 · {mem} ▶" if x.get('n') else '', val))
             parts.append(f"<div class='box'><h3>{title} <span>(산업분류 · 시총가중)</span></h3>{_rows(items)}</div>")
@@ -1283,9 +1327,9 @@ def _secboxes(v):
 def _secmovers(v):
     parts=_secboxes(v)
     cap='(시총 $3억+)' if v.get('kind')!='kr' else '(시총 1,000억+)'
-    for title,items in (('상승 상위 ↗',v.get('gainers') or []),('하락 상위 ↗',v.get('losers') or [])):
+    for title,items in (('상승 상위 ↗',v.get('gainers') or []),('하락 상위 ↘',v.get('losers') or [])):
         if items:
-            rows=[(x['name'],x.get('tag') or '',x.get('ret')) for x in items[:3]]
+            rows=[(x['name'],x.get('tag') or '',x.get('ret')) for x in items[:4]]
             parts.append(f"<div class='box'><h3>{title} <span>{cap}</span></h3>{_rows(rows)}</div>")
     return "<div class='multi compact'>" + ''.join(parts) + "</div>"
 
@@ -1297,12 +1341,38 @@ def _newhigh(v):
         parts.append(f"<div class='box'><h3>52주 신고가 {len(nh)}종 ↗ <span>/ {_esc(v.get('universe') or '')}종</span></h3>{_rows(rows)}</div>")
     pos=v.get('positions') or []
     if pos:
-        rows=[(x['name'],x.get('opened') or '',x.get('ret_pct')) for x in pos[:6]]
+        rows=[(x['name'],(str(x.get('opened'))+' 편입') if x.get('opened') else '',x.get('ret_pct')) for x in pos[:6]]
         avg=v.get('avg_ret')
         title=f"우리 필터 종목 수익률 <span>({ _esc(v.get('asof') or '')} 기준 · {len(pos)}종"
         title+=f" · 평균 {avg:+.1f}%)</span>" if avg is not None else ")</span>"
         parts.append(f"<div class='box'><h3>{title}</h3>{_rows(rows)}</div>")
     return "<div class='multi'>" + ''.join(parts) + "</div>"
+
+def _benchchart(series):
+    """포트폴리오 vs 벤치마크(KODEX 200) 누적 수익률 두 줄 — 정본 series 가 있을 때만.
+    series = [[날짜, 포트폴리오 %, 벤치마크 %], ...] (public_perf, 비율만). 없으면 그리지 않는다."""
+    rows=[r for r in (series or []) if r and len(r)>=3 and r[1] is not None and r[2] is not None]
+    if len(rows)<2: return ''
+    vals=[float(r[i]) for r in rows for i in (1,2)]+[0.0]
+    lo,hi=min(vals),max(vals); rng=(hi-lo) or 1.0
+    W,H,pad,gut=864,200,14,92
+    n=len(rows); xs=[gut+i*(W-gut-pad)/max(n-1,1) for i in range(n)]
+    def Y(v): return H-pad-(float(v)-lo)/rng*(H-2*pad)
+    grid=''
+    for tv in (lo,0.0,hi):
+        ty=Y(tv)
+        grid+=(f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' stroke='var(--line)' stroke-width='3'/>"
+               f"<text x='{gut-12}' y='{ty+11:.1f}' text-anchor='end' font-size='28' font-weight='700' fill='var(--ink3)'>{tv:+.0f}%</text>")
+    lines=''
+    for idx,col in ((1,'var(--up)'),(2,'var(--ink3)')):
+        pts=' '.join(f"{x:.1f},{Y(r[idx]):.1f}" for x,r in zip(xs,rows))
+        lines+=f"<polyline points='{pts}' fill='none' stroke='{col}' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/>"
+    svg=f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>{grid}{lines}</svg>"
+    return (f"<div class='hilo' data-fit='benchchart'><div class='hl-head'>"
+            f"<span class='hl-title'>누적 수익률 <span style='font-size:27px;color:var(--ink3);font-weight:500'>({rows[0][0]} → {rows[-1][0]})</span></span>"
+            f"<span class='hl-legend'><b style='color:var(--up)'><i style='background:var(--up)'></i>포트폴리오 {float(rows[-1][1]):+.1f}%</b>"
+            f"<b style='color:var(--ink3)'><i style='background:var(--ink3)'></i>KODEX 200 {float(rows[-1][2]):+.1f}%</b></span></div>{svg}</div>")
+
 
 def _statcard(st):
     if not st or st.get('avg_ret') is None: return ''
@@ -1313,7 +1383,7 @@ def _statcard(st):
     if st.get('worst_peak') is not None: meta.append(f"고점 대비 최대 {st['worst_peak']:.1f}%")
     return (f"<div class='statcard' data-fit='statcard'><h3>전략 포트폴리오 <span>(실전 기록 · 평균 수익률)</span></h3>"
             f"<div class='statgrid'><div class='statbig {cls}'>{avg:+.1f}%</div>"
-            f"<div class='statmeta'>{'<br>'.join(_esc(m) for m in meta)}</div></div></div>")
+            f"<div class='statmeta'>{'<br>'.join(_esc(m) for m in meta)}</div></div>{_benchchart(st.get('series'))}</div>")
 
 
 def _viz(v: dict) -> str:
@@ -1330,15 +1400,15 @@ def _viz(v: dict) -> str:
     if t == 'heat':
         return _heatmap(v.get('rows'), h=v.get('h') or 700)
     if t == 'b30':
-        return _bars30(v.get('rows'))
+        return _bars30(v.get('rows'), v.get('domain'))
     if t == 'hilo':
-        return _hilo(v.get('rows'))
+        return _hilo(v.get('rows'), v.get('domain'))
     if t == 'flowsec':
         return _flowsec(v)
     if t == 'movers':
         return _movers(v)
     if t == 'flowchart':
-        return _flowchart(v.get('rows'))
+        return _flowchart(v.get('rows'), v.get('domain'))
     if t == 'secmovers':
         return _secmovers(v)
     if t == 'newhigh':
@@ -1378,7 +1448,7 @@ def _note_of(cut: dict) -> str:
 #   차니: "전체 업종 → 프로필 링크 이거 달아놓은 거 이게 없는거 보다 낫나 싶기도 하고…".
 #   재어 보니 28초짜리에 CTA 가 셋이었다(hilo 뱃지 · leaders 뱃지 · 마지막 대사).
 #   쇼츠에서 CTA 는 끝에 한 번이 정석이고, 중간 뱃지는 숫자를 가리기도 했다(#71).
-NUDGE = {'rule': '전체 히트맵 → 프로필 링크'}
+NUDGE = {}  # CTA는 자막 한 번만 (중복 제거 2026-12-17)
 
 
 def _nudge(cut: dict) -> str:
@@ -1413,8 +1483,10 @@ def _spark_svg(pts: list, up: bool) -> str:
     rng = (hi - lo) or 1.0
     n = len(v) - 1
     d = ' '.join(f'{i / n * 100:.1f},{(1 - (x - lo) / rng) * 100:.1f}' for i, x in enumerate(v))
-    c = 'var(--up)' if up else 'var(--dn)'
+    c = 'var(--up)' if v[-1] >= v[0] else 'var(--dn)'
+    y0 = (1 - (v[0] - lo) / rng) * 100
     return (f"<svg viewBox='0 0 100 100' preserveAspectRatio='none'>"
+            f"<line x1='0' y1='{y0:.1f}' x2='100' y2='{y0:.1f}' stroke='var(--ink3)' stroke-width='1.5' stroke-dasharray='4 4' vector-effect='non-scaling-stroke'/>"
             f"<polyline points='{d}' fill='none' stroke='{c}' stroke-width='3.5' "
             f"vector-effect='non-scaling-stroke' stroke-linejoin='round'/></svg>")
 
@@ -1437,6 +1509,10 @@ def _head(cut: dict) -> str:
         chips += (f"<div class='ixc {tone}'><u>{_esc(x.get('name'))}</u>"
                   f"<b>{_esc(x.get('pct'))}</b>{_spark_svg(x.get('spark'), tone == 'up')}</div>")
     bar = f"<div class='ix2'>{chips}</div>" if chips else ''
+    if cut.get('big_side') and cut.get('big'):
+        cls = _tone(str(cut['big']), cut.get('big_tone') or 'auto')
+        bar += (f"<div class='head-side'><div class='num {cls}' data-fit='big'>{_esc(cut['big'])}</div>"
+                f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>")
     return f"<div class='head'><h1 data-fit='title'>{_esc(t)}</h1>{bar}</div>"
 
 
@@ -1460,7 +1536,10 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
     #   캡처 안에 이미 그 숫자가 있다. 헤더가 자리를 먹으면 캡처가 폭의 1/3로 쪼그라든다.
     #   2026-12-02: 컷① 도 캡처에 **코스피·코스닥 차트 카드**가 들어가므로 예외가 없어졌다.
     #   헤더를 비운 만큼 히트맵이 커진다(차니: "히트맵 훨씬 더 크게").
-    if vz == 'shot':
+    # 제목 옆 지수 칩(ix)이 이미 코스피·코스닥을 보여 주면 아래 큰 숫자(hero duo)는
+    # 같은 숫자의 중복이다 — 캡처를 못 가져와 직접 그리는 날에도 겹치지 않게 막는다
+    # (2026-12-17 v6 실물: 칩 +2.3/+1.5% 아래에 같은 숫자가 또 크게 떴다).
+    if vz == 'shot' or cut.get('big_side') or cut.get('ix'):
         big = ''
     if big and duo and duo.get('big'):
         # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥).
@@ -1476,7 +1555,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
         hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
                 f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
-<style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H, ixw=IX_W, head=HEAD_H)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '')}">
+<style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H, ixw=IX_W, head=HEAD_H)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '') + (' full' if vz == 'multi' else '')}">
 <div class="stage">
   <div class="top">{_logo()}<span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
     <span class="dots">{dots}</span></div>
@@ -1484,7 +1563,7 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
   {hero}
   <div class="viz">{_viz(cut.get('viz'))}</div>
   <div class="foot">
-    {'' if vz == 'shot' else f'<div class="wm" data-fit="wm"><b>STOCK STUDIAN</b><span>{_esc(SITE)}</span></div>'}
+    {'' if vz == 'shot' else f'<div class="wm" data-fit="wm"><span>{_esc(SITE)}</span></div>'}
     {_footrow(cut)}
     <div class="sub" data-fit="sub">{_subtitle(cut.get('say'))}</div>
   </div>
@@ -1573,7 +1652,9 @@ def _fit_page(pg, c: dict, i: int, n: int, date: str, write) -> list:
         pg.evaluate("() => document.fonts.ready")
         pg.evaluate("() => { document.getAnimations().forEach(a => a.finish());"
                     " return document.body.offsetHeight; }")      # 모션 끝난 화면에서 검사
-        bad = pg.evaluate(_AUDIT_JS % json.dumps(SAFE))
+        # 2페이지(multi)는 서식 전체 전폭이라 안전영역도 그만큼 넓혀 검사한다
+        safe = dict(SAFE, left=36, right=1012) if (c.get('viz') or {}).get('type') == 'multi' else SAFE
+        bad = pg.evaluate(_AUDIT_JS % json.dumps(safe))
         if not bad:
             if k == 0 and not base.get('_vz'):
                 _grow(pg, base, i, n, date, write)
@@ -1702,7 +1783,7 @@ if __name__ == '__main__':
     out = Path(next((a for a in sys.argv[1:] if a.startswith('/') or a.startswith('.')), 'social/out/card9'))
     s = SC.build(kind=kind)
     cuts = [dict(key=c.key, title=c.title, say=c.say, big=c.big, big_label=c.big_label,
-                 big_tone=c.big_tone, note=c.note, duo=c.duo, viz=c.viz) for c in s.cuts]
+                 big_tone=c.big_tone, note=c.note, duo=c.duo, viz=c.viz, big_xs=c.big_xs, big_side=c.big_side) for c in s.cuts]
     made = shoot(cuts, out, s.date, frames='--frames' in sys.argv)
     print(f'{len(made)}장 → {out}')
     for p, _, i in made:

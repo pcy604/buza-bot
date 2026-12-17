@@ -512,7 +512,7 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         flow_today_kq=_flow_today(ctx, 'KOSDAQ') if kind == 'kr' else {},
         # 투자자별 매매 추이 — kr_flow.investor 최근 20거래일 (종합 탭 수급 카드와 같은 재료)
         flow_hist=[dict(date=r.get('date'), 외국인=r.get('외국인'), 기관=r.get('기관'), 개인=r.get('개인'))
-                   for r in ((kfl.get('investor') or {}).get('KOSPI') or [])[-20:]
+                   for r in ((kfl.get('investor') or {}).get('KOSPI') or [])
                    if any(r.get(k) for k in ('외국인','기관','개인'))] if kind == 'kr' else [],
         breadth_ctx=ctx.get('breadth') or {},          # today/avg/rank/n/up_days — 30일 평균 대비
         hilo=ctx.get('hilo') or {},                    # 미국 주간 신고가·신저가(nh/nl/prev)
@@ -528,6 +528,8 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                       ret=float(x['ret'])) for x in (ik.get('heatmap') or []) if x.get('ret') is not None],
         breadth_hist=[dict(date=x['date'], up=x.get('up') or 0, down=x.get('down') or 0,
                            flat=x.get('flat') or 0) for x in (ik.get('breadth_hist') or [])],
+        breadth_hist_w=[dict(date=x['date'], up=x.get('up') or 0, down=x.get('down') or 0,
+                             flat=x.get('flat') or 0) for x in (ik.get('breadth_hist_w') or [])],
         hilo_weekly=hilo_weekly(raw.get('perf') or {}, 'KR' if kind == 'kr' else 'US'),
         featured=[dict(name=x['name'], ret=x.get('ret'), tag=x.get('tag'))
                   for x in (ik.get('featured') or [])[:6] if x.get('ret') is not None],
