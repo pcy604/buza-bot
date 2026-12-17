@@ -290,7 +290,10 @@ body.wide .viz{margin-top:22px}
 .hilo{width:100%%}
 .multi{display:flex;flex-direction:column;gap:34px}
 .box{background:var(--card);border-radius:18px;padding:26px 30px}
-.box h3{font-size:32px;color:var(--ink3);font-weight:800;margin:0 0 16px}
+.box h3{font-size:34px;color:var(--ink);font-weight:800;margin:0 0 14px}
+.box h3 span{font-weight:500;color:var(--ink3);font-size:27px}
+.brow.flowrow{font-size:31px}.brow.flowrow span{white-space:normal;overflow:visible;text-overflow:clip}
+.brow .fv{font-weight:800}.brow .fv.up{color:var(--up)}.brow .fv.dn{color:var(--dn)}
 .brow{display:flex;align-items:baseline;gap:14px;font-size:36px;font-weight:800;padding:7px 0}
 .brow span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brow em{font-size:28px;color:var(--ink3);font-style:normal;font-weight:600;white-space:nowrap}
@@ -716,25 +719,31 @@ def _bars30(rows: list) -> str:
             pts.append((r.get('date'), (r['up'] or 0) / tot * 100))
     if not pts:
         return ''
-    W, H, pad = 864, 310, 14
+    # y축 — 종합 탭 상승 비율 카드와 같은 자: 0·50·100%, 50% 점선 = 반반
+    W, H, pad, gut = 864, 310, 14, 78
     n = len(pts)
-    xs = [pad + i * (W - 2 * pad) / max(n - 1, 1) for i in range(n)]
+    xs = [gut + i * (W - gut - pad) / max(n - 1, 1) for i in range(n)]
     ys = [H - pad - v / 100 * (H - 2 * pad) for _, v in pts]
     line = ' '.join(f'{x:.1f},{y:.1f}' for x, y in zip(xs, ys))
-    area = f"{pad},{H-pad} " + line + f" {W-pad},{H-pad}"
-    mid_y = H - pad - 0.5 * (H - 2 * pad)
+    area = f"{gut},{H-pad} " + line + f" {W-pad},{H-pad}"
+    grid = ''
+    for tv in (0, 50, 100):
+        ty = H - pad - tv / 100 * (H - 2 * pad)
+        dash = " stroke-dasharray='10 8'" if tv == 50 else ''
+        grid += (f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' "
+                 f"stroke='var(--line)' stroke-width='3'{dash}/>"
+                 f"<text x='{gut-12}' y='{ty+11:.1f}' text-anchor='end' font-size='30' "
+                 f"font-weight='700' fill='var(--ink3)'>{tv}%</text>")
     dots = ''.join(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='5' fill='var(--up)'/>"
                    for x, y in zip(xs[::5], ys[::5]))
-    svg = (f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>"
-           f"<line x1='{pad}' y1='{mid_y:.1f}' x2='{W-pad}' y2='{mid_y:.1f}' "
-           f"stroke='var(--line)' stroke-width='3' stroke-dasharray='10 8'/>"
+    svg = (f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>{grid}"
            f"<polygon points='{area}' fill='var(--up)' opacity='0.12'/>"
            f"<polyline points='{line}' fill='none' stroke='var(--up)' stroke-width='6' "
            f"stroke-linejoin='round' stroke-linecap='round'/>{dots}"
            f"<circle cx='{xs[-1]:.1f}' cy='{ys[-1]:.1f}' r='10' fill='var(--up)'/></svg>")
     return (f"<div class='b30wrap' data-fit='b30'>{svg}"
             f"<div class='b30lab'><span>{_esc(str(pts[0][0])[5:])}</span>"
-            f"<span class='mid'>50% 선</span><span>오늘 {pts[-1][1]:.0f}%</span></div></div>")
+            f"<span class='mid'>점선 50%</span><span>오늘 {pts[-1][1]:.0f}%</span></div></div>")
 
 def _week_lab(wk) -> str:
     """주 라벨 — 주의 **금요일** 날짜다. 진행 중인 주는 그게 미래 날짜라 그대로 찍으면 안 된다.
@@ -759,20 +768,32 @@ def _hilo(rows: list) -> str:
     if not rows:
         return ''
     mx = max(max(a, b) for _, a, b in rows) or 1
-    W, H, pad = 864, 300, 16
+    # y축 — 종합 탭 주간 52주 차트와 같은 자: 0에서 시작, 데이터 범위에 맞는 눈금
+    import math as _math
+    step = next(s for s in (10, 20, 25, 50, 100, 200, 500) if mx / s <= 5)
+    top = max(step, _math.ceil(mx / step) * step)
+    W, H, pad, gut = 864, 300, 16, 78
     n = len(rows)
-    xs = [pad + i * (W - 2 * pad) / max(n - 1, 1) for i in range(n)]
+    xs = [gut + i * (W - gut - pad) / max(n - 1, 1) for i in range(n)]
+    def _y(v):
+        return H - pad - v / top * (H - 2 * pad)
     def pts(idx):
-        return ' '.join(f"{x:.1f},{H-pad-r[idx]/mx*(H-2*pad):.1f}" for x, r in zip(xs, rows))
+        return ' '.join(f"{x:.1f},{_y(r[idx]):.1f}" for x, r in zip(xs, rows))
     last = rows[-1]
-    svg = (f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>"
-           f"<line x1='{pad}' y1='{H-pad}' x2='{W-pad}' y2='{H-pad}' stroke='var(--line)' stroke-width='3'/>"
+    grid = ''
+    for tv in range(0, top + 1, step):
+        ty = _y(tv)
+        grid += (f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' "
+                 f"stroke='var(--line)' stroke-width='3'/>"
+                 f"<text x='{gut-12}' y='{ty+11:.1f}' text-anchor='end' font-size='30' "
+                 f"font-weight='700' fill='var(--ink3)'>{tv}</text>")
+    svg = (f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>{grid}"
            f"<polyline points='{pts(1)}' fill='none' stroke='var(--up)' stroke-width='6' "
            f"stroke-linejoin='round' stroke-linecap='round'/>"
            f"<polyline points='{pts(2)}' fill='none' stroke='var(--dn)' stroke-width='6' "
            f"stroke-linejoin='round' stroke-linecap='round'/>"
-           f"<circle cx='{xs[-1]:.1f}' cy='{H-pad-last[1]/mx*(H-2*pad):.1f}' r='10' fill='var(--up)'/>"
-           f"<circle cx='{xs[-1]:.1f}' cy='{H-pad-last[2]/mx*(H-2*pad):.1f}' r='10' fill='var(--dn)'/></svg>")
+           f"<circle cx='{xs[-1]:.1f}' cy='{_y(last[1]):.1f}' r='10' fill='var(--up)'/>"
+           f"<circle cx='{xs[-1]:.1f}' cy='{_y(last[2]):.1f}' r='10' fill='var(--dn)'/></svg>")
     return (f"<div class='hilo' data-fit='hilo'>"
             f"<div class='hl-head'><span class='hl-title'>주간 52주 신고가 · 신저가</span>"
             f"<span class='hl-legend'>"
@@ -1141,36 +1162,60 @@ def _rows(items):
         out+=f"<div class='brow'><span>{_esc(name)}</span><em>{_esc(sub)}</em><b class='{cls}'>{_esc(txt)}</b></div>"
     return out
 
+def _won_txt(v):
+    if v is None:
+        return '-'
+    v=float(v)
+    return f"{v/10000:+.1f}조" if abs(v)>=10000 else f"{v:+,.0f}억"
+
 def _flowsec(v):
+    # 종합 탭 '오늘의 시장' 박스와 같은 구조·표기·순서:
+    # 수급 — 투자자별 매매 (오늘 잠정 · 날짜) / 강세 업종 (산업분류 · 시총가중) / 약세 업종 (산업분류 · 시총가중)
     parts=[]
     fl=v.get('flow') or {}
     if fl:
         rows=[]
-        for mkt in ('코스피','코스닥'):
+        for mkt,fg in (('코스피',v.get('foreign') or {}),('코스닥',v.get('foreign_kq') or {})):
             d=fl.get(mkt) or {}
             if d:
-                rows.append((mkt,' · '.join(f"{k} {val[1]}" for k,val in d.items() if k!='기타'),None))
-        # 수급은 억 단위 통일 표기 그대로, 값 열은 비운다
+                bits=[]
+                for k in ('외국인','기관','개인','기타'):
+                    if k in d:
+                        val=d[k][0] if isinstance(d[k],(list,tuple)) else d[k]
+                        lab='기타(잔차)' if k=='기타' else k
+                        cls='up' if (val or 0)>=0 else 'dn'
+                        bits.append(f"{lab} <b class='fv {cls}'>{_esc(_won_txt(val))}</b>")
+                rows.append(f"<div class='brow flowrow'><span><b>{mkt}</b> {' · '.join(bits)}</span></div>")
+                if fg.get('d5') is not None:
+                    rows.append(f"<div class='brow flowrow'><span><em>5일 {_esc(_won_txt(fg.get('d5')))} · 20일 {_esc(_won_txt(fg.get('d20')))}</em></span></div>")
+        cr=v.get('credit') or {}
+        if cr.get('v') is not None:
+            rows.append(f"<div class='brow flowrow'><span><b>신용잔고</b> {cr['v']/1e4:,.1f}조</span>"
+                        f"<em>(고점 대비 {cr.get('from_peak',0):+.1f}% · {_esc(cr.get('date'))})</em></div>")
         if rows:
-            body=''.join(f"<div class='brow'><span>{_esc(a)}</span><em>{_esc(b)}</em></div>" for a,b,_ in rows)
-            parts.append(f"<div class='box'><h3>수급 — 투자자별 매매</h3>{body}</div>")
-    leads={x['sector']:x for x in (v.get('leads') or [])}
-    for title,secs in (('강세 업종',v.get('up') or []),('약세 업종',v.get('dn') or [])):
+            when=_esc(v.get('date') or '')
+            parts.append(f"<div class='box'><h3>수급 — 투자자별 매매 <span>(오늘 잠정 · {when})</span></h3>{''.join(rows)}</div>")
+    for title,secs,leads in (('강세 업종',v.get('up') or [],v.get('leads') or []),
+                             ('약세 업종',v.get('dn') or [],v.get('leads_dn') or [])):
         if secs:
+            ld={x['sector']:x for x in leads}
             items=[]
-            for n,val in secs[:5]:
-                ld=leads.get(n) or {}
-                sub=f"{ld.get('n')}종 · {ld.get('lead')}" if ld.get('n') else ''
+            for n,val in secs[:4]:
+                x=ld.get(n) or {}
+                mem='·'.join(x.get('members') or ([x['lead']] if x.get('lead') else []))
+                sub=f"{x.get('n')}종 · {mem} ▶" if x.get('n') else ''
                 items.append((n,sub,val))
-            parts.append(f"<div class='box'><h3>{title}</h3>{_rows(items)}</div>")
+            parts.append(f"<div class='box'><h3>{title} <span>(산업분류 · 시총가중)</span></h3>{_rows(items)}</div>")
     return "<div class='multi'>" + ''.join(parts) + "</div>"
 
 def _movers(v):
+    # 종합 탭 순서: 상승 상위 ↗ (시총 1,000억+) → 하락 상위 ↗ (시총 1,000억+)
+    cap='(시총 $3억+)' if v.get('kind')!='kr' else '(시총 1,000억+)'
     parts=[]
-    for title,items,arrow in (('하락 주도 ↘',v.get('losers') or [],''),('상승 상위 ↗',v.get('gainers') or [],'')):
+    for title,items in (('상승 상위 ↗',v.get('gainers') or []),('하락 상위 ↗',v.get('losers') or [])):
         if items:
-            rows=[(x['name'],'',x.get('ret')) for x in items[:6]]
-            parts.append(f"<div class='box'><h3>{title}</h3>{_rows(rows)}</div>")
+            rows=[(x['name'],x.get('tag') or '',x.get('ret')) for x in items[:6]]
+            parts.append(f"<div class='box'><h3>{title} <span>{cap}</span></h3>{_rows(rows)}</div>")
     return "<div class='multi'>" + ''.join(parts) + "</div>"
 
 

@@ -594,10 +594,13 @@ def cut_hilo(fa: dict) -> Cut | None:
                note=_note([f"상한가 {lu['up']}종" if lu.get('up') else '',
                            f"하한가 {lu['down']}종" if lu.get('down') else ''],
                           limit=46),
-               viz=dict(type='flowsec',
+               viz=dict(type='flowsec', date=fa.get('date'), kind=fa.get('kind'),
                         flow={'코스피': fa.get('flow_today') or {},
                               '코스닥': fa.get('flow_today_kq') or {}},
-                        up=ups, dn=dns, leads=fa.get('sector_leads') or []))
+                        foreign=fa.get('foreign') or {}, foreign_kq=fa.get('foreign_kq') or {},
+                        credit=fa.get('credit') or {},
+                        up=ups, dn=dns, leads=fa.get('sector_leads') or [],
+                        leads_dn=fa.get('sector_leads_dn') or []))
 
 
 # ── 컷 ④  주도 테마·종목 ────────────────────────────────────────────────────
@@ -674,7 +677,7 @@ def cut_leaders(fa: dict) -> Cut | None:
     return Cut('leaders', '돈의 방향',
                _fit_sec(p, ex, cap=CUT_MAX['leaders']),
                big='', big_label='', note='',
-               viz=dict(type='movers', gainers=gn or feat, losers=ls))
+               viz=dict(type='movers', gainers=gn or feat, losers=ls, kind=fa.get('kind')))
 
 
 # ── 컷 ④  내 규칙 ────────────────────────────────────────────────────────────
