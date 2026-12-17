@@ -297,7 +297,7 @@ body.wide .viz{margin-top:22px}
 .brow{display:flex;align-items:baseline;gap:14px;font-size:36px;font-weight:800;padding:7px 0}
 .brow span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brow em{font-size:28px;color:var(--ink3);font-style:normal;font-weight:600;white-space:nowrap}
-.brow b{white-space:nowrap}
+.brow b{white-space:nowrap}.brow b.up{color:var(--up)}.brow b.dn{color:var(--dn)}
 
 .hl-lab{display:flex;justify-content:space-between;align-items:baseline;font-size:38px;font-weight:800;margin-bottom:12px}
 .hl-lab span{font-size:30px;color:var(--ink3);font-weight:600}
@@ -743,7 +743,7 @@ def _bars30(rows: list) -> str:
            f"<circle cx='{xs[-1]:.1f}' cy='{ys[-1]:.1f}' r='10' fill='var(--up)'/></svg>")
     return (f"<div class='b30wrap' data-fit='b30'>{svg}"
             f"<div class='b30lab'><span>{_esc(str(pts[0][0])[5:])}</span>"
-            f"<span class='mid'>점선 50%</span><span>오늘 {pts[-1][1]:.0f}%</span></div></div>")
+            f"<span class='mid'>50% 선</span><span>오늘 {pts[-1][1]:.0f}%</span></div></div>")
 
 def _week_lab(wk) -> str:
     """주 라벨 — 주의 **금요일** 날짜다. 진행 중인 주는 그게 미래 날짜라 그대로 찍으면 안 된다.
@@ -1190,10 +1190,10 @@ def _flowsec(v):
             d=fl.get(mkt) or {}
             if d:
                 bits=[]
-                for k in ('외국인','기관','개인','기타'):
+                for k in ('외국인','기관','개인'):
                     if k in d:
                         val=d[k][0] if isinstance(d[k],(list,tuple)) else d[k]
-                        lab='기타(잔차)' if k=='기타' else k
+                        lab=k
                         cls='up' if (val or 0)>=0 else 'dn'
                         bits.append(f"{lab} <b class='fv {cls}'>{_esc(_won_txt(val))}</b>")
                 rows.append(f"<div class='brow flowrow'><span><b>{mkt}</b> {' · '.join(bits)}</span></div>")
