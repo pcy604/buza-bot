@@ -447,7 +447,7 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         ss = [s for s in (ik.get('sectors') or [])
               if s.get('ret') is not None and not re.match(r'그외|기타', str(s.get('name') or ''))]
         ss.sort(key=lambda s: -s['ret'] if rev else s['ret'])
-        return [(s['name'], float(s['ret'])) for s in ss[:3]]
+        return [(s['name'], float(s['ret'])) for s in ss[:4]]
 
     # 주도주 — 거래대금 상위(= 돈이 실제로 몰린 곳). 상한가 잡주보다 이게 '체감' 에 가깝다
     lead_stocks = [dict(name=x['name'], ret=x.get('ret'), tag=x.get('tag'))
@@ -457,6 +457,7 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
     br = _breadth_rates(snap.get('breadth') or {}, up, dn, fl, uni)
     cr = (kfl.get('summary') or {}).get('credit') or {}
     fgn = ((kfl.get('summary') or {}).get('KOSPI') or {}) if kind == 'kr' else {}
+    fgn_kq = ((kfl.get('summary') or {}).get('KOSDAQ') or {}) if kind == 'kr' else {}
     if kind != 'kr':
         cr = {}
 
@@ -514,10 +515,14 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                   for x in (ik.get('featured') or [])[:6] if x.get('ret') is not None],
         # 상승 상위 — 사이트 종합 탭 '상승 상위(시총 1,000억+)'. 오늘 +30% 간 종목이 여기 있다.
         #   2026-12-01 차니: 사람들이 보러 오는 건 지수가 아니라 이 목록이다.
-        gainers=[dict(name=x['name'], ret=x.get('ret'))
+        gainers=[dict(name=x['name'], ret=x.get('ret'),
+                      tag=next((y.get('tag') for y in (ik.get('featured') or []) + (ik.get('turnover_top') or [])
+                                if y.get('sym') and y.get('sym') == x.get('sym') and y.get('tag')), None))
                  for x in (ik.get('top') or [])[:6] if x.get('ret') is not None],
-        losers=[dict(name=x['name'], ret=x.get('ret'))
-                for x in (ik.get('bottom') or [])[:3] if x.get('ret') is not None],
+        losers=[dict(name=x['name'], ret=x.get('ret'),
+                     tag=next((y.get('tag') for y in (ik.get('featured') or []) + (ik.get('turnover_top') or [])
+                               if y.get('sym') and y.get('sym') == x.get('sym') and y.get('tag')), None))
+                for x in (ik.get('bottom') or [])[:6] if x.get('ret') is not None],
         # 상한가·하한가 — 구조화 필드에 없고 캡션 문장에만 있다(`narrative.breadth`).
         limit_up=_limit_counts((f.get('narrative') or {}).get('breadth')),
         # 52주 신고가 **종목 이름** — 사이트 종합 탭의 '52주 신고가' 목록과 같은 자리.
@@ -527,9 +532,17 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                         if x.get('ret') is not None],
         # 강세 업종의 **대장주** — 업종 이름만 말하면 추상적이다. '전선' 이 아니라 '가온전선 +15.6%'.
         sector_leads=[dict(sector=x['name'], ret=float(x['ret']), lead=x.get('lead'),
-                           lead_ret=x.get('lead_ret'), n=x.get('n'))
-                      for x in (ik.get('sectors') or [])[:3]
-                      if x.get('ret') is not None and x.get('lead')],
+                           lead_ret=x.get('lead_ret'), n=x.get('n'),
+                           members=[m['name'] for m in (x.get('members') or [])[:2]])
+                      for x in sorted([s for s in (ik.get('sectors') or []) if s.get('ret') is not None],
+                                      key=lambda s: -s['ret'])[:5]
+                      if x.get('lead')],
+        sector_leads_dn=[dict(sector=x['name'], ret=float(x['ret']), lead=x.get('lead'),
+                              lead_ret=x.get('lead_ret'), n=x.get('n'),
+                              members=[m['name'] for m in (x.get('members') or [])[:2]])
+                         for x in sorted([s for s in (ik.get('sectors') or []) if s.get('ret') is not None],
+                                         key=lambda s: s['ret'])[:5]
+                         if x.get('lead')],
         # 사이트는 '양자암호 +11.0% 24/26종 상승' 처럼 **몇 종 중 몇 종이 올랐나**를 보여 준다.
         #   그게 테마의 설득력이다 — 이름만으로는 한 종목이 끌었는지 알 수 없다.
         themes_full=[dict(name=t['name'], ret=float(t['ret']), n=t.get('n'), up=t.get('up'),
@@ -539,6 +552,7 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                      for t in (ik.get('themes_top') or [])[:3] if t.get('ret') is not None],
         # 외국인 누적·신용잔고 — kr_flow.json(주 2회 갱신) · ctx.flow(오늘). 날짜가 달라 따로 둔다.
         foreign=dict(d20=fgn.get('d20'), d5=fgn.get('d5'), date=fgn.get('date')),
+        foreign_kq=dict(d20=fgn_kq.get('d20'), d5=fgn_kq.get('d5'), date=fgn_kq.get('date')),
         credit=dict(v=cr.get('v'), from_peak=cr.get('from_peak'), date=cr.get('date')),
         gate=gate(plan, f, kind), plan=plan,
         news=_news(f), rule_checks=[re.sub(r'\*\*', '', x) for x in (f.get('rule_checks') or [])],
