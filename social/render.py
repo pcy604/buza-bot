@@ -92,6 +92,39 @@ def _breathe(w: Path, FF: str) -> Path:
     return out
 
 
+
+def _gtts_natural(text: str, w: Path, FF: str) -> None:
+    """gTTS 자연화 — 문장마다 따로 읽고 속도·높낮이를 조금씩 바꿔 이어 붙인다.
+
+    gTTS 는 목소리 하나·속도 하나라 그대로 읽으면 AI 티가 난다(2026-12-17 차니).
+    edge-tts 가 하던 문장별 rate/pitch 변주를 ffmpeg 로 흉내 낸다:
+    문장별 atempo(속도) + asetrate(높낮이) 변주, 문장 사이 0.22초 쉼,
+    마지막에 저음 보강·컴프레서로 방송 톤에 가깝게.
+    """
+    from gtts import gTTS
+    sents = [x.strip() for x in re.split(r'(?<=[.?!])\s+', text) if x.strip()] or [text]
+    pros = [(1.04, 1.012), (0.99, 0.992), (1.07, 1.02), (1.01, 1.0)]  # (속도, 높낮이)
+    parts = []
+    for i, sen in enumerate(sents):
+        mp3 = w.with_name(f'{w.stem}_s{i}.mp3')
+        gTTS(sen, lang='ko').save(str(mp3))
+        tempo, pitch = pros[i % len(pros)]
+        part = w.with_name(f'{w.stem}_s{i}.wav')
+        _run([FF, '-y', '-i', str(mp3), '-af',
+              f'asetrate=24000*{pitch},aresample=24000,atempo={tempo / pitch:.4f}',
+              '-ar', '24000', '-ac', '1', str(part)])
+        parts.append(part)
+        if i < len(sents) - 1:
+            gap = w.with_name(f'{w.stem}_g{i}.wav')
+            _silence(0.22, gap, FF)
+            parts.append(gap)
+    lst = w.with_name(f'{w.stem}_list.txt')
+    lst.write_text('\n'.join(f"file '{x.as_posix()}'" for x in parts), encoding='utf-8')
+    _run([FF, '-y', '-f', 'concat', '-safe', '0', '-i', str(lst), '-af',
+          'bass=g=3:f=120,treble=g=-1.5:f=6000,'
+          'acompressor=threshold=-18dB:ratio=3:attack=5:release=120',
+          '-ar', '24000', '-ac', '1', str(w)])
+
 def narrate(cuts: list, out_dir: Path, FF: str, tts: bool = True) -> list:
     """컷마다 wav 를 만든다. **영상 하나는 목소리 하나** — 엔진이 섞이면 전부 다시 만든다.
 
@@ -126,8 +159,12 @@ def narrate(cuts: list, out_dir: Path, FF: str, tts: bool = True) -> list:
         try:
             for i, c in enumerate(cuts, 1):
                 w = vo / f'c{i:02d}.wav'
-                import report_shorts as RS
-                RS.tts(c['spoken'], w, FF, engine=engine)
+                if engine == 'gtts':
+                    # Gemini 키·edge 접속이 막힌 환경의 마지막 대안 (2026-12-17 실측: gTTS 만 통과)
+                    _gtts_natural(c['spoken'], w, FF)
+                else:
+                    import report_shorts as RS
+                    RS.tts(c['spoken'], w, FF, engine=engine)
                 made.append(_breathe(_trim(w, FF), FF))
             return made
         except Exception as e:
@@ -138,7 +175,7 @@ def narrate(cuts: list, out_dir: Path, FF: str, tts: bool = True) -> list:
 
     wavs, used = None, None
     if tts:
-        for engine in (os.environ.get('SHORTS_TTS', 'gemini'), 'edge'):
+        for engine in (os.environ.get('SHORTS_TTS', 'gemini'), 'edge', 'gtts'):
             wavs = _try(engine)
             if wavs:
                 used = engine

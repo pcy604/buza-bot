@@ -121,7 +121,7 @@ def test_shape(name):
         #   rule=판정+CTA · hook=지수 둘+재료 · hilo=수급+업종 · leaders=업종+종목 이름
         hi = SC.CUT_MAX.get(c.key, SC.MAX_CH)
         assert SC.MIN_CH <= len(c.say) <= hi, f'{name} {c.key} {len(c.say)}자: {c.say}'
-        assert c.big or (c.viz or {}).get('type') in ('flowsec', 'movers'), f'{name} {c.key} 큰 숫자 없음'
+        assert c.big or (c.viz or {}).get('type') in ('flowsec', 'movers', 'secmovers'), f'{name} {c.key} 큰 숫자 없음'
 
 
 @pytest.mark.parametrize('name', list(CASES))
@@ -198,7 +198,7 @@ def test_regime_wording_actually_differs():
     dn = SC.build(CASES['급락·매수중지'])
     assert up.cuts[0].say != dn.cuts[0].say
     assert '급등' in up.cuts[0].say and '급락' in dn.cuts[0].say
-    assert up.cuts[3].say != dn.cuts[3].say                          # 주도 업종 서술이 다르다
+    assert up.cuts[1].say != dn.cuts[1].say                          # 시장 체력 서술이 다르다(4페이지는 신고가·필터만 말한다)
     # 상승장 대본에 하락 서술이 섞이면 안 된다
     joined = ' '.join(c.say for c in up.cuts)
     assert '무너졌' not in joined and '빠졌습니다' not in joined
@@ -258,8 +258,8 @@ def test_us_breadth_cut_fills_when_log_is_long_enough():
                           for d in range(1, 31)]
     cuts = SC.build(fa).cuts
     assert [c.viz['type'] for c in cuts] == ['heat', 'multi', 'secmovers', 'newhigh', 'gauge']
-    # '30거래일'은 화면 카드가 적는다(2026-12-02 템포) — 말은 판정만 한다
-    assert '평균' in next(c for c in cuts if c.key == 'breadth').say
+    # 하단 설명은 박스 숫자(오른 종목 비율)를 짚어 해석한다 (2026-12-17)
+    assert '절반' in next(c for c in cuts if c.key == 'breadth').say
 
 
 def test_us_version_is_five_cuts_not_three():
@@ -289,7 +289,7 @@ def test_rule_cut_states_both_confirmed_and_today():
     2026-11-30 이 그 날이다(확정은 5주선 아래, 오늘 종가는 +1.9% 위).
     """
     rule = next(c for c in SC.build(CASES['급등·부분허용']).cuts if c.key == 'rule')
-    assert rule.big == '부분 허용' and rule.big_tone == 'flat'   # 등락이 아니므로 색을 칠하지 않는다
+    assert rule.big == '일부만 허용' and rule.big_tone == 'flat'   # 등락이 아니므로 색을 칠하지 않는다
     assert '1.9' in rule.note, f'확정과 오늘이 갈린 사실이 화면에서도 빠졌다: {rule.note}'
     gaps = [r['gap'] for r in rule.viz['rows']]
     assert 1.91 in gaps, gaps
