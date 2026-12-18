@@ -787,7 +787,7 @@ def _bars30(rows: list, domain=None) -> str:
         return ''
     # y축 — 종합 탭 상승 비율 카드와 같은 자: 0·50·100%, 50% 점선 = 반반
     # y축 라벨을 그림 안쪽에 둬 좌우 여백을 실제 선이 쓰게 한다 (2026-12-17 차니).
-    W, H, pad, gut = 864, 208, 8, 20
+    W, H, pad, gut = 864, 208, 8, 92
     pady = 24
     n = len(pts)
     xs = _xs([d for d,_ in pts], domain, W, pad, gut)
@@ -800,7 +800,7 @@ def _bars30(rows: list, domain=None) -> str:
         dash = " stroke-dasharray='10 8'" if tv == 50 else ''
         grid += (f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' "
                  f"stroke='var(--line)' stroke-width='3'{dash}/>"
-                 f"<text x='{gut+4}' y='{ty + 9:.1f}' font-size='27' "
+                 f"<text x='{gut-12}' text-anchor='end' y='{ty + 9:.1f}' font-size='27' "
                  f"font-weight='700' fill='var(--ink3)' stroke='#fff' stroke-width='5' "
                  f"paint-order='stroke'>{tv}%</text>")
     dots = ''.join(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='5' fill='var(--up)'/>"
@@ -853,7 +853,7 @@ def _hilo(rows: list, domain=None) -> str:
     import math as _math
     step = next(s for s in (10, 20, 25, 50, 100, 200, 500) if mx / s <= 5)
     top = max(step, _math.ceil(mx / step) * step)
-    W, H, pad, gut = 864, 208, 8, 20
+    W, H, pad, gut = 864, 208, 8, 92
     pady = 24
     n = len(rows)
     xs = _xs([r[0] for r in rows], domain, W, pad, gut)
@@ -867,7 +867,7 @@ def _hilo(rows: list, domain=None) -> str:
         ty = _y(tv)
         grid += (f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' "
                  f"stroke='var(--line)' stroke-width='3'/>"
-                 f"<text x='{gut+4}' y='{ty + 9:.1f}' font-size='27' "
+                 f"<text x='{gut-12}' text-anchor='end' y='{ty + 9:.1f}' font-size='27' "
                  f"font-weight='700' fill='var(--ink3)' stroke='#fff' stroke-width='5' "
                  f"paint-order='stroke'>{tv}</text>")
     svg = (f"<svg class='linechart' viewBox='0 0 {W} {H}' height='{H}'>{grid}"
@@ -1312,7 +1312,7 @@ def _flowchart(rows: list, domain=None) -> str:
     import math as _m
     step=next(x for x in (1000,2000,5000,10000,20000,50000) if mx/x<=3)
     top=_m.ceil(mx/step)*step
-    W,H,pad,gut=864,192,8,20
+    W,H,pad,gut=864,192,8,92
     pady=24
     n=len(rows); xs=_xs([r.get('date') for r in rows], domain, W, pad, gut)
     def Y(v): return H/2 - float(v)/top*(H/2-pady)
@@ -1320,8 +1320,8 @@ def _flowchart(rows: list, domain=None) -> str:
     for tv in (-top,0,top):
         ty=Y(tv); lab='0' if tv==0 else f"{tv/10000:+.0f}조" if abs(tv)>=10000 else f"{tv:+,.0f}억"
         grid+=(f"<line x1='{gut}' y1='{ty:.1f}' x2='{W-pad}' y2='{ty:.1f}' stroke='var(--line)' stroke-width='3'/>"
-               f"<text x='{gut+4}' y='{ty + 9:.1f}' font-size='27' font-weight='700' "
-               f"fill='var(--ink3)' stroke='#fff' stroke-width='5' paint-order='stroke'>{lab}</text>")
+               f"<text x='{gut-12}' text-anchor='end' y='{ty + 9:.1f}' font-size='27' font-weight='700' "
+               f"fill='var(--ink3)'>{lab}</text>")
     lines=''; legend=''
     for k,col in series:
         pts=' '.join(f"{x:.1f},{Y(r.get(k) or 0):.1f}" for x,r in zip(xs,rows))
@@ -1358,15 +1358,27 @@ def _newhigh(v):
     parts=[]
     nh=v.get('new_high') or []
     if nh:
-        rows=[(x['name'],'',x.get('ret')) for x in nh[:6]]
+        rows=[(x['name'],'',x.get('ret')) for x in nh[:8]]
         parts.append(f"<div class='box'><h3>52주 신고가 {len(nh)}종 ↗ <span>/ {_esc(v.get('universe') or '')}종</span></h3>{_rows(rows)}</div>")
     pos=v.get('positions') or []
     if pos:
-        rows=[(x['name'],(str(x.get('opened'))+' 편입') if x.get('opened') else '',x.get('ret_pct')) for x in pos[:6]]
+        def _pct(x):
+            return f"{x:+.1f}%" if isinstance(x,(int,float)) else '—'
+        def _cls(x):
+            return 'up' if isinstance(x,(int,float)) and x>=0 else 'dn'
+        hdr="<div class='brow' style='font-size:26px;color:var(--ink3);font-weight:700'><span>종목</span><em>편입 · 불타기</em><b>당일</b><b>편입 후</b></div>"
+        body=''
+        for x in pos[:10]:
+            sub=str(x.get('opened') or '')
+            if x.get('adds'): sub+=(f" · 불타기 {x['adds']}회" if sub else f"불타기 {x['adds']}회")
+            day=x.get('day_ret', x.get('today_ret', x.get('ret_1d')))
+            body+=(f"<div class='brow'><span>{_esc(x['name'])}</span><em>{_esc(sub)}</em>"
+                   f"<b class='{_cls(day)}'>{_pct(day)}</b><b class='{_cls(x.get('ret_pct'))}'>{_pct(x.get('ret_pct'))}</b></div>")
+        rows=hdr+body
         avg=v.get('avg_ret')
         title=f"우리 필터 종목 수익률 <span>({ _esc(v.get('asof') or '')} 기준 · {len(pos)}종"
         title+=f" · 평균 {avg:+.1f}%)</span>" if avg is not None else ")</span>"
-        parts.append(f"<div class='box'><h3>{title}</h3>{_rows(rows)}</div>")
+        parts.append(f"<div class='box'><h3>{title}</h3>{rows}</div>")
     return "<div class='multi'>" + ''.join(parts) + "</div>"
 
 def _benchchart(series):
