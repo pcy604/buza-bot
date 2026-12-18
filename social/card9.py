@@ -78,6 +78,19 @@ IX_W = 228
 FOOT_H = 250          # 자막 상자 자리 — **모든 컷에서 같은 높이**. 그래야 그림 자리도 같다.
 #   2026-12-06 차니: "하단 박스 글자 크기 줄이고 히트맵 더 늘리자. 지금도 짤려있네" → 300→250.
 SAFE = dict(left=40, right=940, top=76, bottom=H - BOTTOM_SAFE)
+# ── 히트맵 B안(2026-12-18 확정): 히트맵 컷만 여백·제목·자막 자리를 줄여 슬롯을 키운다.
+#   예시(render_heat_ab.py B안)의 수치 그대로다 — 좌 72→36 · 우 144→64 · 위 76→44 ·
+#   아래 안전 250→170 · 제목줄 150→110 · 자막 자리 250→190. 다른 컷은 기존 안전영역
+#   (하단 13%·우측 버튼 자리)을 그대로 지킨다. A안(폰 폭 캡처)은 보류라 넣지 않는다.
+HEAT_PAD_L, HEAT_PAD_R, HEAT_PAD_T, HEAT_BOTTOM = 36, 64, 44, 170
+HEAT_HEAD_H, HEAT_FOOT_H = 110, 190
+HEAT_SAFE = dict(left=30, right=1020, top=40, bottom=H - 160)
+HEAT_SLOT_W = W - HEAT_PAD_L - HEAT_PAD_R                    # 980 (기존 864)
+# 세로는 **브라우저 실측**이다(2026-12-18). 제목줄·자막 자리는 flex-basis(110/190)보다
+#   내용(지수 칩·보조줄+자막 상자)이 커서 그만큼 슬롯이 준다 — 식으로 빼면 1340 이 나와
+#   실제(자막 길이에 따라 1217~1260)보다 10% 낙관적이 된다. 캡처 자르기와
+#   라벨 글꼴 계산이 이 값을 쓰므로 실측 중간값에 맞춘다.
+HEAT_SLOT_H = 1240                                           # 기존 SHOT_H 1128
 FPS = 30
 ANIM_MS = 600                                             # 등장 모션 전체 길이
 
@@ -182,6 +195,13 @@ body.shot .foot{padding-top:14px}
 body.wide .hero{margin-top:18px}
 body.wide .lab{font-size:34px;margin-top:8px}
 body.wide .viz{margin-top:22px}
+/* 히트맵 B안 — 이 컷에서만 슬롯을 키운다(위 HEAT_* 상수와 같은 수치) */
+body.bigslot{--pad:36px}
+body.bigslot .stage{padding:44px 64px 170px var(--pad)}
+body.bigslot .stage::after{width:64px}
+body.bigslot .head{flex:0 0 110px}
+body.bigslot .foot{flex:0 0 190px}
+body.bigslot .viz{margin-top:14px}
 .hero{margin-top:30px;flex:0 0 auto}
 /* line-height 를 1 밑으로 두면 큰 글자가 줄상자를 넘는다(2026-11-30 208>196) */
 .num{white-space:nowrap;font-size:180px;font-weight:900;line-height:1.08;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
@@ -651,7 +671,7 @@ HEAT_PAD = 7            # 업종 블록 테두리 안쪽 여백
 HEAT_SEC_FS = 36        # 업종 이름 최대 글꼴 — 사이트처럼 업종이 먼저 읽혀야 한다
 
 
-def _heatmap(rows: list, w: int = 864, h: int = 700) -> str:
+def _heatmap(rows: list, w: int = HEAT_SLOT_W, h: int = HEAT_SLOT_H) -> str:
     """업종 히트맵 — **사이트 종합 탭과 같은 그림**: 업종으로 묶고, 그 안에 종목 (2026-12-01).
 
     왜 다시 만들었나 (차니)
@@ -1150,7 +1170,7 @@ def _blank_near(im, aim: int, w: int, h: int, band: float = 0.06) -> int:
         return aim
 
 
-def _shot_fit(path):
+def _shot_fit(path, slot=None):
     """세로로 긴 캡처를 **슬롯 비율에 맞게 위에서 잘라** 새 파일로. 못 자르면 원본 그대로.
 
     왜 CSS(object-fit:cover)로 안 하나 (2026-12-01 #43 실물)
@@ -1172,7 +1192,8 @@ def _shot_fit(path):
             return src
         with Image.open(src) as im:
             w, h = im.size
-            want = int(w * SHOT_H / SHOT_W)            # 슬롯 비율이면 이 높이
+            sw, sh = slot or (SHOT_W, SHOT_H)
+            want = int(w * sh / sw)                    # 슬롯 비율이면 이 높이
             if h <= want * 1.02:
                 return src                              # 이미 비슷하다 — 그냥 쓴다
             keep = max(want, int(h * (1 - SHOT_CROP)))  # 아무리 잘라도 SHOT_CROP 까지만
@@ -1184,7 +1205,7 @@ def _shot_fit(path):
         return Path(path)
 
 
-def _shots(paths, caption: str = '') -> str:
+def _shots(paths, caption: str = '', slot=None) -> str:
     """캡처 **여러 장**을 세로로 쌓는다 (2026-12-02 차니).
 
       컷① 코스피·코스닥 카드 + 업종 히트맵
@@ -1195,12 +1216,12 @@ def _shots(paths, caption: str = '') -> str:
     if not ps:
         return ''
     if len(ps) == 1:
-        return _shot(ps[0], caption)
+        return _shot(ps[0], caption, slot=slot)
     imgs = ''.join(f"<img src='{Path(x).resolve().as_uri()}' alt=''>" for x in ps)
     return f"<div class='shots'>{imgs}</div>"
 
 
-def _shot(path, caption: str = '', fit: str = '') -> str:
+def _shot(path, caption: str = '', fit: str = '', slot=None) -> str:
     """그림 자리에 **사이트 화면 캡처** 그대로 (2026-12-01 차니).
 
     왜 직접 그리기를 그만뒀나
@@ -1211,7 +1232,7 @@ def _shot(path, caption: str = '', fit: str = '') -> str:
     """
     if not path:
         return ''
-    src = _shot_fit(path).resolve().as_uri()
+    src = _shot_fit(path, slot).resolve().as_uri()
     # 2026-12-02 차니: 회색 '사이트 · …' 캡션은 뺀다 — 자리만 먹고 아무것도 안 알려 준다.
     return f"<div class='shot {fit or 'contain'}'><img src='{src}' alt=''></div>"
 
@@ -1398,7 +1419,9 @@ def _viz(v: dict) -> str:
         # basis(확정 기준일)를 넘긴다 — 2026-12-07 까지 빠져 있어 제목이 '금요일 종가 확정' 까지만 나갔다
         return _gauge(v.get('rows'), v.get('lbl', '5주선'), v.get('basis') or '') + _statcard(v.get('stat')) + _creed(v.get('creed'))
     if t == 'heat':
-        return _heatmap(v.get('rows'), h=v.get('h') or 700)
+        # 라벨 글꼴 계산도 실제 B안 슬롯 크기로 한다 — 옛 864×700 으로 계산하면
+        # 커진 칸에서도 글자만 옛 크기로 남는다. script 가 넘기는 h(660)는 옛 슬롯 값이라 무시한다.
+        return _heatmap(v.get('rows'), w=HEAT_SLOT_W, h=HEAT_SLOT_H)
     if t == 'b30':
         return _bars30(v.get('rows'), v.get('domain'))
     if t == 'hilo':
@@ -1416,9 +1439,10 @@ def _viz(v: dict) -> str:
     if t == 'multi':
         return "<div class='multi'>" + ''.join(_viz(x) for x in (v.get('items') or [])) + "</div>"
     if t == 'shot':
+        slot = (HEAT_SLOT_W, HEAT_SLOT_H) if v.get('_bigslot') else None
         if v.get('paths'):
-            return _shots(v['paths'], v.get('caption') or '')
-        return _shot(v.get('path'), v.get('caption') or '', v.get('fit') or '')   # fit='' 이어야 자동 판정이 돈다
+            return _shots(v['paths'], v.get('caption') or '', slot=slot)
+        return _shot(v.get('path'), v.get('caption') or '', v.get('fit') or '', slot=slot)
     if t == 'leaders':
         return _leaders(v.get('themes') or [], v.get('sectors') or [], v.get('stocks') or [],
                         v.get('gainers') or [], int(v.get('drop') or 0), v.get('losers') or [])
@@ -1516,6 +1540,24 @@ def _head(cut: dict) -> str:
     return f"<div class='head'><h1 data-fit='title'>{_esc(t)}</h1>{bar}</div>"
 
 
+def _is_bigslot(cut: dict) -> bool:
+    """히트맵 컷인가 — B안 슬롯 확대는 이 컷에만 적용한다.
+
+    캡처가 붙으면 viz 가 'shot' 으로 바뀌므로 컷 키(hook/heat)로 가린다.
+    캡처를 못 가져와 직접 그리는 날(viz='heat')도 같은 슬롯을 써야
+    캡처 유무에 따라 히트맵 크기가 달라지지 않는다."""
+    vz = (cut.get('viz') or {}).get('type')
+    return cut.get('key') in ('hook', 'heat') and vz in ('heat', 'shot')
+
+
+def _safe_for(cut: dict) -> dict:
+    if _is_bigslot(cut):
+        return HEAT_SAFE
+    if (cut.get('viz') or {}).get('type') == 'multi':   # 2페이지 전폭 서식
+        return dict(SAFE, left=36, right=1012)
+    return SAFE
+
+
 def html(cut: dict, idx: int, total: int, date: str) -> str:
     try:
         from datetime import date as _d
@@ -1554,14 +1596,16 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
     else:
         hero = (f"<div class='hero'><div class='num {cls}{sm}' data-fit='big'>{_esc(big)}</div>"
                 f"<div class='lab' data-fit='label'>{_esc(cut.get('big_label'))}</div></div>") if big else ''
+    bigslot = _is_bigslot(cut)
+    viz = dict(cut.get('viz') or {}, _bigslot=True) if bigslot else cut.get('viz')
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>cut{idx}</title>
-<style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H, ixw=IX_W, head=HEAD_H)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '') + (' full' if vz == 'multi' else '')}">
+<style>{CSS % dict(family=FAMILY, bsafe=BOTTOM_SAFE, foot=FOOT_H, ixw=IX_W, head=HEAD_H)}</style>{f'<style>:root{{--vz:{cut["_vz"]:.3f}}}</style>' if cut.get("_vz") else ""}</head><body class="{('shot ' if vz == 'shot' else '') + ('wide' if vz in ('heat', 'leaders', 'shot') else '') + (' full' if vz == 'multi' else '') + (' bigslot' if bigslot else '')}">
 <div class="stage">
   <div class="top">{_logo()}<span class="brand">STOCK STUDIAN</span><span class="date">{_esc(date)}</span>
     <span class="dots">{dots}</span></div>
   {_head(cut)}
   {hero}
-  <div class="viz">{_viz(cut.get('viz'))}</div>
+  <div class="viz">{_viz(viz)}</div>
   <div class="foot">
     {'' if vz == 'shot' else f'<div class="wm" data-fit="wm"><span>{_esc(SITE)}</span></div>'}
     {_footrow(cut)}
@@ -1652,8 +1696,7 @@ def _fit_page(pg, c: dict, i: int, n: int, date: str, write) -> list:
         pg.evaluate("() => document.fonts.ready")
         pg.evaluate("() => { document.getAnimations().forEach(a => a.finish());"
                     " return document.body.offsetHeight; }")      # 모션 끝난 화면에서 검사
-        # 2페이지(multi)는 서식 전체 전폭이라 안전영역도 그만큼 넓혀 검사한다
-        safe = dict(SAFE, left=36, right=1012) if (c.get('viz') or {}).get('type') == 'multi' else SAFE
+        safe = _safe_for(c)
         bad = pg.evaluate(_AUDIT_JS % json.dumps(safe))
         if not bad:
             if k == 0 and not base.get('_vz'):
@@ -1699,7 +1742,7 @@ def _grow(pg, base: dict, i: int, n: int, date: str, write) -> None:
         pg.evaluate("() => document.fonts.ready")
         pg.evaluate("() => { document.getAnimations().forEach(a => a.finish());"
                     " return document.body.offsetHeight; }")
-        if not pg.evaluate(_AUDIT_JS % json.dumps(SAFE)):
+        if not pg.evaluate(_AUDIT_JS % json.dumps(_safe_for(base))):
             print(f'  컷{i} 그림이 자리의 {used:.0%}만 썼다 — {vz:.2f}배로 키운다', flush=True)
             return
     f = write(html(base, i, n, date))          # 다 걸렸다 — 원래 화면으로 되돌린다
