@@ -303,16 +303,63 @@ def list_cards(mobile=False) -> list:
         return got, extra
 
 
+# 히트맵만 폰 폭으로 따로 찍는다(2026-12-18 A/B 실측 — 폰 폭 398 CSS px·dsf 4 에서
+#   종목명·업종명이 읽혔다). 600px 캡처(report_album·social/auto)는 글로벌 마켓 3열·
+#   오늘의 시장 2×4 반응형 레이아웃을 의도한 폭이라, 뷰포트 전체를 폰 폭으로 바꾸면
+#   히트맵 외 다른 컷이 깨진다. 그래서 생산 캡처(width=600 앨범 · mobile 쇼츠)에서
+#   'heatmap' 키만 분리해 모바일 UA(IS_MOBILE 분기 — 쇼츠 폰 폭 캡처가 이미 쓰는
+#   경로)로 다시 찍고, 나머지 키는 기존 폭·dsf 그대로 한 페이지에서 찍는다.
+#   한국·미국 모두 같은 방식이다(mkt 를 그대로 넘기므로 미국판은 ?home=US 화면).
+HEATMAP_PHONE_WIDTH = 398
+HEATMAP_PHONE_DSF = 4
+
+
+def _capture_size(mobile=False, width: int = None, dsf: int = None) -> dict:
+    """캡처 뷰포트. 기존 호출(width=600·mobile 단독·기본)의 값은 종전과 같다."""
+    size = ({'width': 430, 'height': 9000, 'mobile': True, 'dsf': 3} if mobile
+            else {'width': 1300, 'height': 6000})
+    if width:   # 2026-11-28 쇼츠 = 600px(2배) — 글로벌 마켓 3열·오늘의 시장 2×4 가 사이트 반응형 그대로 나온다
+        size = {'width': width, 'height': 9000, 'dsf': dsf or 2}
+        if mobile:   # 폰 폭 히트맵 전용 — 폭을 지정해도 모바일 UA 분기는 유지한다
+            size['mobile'] = True
+    return size
+
+
 def shot_cards(keys=None, mobile=False, out_dir: Path = OUT, mkt: str = 'KR', expect: str = None,
-               width: int = None, seen: dict = None) -> dict:
+               width: int = None, seen: dict = None, dsf: int = None,
+               _heatmap_separate: bool = True) -> dict:
     """🏠 종합 탭 카드를 키별 PNG 로. 돌려주는 값 {키: 경로} — 못 찾은 키는 빠진다.
 
     `seen` 을 주면 **화면에서 읽은 값**(강세 테마·업종 1위 …)을 거기에 채워 준다.
     쇼츠 음성이 화면과 어긋나지 않게 하려는 것이다 — `read_facts` 의 주석을 볼 것.
     """
     seen = {} if seen is None else seen
-    from playwright.sync_api import sync_playwright
     want = list(keys) if keys else list(CARDS) + list(REGIONS) + list(REGION_TEXT)
+    if (_heatmap_separate and 'heatmap' in want and (width or mobile)
+            and not (mobile and width == HEATMAP_PHONE_WIDTH and dsf == HEATMAP_PHONE_DSF)):
+        # 히트맵만 폰 폭+고해상도로 분리. 나머지 키는 기존 캡처(600px 또는 폰 폭 430) 그대로다.
+        rest = [k for k in want if k != 'heatmap']
+        done = (shot_cards(rest, mobile=mobile, out_dir=out_dir, mkt=mkt, expect=expect,
+                           width=width, seen=seen, dsf=dsf, _heatmap_separate=False)
+                if rest else {})
+        try:
+            heat = shot_cards(['heatmap'], mobile=True, out_dir=out_dir, mkt=mkt,
+                              expect=expect, width=HEATMAP_PHONE_WIDTH,
+                              seen=seen if not rest else {}, dsf=HEATMAP_PHONE_DSF,
+                              _heatmap_separate=False)
+            if 'heatmap' not in heat:   # 페이지는 떴는데 요소만 없는 경우도 종전 방식으로
+                raise RuntimeError('폰 폭 화면에서 히트맵 요소를 못 찾음')
+        except Exception as e:
+            # 폰 폭 캡처가 죽어도 앨범에서 히트맵 한 장이 통째로 빠지면 안 된다 —
+            # 종전 방식(기존 폭)으로 되돌려 찍는다.
+            print(f'[히트맵 폰 폭 캡처 실패 → 기존 폭으로] {type(e).__name__}: {e}',
+                  file=sys.stderr)
+            heat = shot_cards(['heatmap'], mobile=mobile, out_dir=out_dir, mkt=mkt,
+                              expect=expect, width=width, seen={}, dsf=dsf,
+                              _heatmap_separate=False)
+        done.update(heat)
+        return done
+    from playwright.sync_api import sync_playwright
     done, miss = {}, []
     with sync_playwright() as pw:
         # ⚠️ 뷰포트를 아주 길게 잡는다(2026-11-22). 짧은 뷰포트에서는 요소를 스크롤해 찍는데,
@@ -323,10 +370,7 @@ def shot_cards(keys=None, mobile=False, out_dir: Path = OUT, mkt: str = 'KR', ex
         #   규칙 배지가 가로 4:1 배너로 그려졌고, 9:16 프레임에 넣으면 세로 260px 로 줄어
         #   폰에서 글자를 못 읽었다. 430 이면 카드가 세로로 접혀 9:16 에 맞는다.
         #   해상도는 device_scale_factor 로 보충한다(430×3 = 1290px 출력).
-        size = ({'width': 430, 'height': 9000, 'mobile': True, 'dsf': 3} if mobile
-                else {'width': 1300, 'height': 6000})
-        if width:   # 2026-11-28 쇼츠 = 600px(2배) — 글로벌 마켓 3열·오늘의 시장 2×4 가 사이트 반응형 그대로 나온다
-            size = {'width': width, 'height': 9000, 'dsf': 2}
+        size = _capture_size(mobile=mobile, width=width, dsf=dsf)
         # 카드 하나라도 떠야 의미가 있다
         # 2026-11-26 미국 화면은 주소로 연다(?home=US) — 토글 버튼 클릭이 실패해 미국판에 한국 화면이 찍혔다
         b, p = _page(pw, APP + ('?home=US' if mkt == 'US' else ''), ready='div.hm-box', **size)
