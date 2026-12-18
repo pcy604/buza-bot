@@ -333,6 +333,13 @@ body.bigslot .viz{margin-top:14px}
 .statbig{font-size:92px;font-weight:900;line-height:1.05;letter-spacing:-.04em}
 .statbig.up{color:var(--up)}.statbig.dn{color:var(--dn)}
 .statmeta{font-size:30px;color:var(--ink2);font-weight:700;line-height:1.45}
+.morebox{background:var(--card);border-radius:18px;padding:20px 30px;margin-top:20px}
+.morebox h3{font-size:34px;font-weight:800;margin:0 0 14px}
+.moregrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.moregrid span{background:rgba(22,24,29,.05);border-radius:12px;padding:11px 18px;
+  font-size:31px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.more-cta{margin-top:18px;font-size:33px;font-weight:800;color:var(--ink)}
+.more-cta b{color:var(--gold)}
 .num.xs{font-size:84px}
 .head-side{flex:0 0 auto;text-align:right}
 .head-side .num{font-size:92px;line-height:1.02}
@@ -812,7 +819,7 @@ def _bars30(rows: list, domain=None) -> str:
            f"<circle cx='{xs[-1]:.1f}' cy='{ys[-1]:.1f}' r='10' fill='var(--up)'/></svg>")
     return (f"<div class='b30wrap' data-fit='b30'>{svg}"
             f"<div class='b30lab'><span>상승 종목 비율</span>"
-            f"<span class='mid'>50% 선</span><span>주간 기준</span></div>{_xlab(domain)}</div>")
+            f"<span>주간 기준</span></div>{_xlab(domain)}</div>")
 
 def _week_lab(wk) -> str:
     """주 라벨 — 주의 **금요일** 날짜다. 진행 중인 주는 그게 미래 날짜라 그대로 찍으면 안 된다.
@@ -878,7 +885,8 @@ def _hilo(rows: list, domain=None) -> str:
            f"<circle cx='{xs[-1]:.1f}' cy='{_y(last[1]):.1f}' r='10' fill='var(--up)'/>"
            f"<circle cx='{xs[-1]:.1f}' cy='{_y(last[2]):.1f}' r='10' fill='var(--dn)'/></svg>")
     return (f"<div class='hilo' data-fit='hilo'>"
-            f"<div class='hl-head'><span class='hl-title'>주간 52주 신고가 · 신저가</span>"
+            f"<div class='hl-head'><span class='hl-title'>주간 52주 신고가 · 신저가"
+            f"{f' <span style=\'font-size:27px;color:var(--ink3);font-weight:500\'>({str(domain[1])[5:10]} 기준)</span>' if domain else ''}</span>"
             f"<span class='hl-legend'>"
             f"<b style='color:var(--up)'><i style='background:var(--up)'></i>신고가 {last[1]}</b>"
             f"<b style='color:var(--dn)'><i style='background:var(--dn)'></i>신저가 {last[2]}</b>"
@@ -1296,10 +1304,10 @@ def _flowsec(v):
     return "<div class='multi'>" + ''.join(parts) + "</div>"
 
 def _movers(v):
-    # 종합 탭 순서: 상승 상위 ↗ (시총 1,000억+) → 하락 상위 ↗ (시총 1,000억+)
+    # 종합 탭 순서: 상승 상위 (시총 1,000억+) → 하락 상위 (시총 1,000억+) — 화살표는 뺐다(2026-12-18)
     cap='(시총 $3억+)' if v.get('kind')!='kr' else '(시총 1,000억+)'
     parts=[]
-    for title,items in (('상승 상위 ↗',v.get('gainers') or []),('하락 상위 ↘',v.get('losers') or [])):
+    for title,items in (('상승 상위',v.get('gainers') or []),('하락 상위',v.get('losers') or [])):
         if items:
             rows=[(x['name'],x.get('tag') or '',x.get('ret')) for x in items[:6]]
             parts.append(f"<div class='box'><h3>{title} <span>{cap}</span></h3>{_rows(rows)}</div>")
@@ -1352,7 +1360,7 @@ def _secboxes(v):
 def _secmovers(v):
     parts=_secboxes(v)
     cap='(시총 $3억+)' if v.get('kind')!='kr' else '(시총 1,000억+)'
-    for title,items in (('상승 상위 ↗',v.get('gainers') or []),('하락 상위 ↘',v.get('losers') or [])):
+    for title,items in (('상승 상위',v.get('gainers') or []),('하락 상위',v.get('losers') or [])):
         if items:
             rows=[(x['name'],x.get('tag') or '',x.get('ret')) for x in items[:4]]
             parts.append(f"<div class='box'><h3>{title} <span>{cap}</span></h3>{_rows(rows)}</div>")
@@ -1363,7 +1371,7 @@ def _newhigh(v):
     nh=v.get('new_high') or []
     if nh:
         rows=[(x['name'],'',x.get('ret')) for x in nh[:8]]
-        parts.append(f"<div class='box'><h3>52주 신고가 {len(nh)}종 ↗ <span>/ {_esc(v.get('universe') or '')}종</span></h3>{_rows(rows)}</div>")
+        parts.append(f"<div class='box'><h3>52주 신고가 {len(nh)}종 <span>/ {_esc(v.get('universe') or '')}종</span></h3>{_rows(rows)}</div>")
     pos=v.get('positions') or []
     if pos:
         def _pct(x):
@@ -1416,12 +1424,24 @@ def _statcard(st):
     avg=st['avg_ret']; cls='up' if avg>=0 else 'dn'
     meta=[]
     if st.get('since') and st.get('asof'): meta.append(f"{st['since']} → {st['asof']}")
+    ser=[r for r in (st.get('series') or []) if r and len(r)>=3 and r[1] is not None and r[2] is not None]
+    if ser: meta.append(f"벤치마크 대비 {float(ser[-1][1])-float(ser[-1][2]):+.1f}%p")
     if st.get('n'): meta.append(f"보유 {st['n']}종 · 상승 {st.get('win_n','-')}종")
+    if st.get('cash_pct') is not None: meta.append(f"현금 비중 {float(st['cash_pct']):.0f}%")
     if st.get('worst_peak') is not None: meta.append(f"고점 대비 최대 {st['worst_peak']:.1f}%")
-    return (f"<div class='statcard' data-fit='statcard'><h3>전략 포트폴리오 <span>(실전 기록 · 평균 수익률)</span></h3>"
+    basis=f"({st['asof']} 기준 · 평균 수익률)" if st.get('asof') else "(실전 기록 · 평균 수익률)"
+    return (f"<div class='statcard' data-fit='statcard'><h3>자동매매 기록 <span>{_esc(basis)}</span></h3>"
             f"<div class='statgrid'><div class='statbig {cls}'>{avg:+.1f}%</div>"
             f"<div class='statmeta'>{'<br>'.join(_esc(m) for m in meta)}</div></div>{_benchchart(st.get('series'))}</div>")
 
+
+def _morebox() -> str:
+    """5페이지 홍보 박스 — 기능 이름은 종합 탭 박스 이름 그대로, 핸들은 여기 한 번만(2026-12-18)."""
+    feats=('히트맵 · 시장 체력','종목 발굴 · 분석','내 포트폴리오','BUZA ALARM BOT')
+    chips=''.join(f"<span>{_esc(f)}</span>" for f in feats)
+    return (f"<div class='morebox' data-fit='morebox'><h3>STOCK DASHBOARD에서 더 보기</h3>"
+            f"<div class='moregrid'>{chips}</div>"
+            f"<div class='more-cta'>프로필 링크에서 확인하세요 <b>{_esc(SITE)}</b></div></div>")
 
 def _viz(v: dict) -> str:
     v = v or {}
@@ -1433,7 +1453,7 @@ def _viz(v: dict) -> str:
         return _bars(v.get('items'), v.get('unit', '%'))
     if t == 'gauge':
         # basis(확정 기준일)를 넘긴다 — 2026-12-07 까지 빠져 있어 제목이 '금요일 종가 확정' 까지만 나갔다
-        return _gauge(v.get('rows'), v.get('lbl', '5주선'), v.get('basis') or '') + _statcard(v.get('stat')) + _creed(v.get('creed'))
+        return _gauge(v.get('rows'), v.get('lbl', '5주선'), v.get('basis') or '') + _statcard(v.get('stat')) + _morebox()
     if t == 'heat':
         # 라벨 글꼴 계산도 실제 B안 슬롯 크기로 한다 — 옛 864×700 으로 계산하면
         # 커진 칸에서도 글자만 옛 크기로 남는다. script 가 넘기는 h(660)는 옛 슬롯 값이라 무시한다.
@@ -1623,7 +1643,6 @@ def html(cut: dict, idx: int, total: int, date: str) -> str:
   {hero}
   <div class="viz">{_viz(viz)}</div>
   <div class="foot">
-    {'' if vz == 'shot' else f'<div class="wm" data-fit="wm"><span>{_esc(SITE)}</span></div>'}
     {_footrow(cut)}
     <div class="sub" data-fit="sub">{_subtitle(cut.get('say'))}</div>
   </div>
