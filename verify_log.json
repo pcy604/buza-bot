@@ -1,17 +1,5 @@
 [
  {
-  "date": "2026-10-10",
-  "blocked": {
-   "AXTI": "AS_OF",
-   "PLTR": "AS_OF"
-  },
-  "yt": {
-   "n24": 4,
-   "ok24": 4,
-   "errs": {}
-  }
- },
- {
   "date": "2026-10-11",
   "blocked": {
    "AXTI": "AS_OF",
@@ -835,6 +823,20 @@
    },
    "samples": [
     "7yDys_bu10E: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'The YouTube video cannot be processed: no supported video form"
+   ]
+  }
+ },
+ {
+  "date": "2026-12-18",
+  "blocked": {},
+  "yt": {
+   "n24": 8,
+   "ok24": 7,
+   "errs": {
+    "기타": 1
+   },
+   "samples": [
+    "NA191ysC5Dc: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'The YouTube video cannot be processed: no supported video form"
    ]
   }
  }
