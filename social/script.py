@@ -39,7 +39,7 @@ MIN_CH, MAX_CH = 18, 32
 #   보여 준 것(히트맵 전체·특징주·수급)을 그대로 가리켜야 누를 이유가 된다.
 #   2026-12-02: 25~28초로 줄이면서 CTA 도 짧게. 무엇이 있는지는 컷③④의 유입 배지
 #   (card9 `.nudge`)가 화면으로 계속 말한다 — 말로 다 읊을 필요가 없다.
-CTA = '필터 종목·기록은 프로필 링크에서 무료입니다.'
+CTA = '대시보드 기능·기록은 프로필 링크에서 무료입니다.'
 AIM_LO, AIM_HI = 24, 34
 # 결론 컷(⑤)만 한도가 넓다 — **판정과 CTA 를 둘 다** 실어야 한다.
 #   CTA 가 길이에 밀려 빠지면 쇼츠를 본 사람이 사이트로 올 길이 없다(유입 0).
@@ -525,13 +525,7 @@ def cut_breadth(fa: dict) -> Cut | None:
     return Cut('breadth', '시장 체력', _fit_sec(p, ex, cap=CUT_MAX['breadth']),
                big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
                big_tone='up' if rate >= 50 else 'down',
-               note=_note([f"{b.get('basis_txt') or bl} 기준",
-                           (f'{domain[0][5:]}~{domain[1][5:]} 공통 구간' if domain else f'최근 {len(bh)}거래일 상승 비율' if len(bh) >= 10
-                            else (f'상승 비율 기록 {len(bh)}일째' if bh else '오늘 분포')),
-                           #  2026-12-16 #3 — 컷②는 **주간**(주봉 확정), 컷⑤는 **일간**(오늘)이다.
-                           #  둘 다 '신고가' 라고만 적어 같은 것의 다른 값으로 읽혔다
-                           #  (2컷 28 · 5컷 9). 어느 기간인지 보조줄에 적는다.
-                           f"주간 신고가 {nh} · 신저가 {nl}" if nh is not None else ''], limit=52),
+               note='',
                big_side=True,
                viz=(dict(type='multi', items=[dict(type='b30', rows=bhw, domain=domain),
                                               dict(type='hilo', rows=rows, domain=domain),
@@ -812,6 +806,9 @@ def cut_rule(fa: dict) -> Cut:
                                   n=(((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('n'),
                                   win_n=(fa.get('live') or {}).get('win_n'),
                                   series=(fa.get('live') or {}).get('series'),
+                                  cash_pct=((fa.get('live') or {}).get('cash_pct')
+                                            if (fa.get('live') or {}).get('cash_pct') is not None
+                                            else (fa.get('live') or {}).get('cash_weight_pct')),
                                   worst_peak=min([x['from_peak_pct'] for x in
                                                   ((((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('positions') or [])
                                                   if x.get('from_peak_pct') is not None], default=None))))
