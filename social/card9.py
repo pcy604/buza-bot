@@ -1170,7 +1170,7 @@ def _blank_near(im, aim: int, w: int, h: int, band: float = 0.06) -> int:
         return aim
 
 
-def _shot_fit(path, slot=None):
+def _shot_fit(path, slot=None, crop=True):
     """세로로 긴 캡처를 **슬롯 비율에 맞게 위에서 잘라** 새 파일로. 못 자르면 원본 그대로.
 
     왜 CSS(object-fit:cover)로 안 하나 (2026-12-01 #43 실물)
@@ -1188,7 +1188,10 @@ def _shot_fit(path, slot=None):
         #   ⭐ 2026-12-16 — `_whole` 은 `shots._stack` 이 "이건 한 조각도 자르지 마라" 로
         #   붙인 표시다(쌓은 것이 전부 차트·수급·업종 같은 '통째' 카드일 때). 넘치는 몫은
         #   `_fit_page` 가 전체를 줄여서 낸다 — 자르면 상자가 깨진 것처럼 보인다.
-        if src.stem.endswith('_whole'):
+        # 2026-12-18 실물 — 히트맵은 자르면 하단 업종(바이오·전력기기·방산·운송)이
+        #   이름 띠만 남고 타일이 경계 아래로 잘린다. 히트맵 컷은 통째로 넣고
+        #   CSS contain 이 슬롯 안에 맞춰 줄인다(잘림 없음이 크기보다 우선).
+        if src.stem.endswith('_whole') or not crop:
             return src
         with Image.open(src) as im:
             w, h = im.size
@@ -1232,7 +1235,8 @@ def _shot(path, caption: str = '', fit: str = '', slot=None) -> str:
     """
     if not path:
         return ''
-    src = _shot_fit(path, slot).resolve().as_uri()
+    # 히트맵 슬롯(bigslot)으로 온 캡처는 자르지 않는다 — 위 _shot_fit 주석.
+    src = _shot_fit(path, slot, crop=slot != (HEAT_SLOT_W, HEAT_SLOT_H)).resolve().as_uri()
     # 2026-12-02 차니: 회색 '사이트 · …' 캡션은 뺀다 — 자리만 먹고 아무것도 안 알려 준다.
     return f"<div class='shot {fit or 'contain'}'><img src='{src}' alt=''></div>"
 
