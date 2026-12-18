@@ -24,6 +24,8 @@ import os
 import re
 from pathlib import Path
 
+from . import cause_guard as CG
+
 ROOT = Path(__file__).resolve().parent.parent
 _CAND = ('stock_screener', 'stock-dashboard', 'dash')
 
@@ -167,7 +169,8 @@ def _flow_today(ctx: dict, market: str = 'KOSPI') -> dict:
             if who in ('개인', '외국인', '기관', '기타') and v is not None}
 
 
-def _news(facts: dict, n_max: int = 2) -> list:
+def _news(facts: dict, n_max: int = 2, report_days=(), index_dir: str = '',
+          stock_names=()) -> list:
     """재료 기사에서 **원인 구절과 출처만**. 기사 속 숫자는 쓰지 않는다.
 
     2026-11-30 실측: 기사 제목이 '코스피 6.21% 급등' 이었는데 확정 종가는 +4.87% 였다
@@ -200,6 +203,7 @@ def _news(facts: dict, n_max: int = 2) -> list:
     for w in facts.get('why') or []:
         title = (w.get('title') if isinstance(w, dict) else None) or ''
         src = (w.get('source') if isinstance(w, dict) else None) or ''
+        adate = (w.get('date') if isinstance(w, dict) else None) or ''
         if not title:                                      # 옛 판은 '“제목” — 출처 (시각)' 문자열
             m = re.search(r'“(.+?)”\s*—\s*([^(]+?)\s*\(', str(w))
             if not m:
@@ -211,14 +215,96 @@ def _news(facts: dict, n_max: int = 2) -> list:
         c = pat.search(title)
         if not c:
             continue
-        cause = re.sub(r'[\d.,]+%?', '', c.group(1)).strip(' ,·…')
-        if len(cause) < 3 or cause in seen:
+        # ⭐ 2026-12-18 — 원인 한 줄 가드(social/cause_guard.py). 전에는 여기서
+        #   구절 속 숫자를 **지워서** 통과시켰다. 이제 숫자가 든 구절은 버린다.
+        #   LLM 후보와 같은 검사다: 숫자·날짜·종목명 금지, 구절 실존, 기사 날짜
+        #   = 장 날짜, 출처 필수, 방향 일치. 하나라도 걸리면 그 기사는 재료가 아니다.
+        cause = c.group(1).strip(' ,·…')
+        if cause in seen:
+            continue
+        art = dict(title=title, source=src.strip(), date=adate,
+                   dir=_DIR.get(c.group('v'), ''))
+        if CG.validate(cause, art, report_days=report_days,
+                       index_dir=index_dir, stock_names=stock_names):
             continue
         seen.add(cause)
-        out.append(dict(cause=cause, source=src.strip(), dir=_DIR.get(c.group('v'), '')))
+        out.append(dict(cause=cause, source=src.strip(), dir=art['dir'],
+                        title=title, date=adate))
         if len(out) >= n_max:
             break
     return out
+
+
+_CAUSE_CACHE: dict = {}
+
+
+def _cause_news(f: dict, kind: str, date: str, lead: dict, ik: dict,
+                ctx: dict, df: dict) -> list:
+    """훅의 '재료는 X.' 후보 — LLM 구절 + 가드, 실패하면 그날 원인 줄 생략.
+
+    2026-12-18 원인 한 줄 구조(cause_guard.py):
+      · SHORTS_CAUSE_LLM=1 인 운영 경로(run.yml·album-preview 쇼츠 단계):
+        LLM이 당일 기사 제목에서 원인 구절 1개와 근거 번호만 고르고, 가드를
+        통과한 것만 쓴다. 탈락·실패 시 **비운다** (정규식 추출로 떨어지지
+        않는다 — 실패한 날의 원인 줄은 없는 게 맞다).
+        키 존재만으로 켜지 않는 이유: 테스트 conftest 가 더미 GEMINI_KEY 를
+        깔아 두어, 키 기준이면 테스트가 진짜 LLM을 부르려 든다.
+      · 그 밖(로컬·테스트): 기존 정규식 추출(_news)에 같은 가드를 건다.
+
+    기사 재료는 market_why 가 이미 골라 둔 facts.why + 해설이 인용한
+    facts.explain_src 다. 새 기사를 여기서 긁어 오지 않는다.
+    미국판은 장 날짜(미국 기준)와 기사 날짜(KST 아침)가 하루 갈리므로 둘 다 허용한다.
+    """
+    import datetime as _dt
+    d1 = lead.get('d1')
+    index_dir = 'up' if (d1 or 0) > 0 else ('down' if (d1 or 0) < 0 else '')
+    days = [date] if date else []
+    if kind != 'kr' and date:
+        try:
+            days.append(str(_dt.date.fromisoformat(date) + _dt.timedelta(days=1)))
+        except ValueError:
+            pass
+    names = []
+    for key in ('turnover_top', 'top', 'bottom', 'featured', 'megacaps'):
+        names += [x.get('name') for x in (ik.get(key) or []) if isinstance(x, dict)]
+    names += [x.get('name') for x in ((ik.get('new_high_52w') or {}).get('top') or [])]
+    names += [x.get('name') for x in ((df.get('us') or {}).get('megacaps') or [])]
+    stock_names = [n for n in names if n]
+
+    if os.environ.get('SHORTS_CAUSE_LLM') == '1':
+        arts, seen = [], set()
+        for w in list(f.get('why') or []) + list(f.get('explain_src') or []):
+            if isinstance(w, dict) and w.get('title') and w['title'] not in seen:
+                seen.add(w['title'])
+                arts.append(dict(title=w['title'], source=w.get('source') or '',
+                                 date=w.get('date') or ''))
+        # 입력은 확정 사실의 **방향만** — 숫자를 주면 구절에 숫자가 섞일 길만 열린다.
+        bits = [f"{lead.get('name') or '지수'} {'상승' if index_dir == 'up' else '하락'}"]
+        secs = [s for s in (ik.get('sectors') or []) if s.get('ret') is not None]
+        if secs:
+            top = max(secs, key=lambda s: s['ret'])
+            bot = min(secs, key=lambda s: s['ret'])
+            if (top.get('ret') or 0) > 0:
+                bits.append(f"강세 업종 {top.get('name')}")
+            if (bot.get('ret') or 0) < 0:
+                bits.append(f"약세 업종 {bot.get('name')}")
+        flow = _flow_today(ctx, 'KOSPI') if kind == 'kr' else {}
+        if '외국인' in flow:
+            bits.append(f"외국인 {'순매수' if flow['외국인'][0] >= 0 else '순매도'}")
+        if kind == 'kr':
+            nd = _ix(df, '나스닥').get('d1')
+            if nd is not None:
+                bits.append(f"전일 미국 나스닥 {'상승' if nd >= 0 else '하락'}")
+        # facts() 는 한 실행에서 여러 번 불린다(미리보기·재렌더). 같은 날·같은
+        # 기사 묶음이면 LLM을 다시 부르지 않는다 — 무료 쿼터는 모델당 하루 20회다.
+        key = (kind, date, tuple(a['title'] for a in arts))
+        if key not in _CAUSE_CACHE:
+            _CAUSE_CACHE[key] = CG.pick(' · '.join(bits), arts, report_days=days,
+                                        index_dir=index_dir,
+                                        stock_names=stock_names, llm=CG.gemini_llm)
+        got = _CAUSE_CACHE[key]
+        return [got] if got else []
+    return _news(f, report_days=days, index_dir=index_dir, stock_names=stock_names)
 
 
 def hilo_weekly(perf: dict, market: str = 'KR', weeks: int = 26) -> list:
@@ -575,7 +661,7 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         foreign_kq=dict(d20=fgn_kq.get('d20'), d5=fgn_kq.get('d5'), date=fgn_kq.get('date')),
         credit=dict(v=cr.get('v'), from_peak=cr.get('from_peak'), date=cr.get('date')),
         gate=gate(plan, f, kind), plan=plan,
-        news=_news(f), rule_checks=[re.sub(r'\*\*', '', x) for x in (f.get('rule_checks') or [])],
+        news=_cause_news(f, kind, date, lead, ik, ctx, df), rule_checks=[re.sub(r'\*\*', '', x) for x in (f.get('rule_checks') or [])],
         ledger=n.get('ledger'), summary=n.get('summary'),
         live=raw.get('live') or {},
     )

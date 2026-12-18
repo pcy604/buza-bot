@@ -1336,11 +1336,15 @@ def test_a_section_tag_is_not_the_index_reason():
          `render` 가 ScriptError 로 막아 **하루치가 통째로 안 나갔다.**
     """
     from social.sources import _news
-    tagged = dict(why=[dict(title='[특징주] AI 해킹 우려에 보안주 강세…일부 상한가', source='연합뉴스')])
-    assert _news(tagged) == [], '개별 종목 기사가 지수 재료로 들어왔다'
+    # 2026-12-18 원인 한 줄 가드 — 기사 날짜·지수 방향을 같이 줘야 재료가 된다.
+    kw = dict(report_days=['2026-12-14'], index_dir='up')
+    tagged = dict(why=[dict(title='[특징주] AI 해킹 우려에 보안주 강세…일부 상한가',
+                            source='연합뉴스', date='12-14 15:40')])
+    assert _news(tagged, **kw) == [], '개별 종목 기사가 지수 재료로 들어왔다'
     #   머리표가 붙어도 **시장** 기사면 머리표만 벗기고 쓴다
-    mkt = dict(why=[dict(title='[마켓뷰] 반도체 투자 기대에 코스피 급등', source='연합뉴스')])
-    got = _news(mkt)
+    mkt = dict(why=[dict(title='[마켓뷰] 반도체 투자 기대에 코스피 급등',
+                         source='연합뉴스', date='12-14 15:40')])
+    got = _news(mkt, **kw)
     assert got and '[' not in got[0]['cause'], got
     assert got[0]['cause'] == '반도체 투자 기대', got
 
