@@ -223,7 +223,8 @@ def test_the_image_slot_really_is_the_size_the_code_thinks(tmp_path):
         pg = b.new_page(viewport={'width': C9.W, 'height': C9.H}, device_scale_factor=1)
         for say in ('짧은 자막 한 줄입니다.',
                     '자막이 길어져서 세 줄까지 내려가는 날도 있습니다. 그래도 그림 자리는 같아야 합니다.'):
-            h = C9.html(dict(key='hook', title='오늘의 시장', say=say,
+            # 히트맵(hook) 컷은 B안 슬롯이 따로 있다 — 일반 캡처 컷으로 잰다
+            h = C9.html(dict(key='breadth', title='시장 폭', say=say,
                              viz=dict(type='shot', path=str(f))), 1, 5, '2026-12-02')
             p = tmp_path / 'c.html'
             p.write_text(h, encoding='utf-8')
@@ -338,3 +339,40 @@ def test_a_sparse_picture_is_grown_to_fill_its_slot(tmp_path):
     assert before < 0.80, f'표본이 이미 꽉 차 있다({before:.0%}) — 이 검사가 아무것도 안 본다'
     assert after > before + 0.1, f'자리를 {before:.0%}만 쓰는데 안 키웠다 (→ {after:.0%})'
     assert after <= 1.001, f'키워 놓고 넘쳤다({after:.0%})'
+
+
+def test_heatmap_cut_uses_the_big_slot_and_other_cuts_do_not(tmp_path):
+    """히트맵 B안(2026-12-18): 히트맵 컷만 여백·제목·자막 자리를 줄여 슬롯을 키운다.
+
+    캡처가 붙은 날(shot)과 못 붙어 직접 그리는 날(heat) 모두 같은 슬롯이어야 하고,
+    다른 컷은 기존 안전영역(하단 250 · 우측 144)을 그대로 지켜야 한다."""
+    from PIL import Image
+    f = tmp_path / 'shot.png'
+    Image.new('RGB', (1290, 1700), 'white').save(f)
+    heat_shot = dict(key='hook', title='오늘의 시장', say='코스피 2.3% 급등.',
+                     note='거래대금 16.9조',
+                     ix=[dict(name='코스피', pct='+2.3%', tone='up', spark=[1, 2, 3, 4, 5, 6]),
+                         dict(name='코스닥', pct='+1.5%', tone='up', spark=[1, 2, 3, 4, 5, 6])],
+                     viz=dict(type='shot', path=str(f), caption='업종 히트맵'))
+    heat_drawn = dict(key='hook', title='오늘의 시장', say='짧은 자막입니다.',
+                      viz=dict(type='heat', rows=[dict(name='삼성전자', sec='반도체',
+                                                       mc=1000.0, ret=2.9)]))
+    other = dict(key='breadth', title='시장 폭', say='짧은 자막입니다.',
+                 viz=dict(type='shot', path=str(f)))
+    assert ' bigslot' in C9.html(heat_shot, 1, 5, '2026-12-17').rsplit('<body class="', 1)[1].split('"')[0]
+    assert ' bigslot' in C9.html(heat_drawn, 1, 5, '2026-12-17').rsplit('<body class="', 1)[1].split('"')[0]
+    assert 'bigslot' not in C9.html(other, 2, 5, '2026-12-17').rsplit('<body class="', 1)[1].split('"')[0]
+    assert C9.HEAT_SLOT_W > C9.SHOT_W and C9.HEAT_SLOT_H > C9.SHOT_H
+    assert C9.BOTTOM_SAFE == 250, '다른 컷 하단 안전영역까지 줄였다'
+    assert C9.audit([heat_shot, heat_drawn, other], '2026-12-17') == []
+    with playwright.sync_playwright() as pw:
+        b = C9._launch(pw)
+        pg = b.new_page(viewport={'width': C9.W, 'height': C9.H}, device_scale_factor=1)
+        p = tmp_path / 'c.html'
+        p.write_text(C9.html(heat_shot, 1, 5, '2026-12-17'), encoding='utf-8')
+        pg.goto(p.as_uri())
+        w, h = pg.evaluate("() => { const e = document.querySelector('.viz .shot');"
+                           "const r = e.getBoundingClientRect(); return [r.width, r.height]; }")
+        b.close()
+    assert abs(w - C9.HEAT_SLOT_W) <= C9.HEAT_SLOT_W * 0.03, f'히트맵 자리 폭 {w}'
+    assert abs(h - C9.HEAT_SLOT_H) <= C9.HEAT_SLOT_H * 0.03, f'히트맵 자리 높이 {h}'
