@@ -243,13 +243,12 @@ def _cause_news(f: dict, kind: str, date: str, lead: dict, ik: dict,
     """훅의 '재료는 X.' 후보 — LLM 구절 + 가드, 실패하면 그날 원인 줄 생략.
 
     2026-12-18 원인 한 줄 구조(cause_guard.py):
-      · SHORTS_CAUSE_LLM=1 인 운영 경로(run.yml·album-preview 쇼츠 단계):
-        LLM이 당일 기사 제목에서 원인 구절 1개와 근거 번호만 고르고, 가드를
-        통과한 것만 쓴다. 탈락·실패 시 **비운다** (정규식 추출로 떨어지지
-        않는다 — 실패한 날의 원인 줄은 없는 게 맞다).
-        키 존재만으로 켜지 않는 이유: 테스트 conftest 가 더미 GEMINI_KEY 를
-        깔아 두어, 키 기준이면 테스트가 진짜 LLM을 부르려 든다.
-      · 그 밖(로컬·테스트): 기존 정규식 추출(_news)에 같은 가드를 건다.
+      · GEMINI_KEY 가 있는 운영 경로: LLM이 당일 기사 제목에서 원인 구절 1개와
+        근거 번호만 고르고, 가드를 통과한 것만 쓴다. 탈락·실패 시 **비운다**
+        (정규식 추출로 떨어지지 않는다 — 실패한 날의 원인 줄은 없는 게 맞다).
+        끄려면 SHORTS_CAUSE_LLM=0. 테스트 conftest 의 더미 키('dummy…')로는
+        켜지지 않는다 — 테스트가 진짜 LLM을 부르려 들면 안 된다.
+      · 키가 없는 로컬·테스트: 기존 정규식 추출(_news)에 같은 가드를 건다.
 
     기사 재료는 market_why 가 이미 골라 둔 facts.why + 해설이 인용한
     facts.explain_src 다. 새 기사를 여기서 긁어 오지 않는다.
@@ -271,7 +270,9 @@ def _cause_news(f: dict, kind: str, date: str, lead: dict, ik: dict,
     names += [x.get('name') for x in ((df.get('us') or {}).get('megacaps') or [])]
     stock_names = [n for n in names if n]
 
-    if os.environ.get('SHORTS_CAUSE_LLM') == '1':
+    _key = os.environ.get('GEMINI_KEY') or ''
+    if _key and not _key.startswith('dummy') \
+            and os.environ.get('SHORTS_CAUSE_LLM') != '0':
         arts, seen = [], set()
         for w in list(f.get('why') or []) + list(f.get('explain_src') or []):
             if isinstance(w, dict) and w.get('title') and w['title'] not in seen:

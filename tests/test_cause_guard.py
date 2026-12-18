@@ -98,6 +98,29 @@ def test_pick_omits_on_llm_error_and_bad_shape():
                    llm=lambda p: '{}') is None
 
 
+def test_llm_gate_needs_real_key(monkeypatch):
+    """운영 키가 있을 때만 LLM 경로. 더미 키·끄기 스위치에서는 정규식+가드."""
+    f = {'why': [dict(title='외국인 매수세에 코스피 상승 마감', source='연합뉴스',
+                      date='12-17 15:40')]}
+    lead = dict(name='코스피', d1=1.2)
+    monkeypatch.setattr(CG, 'gemini_llm',
+                        lambda p: '{"cause": "외국인 매수세", "article": 1}')
+    SRC._CAUSE_CACHE.clear()
+    monkeypatch.setenv('GEMINI_KEY', 'dummy-gemini-key')
+    monkeypatch.delenv('SHORTS_CAUSE_LLM', raising=False)
+    out = SRC._cause_news(f, 'kr', '2026-12-17', lead, {}, {}, {})
+    assert out and out[0]['cause'] == '외국인 매수세'      # 정규식 경로로도 통과
+    monkeypatch.setenv('GEMINI_KEY', 'real-looking-key')
+    out = SRC._cause_news(f, 'kr', '2026-12-17', lead, {}, {}, {})
+    assert out and out[0]['cause'] == '외국인 매수세'      # LLM 경로
+    # LLM이 숫자 구절을 내면 그날은 비운다 — 정규식으로 떨어지지 않는다
+    SRC._CAUSE_CACHE.clear()
+    monkeypatch.setattr(CG, 'gemini_llm',
+                        lambda p: '{"cause": "코스피 1.2% 상승", "article": 1}')
+    assert SRC._cause_news(f, 'kr', '2026-12-17', lead, {}, {}, {}) == []
+    SRC._CAUSE_CACHE.clear()
+
+
 def test_regex_path_also_guarded():
     """키 없는 경로(_news)도 같은 가드 — 숫자를 지워서 통과시키지 않는다."""
     f = {'why': [dict(title='외국인 매수세에 코스피 상승 마감', source='연합뉴스',
