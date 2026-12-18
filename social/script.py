@@ -402,6 +402,7 @@ def cut_hook(fa: dict) -> Cut:
     if _dv:
         ex.append(_dv)
     _dir = 'up' if (d1 or 0) > 0 else ('down' if (d1 or 0) < 0 else '')
+    _src = ''
     for _w in (fa.get('news') or [])[:1]:
         c = (_w.get('cause') or '').strip()
         if c and _w.get('dir') == _dir and SP.readable(c):
@@ -409,14 +410,22 @@ def cut_hook(fa: dict) -> Cut:
             #   서술형이던 탓에 훅이 43자가 되어 미국판 전체가 33초, 린트 상한(32초)을 넘었고
             #   `render` 가 ScriptError 로 막혀 **쇼츠가 아예 안 나갈 뻔했다**(쪼개기 이전부터
             #   그랬다 — 그날 재료 문구가 길면 터지는 상태였다). 템포 압축 원칙(12-02)과도 같다.
+            #   구절은 cause_guard 가드를 통과한 것만 여기 온다(숫자·날짜·종목명 없음,
+            #   제목 실존, 기사 날짜 = 장 날짜, 방향 일치). 출처는 화면 보조줄에 적는다 —
+            #   자막·음성은 같은 구절 하나를 쓰고, 출처까지 읽지는 않는다.
             ex.append(f"재료는 {c}.")
-    return Cut('hook', '오늘의 시장', _fit_sec(p, ex, cap=CUT_MAX['hook']), ix=ix,
+            _src = (_w.get('source') or '').strip()
+    _say = _fit_sec(p, ex, cap=CUT_MAX['hook'])
+    if '재료는 ' not in _say:
+        _src = ''                       # 길이에 밀려 구절이 빠졌으면 출처만 남기지 않는다
+    return Cut('hook', '오늘의 시장', _say, ix=ix,
                big=_pct(d1), big_label=f"{nm} {lead.get('close'):,.0f}" if lead.get('close') else nm,
                # 사이트 '글로벌 마켓' 의 코스피·코스닥 박스처럼 **둘을 나란히**(2026-12-01 차니 ⑥)
                duo=(dict(lab=sec2.get('name'), big=_pct(sec2.get('d1')),
                          sub=f"{sec2['close']:,.0f}" if sec2.get('close') else '')
                     if sec2.get('d1') is not None else None),
                note=_note([fa.get('basis_label') if not str(fa.get('basis_label') or '오늘').startswith('오늘') else '',
+                           f"재료 출처 {_src}" if _src else '',
                            f"거래대금 {b['turnover']}" if b.get('turnover') else '']),
                viz=(dict(type='heat', rows=hm, h=660) if hm else _spark_viz(lead)))
 
