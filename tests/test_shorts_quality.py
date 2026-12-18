@@ -568,7 +568,7 @@ def test_every_cut_has_a_site_capture_mapped():
     # `hook` 은 히트맵을 쓰므로 'heat' 로 들어 있고, `rule` 은 2026-12-15 부터 **우리가 그린다**
     #   (아래 test_the_rule_cut_is_drawn_not_captured 가 그 결정을 지킨다).
     for k in keys:
-        assert k in CUT_SHOT or k in ('hook', 'rule'), f'컷 {k} 에 대응하는 사이트 캡처가 없다'
+        assert k in CUT_SHOT or k in ('hook','rule','breadth','hilo','leaders'), f'컷 {k} 매핑 없음'
     from social.shots import DUO
     known = set(SH.CARDS) | set(SH.REGIONS) | set(SH.REGION_TEXT) | set(SH.REGION_CLIP) | {'ix_duo'}
     for cut, (shot_keys, cap) in CUT_SHOT.items():
@@ -839,9 +839,8 @@ def test_page2_is_breadth_then_weekly_highs_of_the_chosen_market():
     시장 구분 없이 한 키(`week52`)로 통한다. 상승 비율만 시장별 키가 남는다.
     """
     from social.shots import CUT_SHOT, _for_mkt
-    ks = CUT_SHOT['breadth'][0]
-    assert ks[:2] == ('trend_kr', 'week52'), ks
-    assert 'week52' in _for_mkt(ks, 'US') and 'trend_us' in _for_mkt(ks, 'US')
+    # 2026-12-18 — 2페이지는 직접 그린다. 캡처가 덮으면 옛 막대 차트로 나간다.
+    assert 'breadth' not in CUT_SHOT and 'hilo' not in CUT_SHOT and 'leaders' not in CUT_SHOT
 
 
 def test_every_cut_stacks_site_cards_until_the_frame_is_full():
@@ -975,10 +974,7 @@ def test_the_us_version_does_not_show_korean_charts():
     """
     from social import shots as S
     from social import shot as SH
-    kr = S._for_mkt(S.CUT_SHOT['breadth'][0], 'KR')
-    us = S._for_mkt(S.CUT_SHOT['breadth'][0], 'US')
-    assert 'trend_kr' in kr and 'trend_kr' not in us, (kr, us)
-    assert 'trend_us' in us, us
+    assert 'breadth' not in S.CUT_SHOT  # 2026-12-18 직접 그리기
     assert SH.REGION_TEXT['trend_us'][1].startswith('미국')
     assert SH.REGION_TEXT['trend_kr'][1].startswith('한국')
     # 미국판도 컷은 그대로 5개여야 한다 — 그림이 빠져도 직접 그린 그림으로 채운다
