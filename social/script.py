@@ -688,7 +688,7 @@ def cut_leaders(fa: dict) -> Cut | None:
     #   달았다가 차니 지적 — 혼자 두 배 길어 제목 줄의 리듬이 깨졌다.
     return Cut('leaders', '신고가와 필터 종목',
                _fit_sec(p, ex, cap=CUT_MAX['leaders']),
-               big=(f"{nh[0]['ret']:+.1f}%" if nh and nh[0].get('ret') is not None else f"{len(nh)}종"), big_label=(nh[0]['name']+' · 52주 신고가' if nh else '52주 신고가'), big_xs=True, note='',
+               big='', big_label='', big_xs=True, note='',
                viz=dict(type='newhigh', kind=fa.get('kind'),
                         new_high=fa.get('new_high_names') or [],
                         universe=(fa.get('breadth') or {}).get('universe'),
@@ -901,7 +901,7 @@ def lint(s: Script) -> list:
             k = len(_NUM.findall(_TERM.sub('△', sen)))
             if k > 1:
                 bad.append(f'{tag} 한 문장에 숫자 {k}개(1문장 1숫자): {sen}')
-        if not c.big and (c.viz or {}).get('type') not in ('flowsec', 'movers', 'secmovers'):
+        if not c.big and (c.viz or {}).get('type') not in ('flowsec', 'movers', 'secmovers', 'newhigh'):
             # 컷3·4는 원래 박스 목록 레이아웃이라 큰 숫자가 없다(2026-12-15 원본 구조)
             bad.append(f'{tag} 큰 숫자가 없다 — 1카드 = 숫자 1개')
         if len(_NUM.findall(c.big)) > 1:
