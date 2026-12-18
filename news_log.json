@@ -1,68 +1,5 @@
 [
  {
-  "at": "2026-12-05T23:03:29+00:00",
-  "ticker": "LLY",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-06T07:10:37+00:00",
-  "ticker": "SATL",
-  "lang": "ko",
-  "events": 1,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 6.0,
-  "why": ""
- },
- {
-  "at": "2026-12-06T07:10:38+00:00",
-  "ticker": "SATL",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 0,
-  "digest": 1,
-  "links_shown": 0,
-  "chars": 677,
-  "fallback": false
- },
- {
-  "at": "2026-12-06T07:10:48+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 4,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 9.2,
-  "why": ""
- },
- {
-  "at": "2026-12-06T07:10:49+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 3,
-  "digest": 1,
-  "links_shown": 3,
-  "chars": 2252,
-  "fallback": false
- },
- {
-  "at": "2026-12-06T07:11:16+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 25.3,
-  "why": ""
- },
- {
   "at": "2026-12-06T07:11:17+00:00",
   "ticker": "417840.KQ",
   "stage": "send",
@@ -1932,6 +1869,69 @@
   "digest": 1,
   "links_shown": 4,
   "chars": 1927,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-18T11:02:29+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 10,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 106.3,
+  "why": ""
+ },
+ {
+  "at": "2026-12-18T11:02:31+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 9,
+  "digest": 1,
+  "links_shown": 6,
+  "chars": 2541,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-18T11:03:55+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 83.1,
+  "why": "대상 종목(브이엠)과 무관한 타 법인(에이치브이엠) 관련 기사로 전달할 내용이 없음"
+ },
+ {
+  "at": "2026-12-18T11:03:56+00:00",
+  "ticker": "089970.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-18T11:08:15+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 3,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 258.7,
+  "why": ""
+ },
+ {
+  "at": "2026-12-18T11:08:16+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 2,
+  "digest": 1,
+  "links_shown": 2,
+  "chars": 1580,
   "fallback": false
  }
 ]
