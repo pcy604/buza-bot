@@ -1,47 +1,5 @@
 [
  {
-  "at": "2026-12-07T11:09:25+00:00",
-  "ticker": "PFE",
-  "events": 2,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 72.2
- },
- {
-  "at": "2026-12-07T23:00:51+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 14,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.8-flash",
-  "sec": 21.4,
-  "why": ""
- },
- {
-  "at": "2026-12-07T23:00:53+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 9,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 3054,
-  "fallback": false
- },
- {
-  "at": "2026-12-07T23:02:09+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 75.7,
-  "why": ""
- },
- {
   "at": "2026-12-07T23:02:11+00:00",
   "ticker": "089970.KQ",
   "stage": "send",
@@ -1935,6 +1893,40 @@
  {
   "at": "2026-12-19T11:01:49+00:00",
   "ticker": "PFE",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-19T19:02:07+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 5,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 79.7,
+  "why": "이미 보고된 텍사스 보조금 및 스위스 상표권 출원 중복 기사 외에 투자 판단에 중대한 신규 사건 없음"
+ },
+ {
+  "at": "2026-12-19T19:02:07+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 5
+ },
+ {
+  "at": "2026-12-19T19:03:16+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 67.8,
+  "why": "정부 주관 세계일류상품 선정 관련 홍보성 소식 외에 투자 판단에 유의미한 실적·수주 등 핵심 공시나 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-19T19:03:18+00:00",
+  "ticker": "417840.KQ",
   "stage": "skip",
   "events": 1
  }
