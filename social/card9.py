@@ -211,7 +211,7 @@ body.bigslot .viz{margin-top:14px}
 .hero.duo .lab{font-size:34px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:clip}
 .num.sm{font-size:112px;letter-spacing:-.03em;line-height:1.06}
 .num.up{color:var(--up)} .num.dn{color:var(--dn)} .num.flat{color:var(--ink)}
-.lab{font-size:40px;color:var(--ink2);margin-top:14px;font-weight:700}
+.lab{font-size:36px;color:var(--ink2);margin-top:14px;font-weight:700;word-break:keep-all}
 .viz{position:relative;zoom:var(--vz,1);   /* 넘치면 _fit_page 가 이걸 줄인다 — 모든 컷에 통하는 손잡이 */
      flex:1 1 auto;margin-top:36px;min-height:0;overflow:hidden;
      display:flex;flex-direction:column;justify-content:center;gap:22px}
@@ -352,6 +352,11 @@ body.full h1{font-size:82px} body.full .head-side .num{font-size:100px}
 body.full .head-side .lab{font-size:33px}
 body.full .hl-title{font-size:42px} body.full .hl-legend{font-size:36px;gap:26px}
 body.full .hl-legend i{width:40px;height:8px}
+/* 신고가 차트 머리줄만: 제목+기준일+범례가 한 줄에 들어가게 (2026-12-19 실물 줄바꿈 결함) */
+.hilo[data-fit='hilo'] .hl-head{flex-wrap:nowrap}
+.hilo[data-fit='hilo'] .hl-title{font-size:38px;white-space:nowrap}
+.hilo[data-fit='hilo'] .hl-legend{font-size:32px;gap:20px;white-space:nowrap}
+.hilo[data-fit='hilo'] .hl-legend i{width:34px}
 body.full .hl-x{font-size:31px} body.full .note{font-size:37px}
 body.full .viz{gap:26px}
 .hl-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
@@ -884,9 +889,12 @@ def _hilo(rows: list, domain=None) -> str:
            f"stroke-linejoin='round' stroke-linecap='round'/>"
            f"<circle cx='{xs[-1]:.1f}' cy='{_y(last[1]):.1f}' r='10' fill='var(--up)'/>"
            f"<circle cx='{xs[-1]:.1f}' cy='{_y(last[2]):.1f}' r='10' fill='var(--dn)'/></svg>")
+    # f-string 식 안 백슬래시 금지 — Python 3.11(Actions 러너) SyntaxError. 변수로 뺀다.
+    basis = (" <span style='font-size:27px;color:var(--ink3);font-weight:500'>("
+             + str(domain[1])[5:10] + " 기준)</span>") if domain else ''
     return (f"<div class='hilo' data-fit='hilo'>"
             f"<div class='hl-head'><span class='hl-title'>주간 52주 신고가 · 신저가"
-            f"{f' <span style=\'font-size:27px;color:var(--ink3);font-weight:500\'>({str(domain[1])[5:10]} 기준)</span>' if domain else ''}</span>"
+            f"{basis}</span>"
             f"<span class='hl-legend'>"
             f"<b style='color:var(--up)'><i style='background:var(--up)'></i>신고가 {last[1]}</b>"
             f"<b style='color:var(--dn)'><i style='background:var(--dn)'></i>신저가 {last[2]}</b>"
