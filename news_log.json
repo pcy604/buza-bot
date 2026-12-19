@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-12-07T07:18:35+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 5,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 483.9,
-  "why": ""
- },
- {
-  "at": "2026-12-07T07:18:36+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 4,
-  "digest": 1,
-  "links_shown": 4,
-  "chars": 2579,
-  "fallback": false
- },
- {
-  "at": "2026-12-07T07:21:32+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 175.3,
-  "why": "실적, 대형 수주, 경영 변화 등 투자자가 주목해야 할 주요 기업 소식이 없습니다."
- },
- {
-  "at": "2026-12-07T07:21:33+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 3
- },
- {
   "at": "2026-12-07T11:04:57+00:00",
   "ticker": "373220.KS",
   "events": 17,
@@ -1942,5 +1902,39 @@
   "links_shown": 2,
   "chars": 1685,
   "fallback": false
+ },
+ {
+  "at": "2026-12-19T07:12:26+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 110.3,
+  "why": "제공된 보도 모두 텍사스 기가팩토리 4,000만 달러 보조금 확보 및 캘리포니아 DMV 소송 관련 건으로 이미 전달된 내용과 동일함"
+ },
+ {
+  "at": "2026-12-19T07:12:26+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-19T07:13:48+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 80.7,
+  "why": "대표 사진 캡션 외에 투자 판단에 유의미한 사업적 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-19T07:13:49+00:00",
+  "ticker": "417840.KQ",
+  "stage": "skip",
+  "events": 1
  }
 ]
