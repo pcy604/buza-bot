@@ -1,21 +1,5 @@
 [
  {
-  "at": "2026-12-07T11:04:57+00:00",
-  "ticker": "373220.KS",
-  "events": 17,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 260.4
- },
- {
-  "at": "2026-12-07T11:08:12+00:00",
-  "ticker": "089970.KQ",
-  "events": 3,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 194.3
- },
- {
   "at": "2026-12-07T11:09:25+00:00",
   "ticker": "PFE",
   "events": 2,
@@ -1934,6 +1918,23 @@
  {
   "at": "2026-12-19T07:13:49+00:00",
   "ticker": "417840.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-19T11:01:49+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 72.4,
+  "why": "이미 반영된 2027년 실적 가이던스 관련 단순 의견성 기사 외에 새로운 주요 뉴스가 없습니다."
+ },
+ {
+  "at": "2026-12-19T11:01:49+00:00",
+  "ticker": "PFE",
   "stage": "skip",
   "events": 1
  }
