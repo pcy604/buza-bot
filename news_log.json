@@ -1929,5 +1929,45 @@
   "ticker": "417840.KQ",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-19T19:08:37+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 6,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 259.1,
+  "why": "실적·규제 등 주가에 중대한 영향을 줄 신규 소식이 없으며, 기존 보고된 텍사스 반도체 보조금 및 상표권 관련 중복 보도와 단순 통계 비교 기사만 있습니다."
+ },
+ {
+  "at": "2026-12-19T19:08:37+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 6
+ },
+ {
+  "at": "2026-12-19T19:10:15+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.6-flash",
+  "sec": 96.2,
+  "why": ""
+ },
+ {
+  "at": "2026-12-19T19:10:17+00:00",
+  "ticker": "417840.KQ",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 0,
+  "digest": 1,
+  "links_shown": 0,
+  "chars": 2246,
+  "fallback": false
  }
 ]
