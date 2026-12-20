@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-12-08T19:10:09+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 21,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 2978,
-  "fallback": false
- },
- {
-  "at": "2026-12-08T23:00:43+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 2.6,
-  "why": "주가 상승 및 시황 관련 단순 보도 외에 실적, 수주, 공시 등 투자 판단에 직접적인 영향을 주는 새로운 기업 고유의 사건이 없습니다."
- },
- {
-  "at": "2026-12-08T23:00:44+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-08T23:00:46+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 4,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 1.0,
-  "why": "주목할 종목 추천 기사 및 이미 알려진 사이버 공격(해킹) 관련 기존 공장 재가동 및 보안 투자 관련 보도로, 새로운 핵심 실적이나 계약 뉴스가 없어 추릴 내용이 없습니다."
- },
- {
   "at": "2026-12-08T23:00:47+00:00",
   "ticker": "373220.KS",
   "stage": "skip",
@@ -1922,6 +1882,46 @@
  {
   "at": "2026-12-20T07:13:24+00:00",
   "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-20T11:01:52+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 6,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.8-flash",
+  "sec": 62.1,
+  "why": ""
+ },
+ {
+  "at": "2026-12-20T11:01:53+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 4,
+  "digest": 2,
+  "links_shown": 4,
+  "chars": 1977,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-20T11:04:21+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 146.5,
+  "why": ""
+ },
+ {
+  "at": "2026-12-20T11:04:21+00:00",
+  "ticker": "PFE",
   "stage": "skip",
   "events": 1
  }
