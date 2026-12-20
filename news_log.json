@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-12-08T23:00:49+00:00",
-  "ticker": "089970.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-09T07:11:30+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 12,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 58.1,
-  "why": ""
- },
- {
-  "at": "2026-12-09T07:11:31+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 11,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 3134,
-  "fallback": false
- },
- {
-  "at": "2026-12-09T07:11:40+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 7.8,
-  "why": "수상 소식 및 단순 애널리스트 전망 리포트 외에 투자자가 알아야 할 주요 경영·사업상의 사건이 없습니다."
- },
- {
   "at": "2026-12-09T07:11:41+00:00",
   "ticker": "417840.KQ",
   "stage": "skip",
@@ -1941,5 +1901,22 @@
   "ticker": "TSLA",
   "stage": "skip",
   "events": 3
+ },
+ {
+  "at": "2026-12-20T23:01:54+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 75.5,
+  "why": "단순 업계 임원 증감 통계 기사 외에 투자 판단에 직결되는 주요 경영·사업 이슈 없음"
+ },
+ {
+  "at": "2026-12-20T23:01:54+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 1
  }
 ]
