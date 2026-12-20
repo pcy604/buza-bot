@@ -1,22 +1,5 @@
 [
  {
-  "at": "2026-12-08T23:00:47+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 4
- },
- {
-  "at": "2026-12-08T23:00:48+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 0.8,
-  "why": "증권사 리포트 발간 소식은 새로운 기업 이벤트나 실적 발표가 아니므로 추릴 내용이 없습니다."
- },
- {
   "at": "2026-12-08T23:00:49+00:00",
   "ticker": "089970.KQ",
   "stage": "skip",
@@ -1924,5 +1907,22 @@
   "ticker": "PFE",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-20T19:03:53+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 4,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 197.9,
+  "why": "단순 주가 전망, 기술적 분석 및 애널리스트 의견 기사 외에 투자자가 알아야 할 새로운 기업 관련 핵심 사건이 없음"
+ },
+ {
+  "at": "2026-12-20T19:03:53+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 4
  }
 ]
