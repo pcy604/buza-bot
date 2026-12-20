@@ -1924,5 +1924,22 @@
   "ticker": "TSLA",
   "stage": "skip",
   "events": 4
+ },
+ {
+  "at": "2026-12-20T19:17:08+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 129.0,
+  "why": "주가 기술적 분석, 애널리스트 전망 및 테크 유망주 분류 등 단순 의견성 보도 외에 구체적인 기업 사건 없음"
+ },
+ {
+  "at": "2026-12-20T19:17:08+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 3
  }
 ]
