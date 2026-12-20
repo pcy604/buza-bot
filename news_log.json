@@ -1,47 +1,5 @@
 [
  {
-  "at": "2026-12-08T19:05:28+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 25,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 284.2,
-  "why": ""
- },
- {
-  "at": "2026-12-08T19:05:29+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 24,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 2848,
-  "fallback": false
- },
- {
-  "at": "2026-12-08T19:08:00+00:00",
-  "ticker": "036930.KQ",
-  "events": 2,
-  "result": "error",
-  "why": "The read operation timed out",
-  "sec": 150.2
- },
- {
-  "at": "2026-12-08T19:10:07+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 30,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.6-flash",
-  "sec": 126.1,
-  "why": ""
- },
- {
   "at": "2026-12-08T19:10:09+00:00",
   "ticker": "373220.KS",
   "stage": "send",
@@ -1930,6 +1888,40 @@
  {
   "at": "2026-12-19T23:03:51+00:00",
   "ticker": "089970.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-20T07:11:46+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 44.3,
+  "why": "중고차 시세 동향 및 공장 인근 강변 복원 승인 건으로, 투자 판단에 직접적인 영향을 주는 핵심 경영·실적 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-20T07:11:47+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-20T07:13:23+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 95.7,
+  "why": "단순 주가 등락 시황 기사 외에 사업 및 실적과 관련된 주요 공시나 뉴스가 없습니다."
+ },
+ {
+  "at": "2026-12-20T07:13:24+00:00",
+  "ticker": "036930.KQ",
   "stage": "skip",
   "events": 1
  }
