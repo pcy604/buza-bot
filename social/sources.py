@@ -540,6 +540,11 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
     lead, second = _ix(f, heads[0]), _ix(f, heads[1])
     reg, mag = regime_of(lead.get('d1'))
 
+    # 2026-12-20 — 한 컷에 두 날짜 금지. 스냅샷의 시장 폭·신고가(internals)가 낡았거나(internals_stale)
+    #   스냅샷 날짜가 이 쇼츠 날짜와 다르면 그 둘은 스냅샷에서 **받지 않는다** → 같은 날 리포트(ik) 값만 쓴다.
+    #   (사이트 쪽은 stock-dashboard ui_home._date_guard 가 같은 일을 한다.)
+    _sd = str(snap.get('internals_asof') or snap.get('asof') or '')[:10]
+    snap_int = {} if (snap.get('internals_stale') or (_sd and date and _sd != date)) else snap
     b = ik.get('breadth_all') or {}
     up, dn, fl = b.get('up') or 0, b.get('down') or 0, b.get('flat') or 0
     uni = ik.get('universe') or (up + dn + fl)
@@ -555,7 +560,7 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                    for x in (ik.get('turnover_top') or [])[:3] if x.get('ret') is not None]
 
     # 시장 폭 비율 가드 — 스냅샷이 종목 수와 어긋나면(2026-12-17 '101%') 다시 계산한다.
-    br = _breadth_rates(snap.get('breadth') or {}, up, dn, fl, uni)
+    br = _breadth_rates(snap_int.get('breadth') or {}, up, dn, fl, uni)
     cr = (kfl.get('summary') or {}).get('credit') or {}
     fgn = ((kfl.get('summary') or {}).get('KOSPI') or {}) if kind == 'kr' else {}
     fgn_kq = ((kfl.get('summary') or {}).get('KOSDAQ') or {}) if kind == 'kr' else {}
@@ -577,10 +582,10 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                      rate=br['rate'], down_rate=br['down_rate'],
                      flat_rate=br['flat_rate'], denom_txt=br['denom_txt'],
                      rate_fixed=br['rate_fixed'],
-                     new_high=((snap.get('hilo') or {}).get('daily') or {}).get('n',
+                     new_high=((snap_int.get('hilo') or {}).get('daily') or {}).get('n',
                                (ik.get('new_high_52w') or {}).get('n')),
-                     new_high_intraday=((snap.get('hilo') or {}).get('daily') or {}).get('n_intraday'),
-                     new_high_reversed=((snap.get('hilo') or {}).get('daily') or {}).get('n_reversed'),
+                     new_high_intraday=((snap_int.get('hilo') or {}).get('daily') or {}).get('n_intraday'),
+                     new_high_reversed=((snap_int.get('hilo') or {}).get('daily') or {}).get('n_reversed'),
                      new_low=(ik.get('new_low_52w') or {}).get('n'),
                      turnover=ik.get('turnover_txt'), basis=ik.get('basis'),
                      basis_txt=('최근 1주' if ik.get('basis') == 'w1' else ik.get('basis_txt') or '오늘'),
