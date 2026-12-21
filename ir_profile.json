@@ -497,6 +497,34 @@
     }
    ],
    "founded_hq": "1969년 설립(설립 당시 Energy Research Corporation), 미국 코네티컷주 댄버리(Danbury, Connecticut)"
+  },
+  "0001104659-26-138447": {
+   "relevant": true,
+   "one_liner": "",
+   "summary": [],
+   "tickers": [],
+   "key_points": [],
+   "actionable": [],
+   "business": "퓨얼셀 에너지는 대형 연료전지 시스템을 설계, 제조, 설치 및 운용하는 미국의 청정 에너지 기술 기업입니다. 연료를 불로 태우지 않고 화학 반응을 통해 전기를 만들어내기 때문에 소음이 적고 대기오염 물질 배출을 최소화하며 24시간 안정적인 전력을 공급합니다. 주요 고객층으로는 데이터 센터, 전력 회사, 공장 및 주요 공공 인프라 시설 등이 있습니다.",
+   "segments": [
+    {
+     "name": "Product (제품 판매)",
+     "pct": 54.4
+    },
+    {
+     "name": "Generation (자체 발전 및 전력 판매)",
+     "pct": 24.9
+    },
+    {
+     "name": "Advanced Technologies (첨단 기술 연구 개발 계약)",
+     "pct": 10.7
+    },
+    {
+     "name": "Service agreements (유지보수 및 서비스 계약)",
+     "pct": 10.0
+    }
+   ],
+   "founded_hq": "1969년 설립, 미국 커넥티컷주 댄버리"
   }
  },
  "LITE": {

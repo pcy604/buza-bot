@@ -131,10 +131,10 @@
   "last_ok": "2026-12-06T11:12:43.613266+00:00"
  },
  "FCEL": {
-  "last_try": "2026-11-24T02:25:11.300911+00:00",
+  "last_try": "2026-12-21T22:37:54.872708+00:00",
   "fails": 0,
   "last_ok": "2026-11-24T02:25:11.300918+00:00",
-  "last_error": "ServerError: 504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status': 'DEADLINE_EXCEEDED'}}"
+  "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "RBLX": {
   "last_try": "2026-12-17T07:36:55.299907+00:00",
