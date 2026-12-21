@@ -1,23 +1,5 @@
 [
  {
-  "date": "2026-10-14",
-  "blocked": {
-   "ABCL": "AS_OF",
-   "AXTI": "AS_OF",
-   "LMB": "AS_OF",
-   "PLTR": "AS_OF",
-   "QLYS": "AS_OF"
-  },
-  "yt": {
-   "n24": 8,
-   "ok24": 6,
-   "errs": {
-    "503/504": 1,
-    "기타": 1
-   }
-  }
- },
- {
   "date": "2026-10-15",
   "blocked": {
    "ABCL": "AS_OF",
@@ -829,6 +811,18 @@
   "yt": {
    "n24": 2,
    "ok24": 2,
+   "errs": {},
+   "samples": []
+  }
+ },
+ {
+  "date": "2026-12-21",
+  "blocked": {
+   "CORT": "AS_OF"
+  },
+  "yt": {
+   "n24": 5,
+   "ok24": 5,
    "errs": {},
    "samples": []
   }
