@@ -1,21 +1,5 @@
 [
  {
-  "date": "2026-10-15",
-  "blocked": {
-   "ABCL": "AS_OF",
-   "DELL": "AS_OF",
-   "LMB": "AS_OF",
-   "PLTR": "AS_OF",
-   "QLYS": "AS_OF",
-   "TSLA": "AS_OF"
-  },
-  "yt": {
-   "n24": 6,
-   "ok24": 6,
-   "errs": {}
-  }
- },
- {
   "date": "2026-10-16",
   "blocked": {
    "ABCL": "AS_OF",
@@ -825,6 +809,22 @@
    "ok24": 5,
    "errs": {},
    "samples": []
+  }
+ },
+ {
+  "date": "2026-12-22",
+  "blocked": {},
+  "yt": {
+   "n24": 9,
+   "ok24": 7,
+   "errs": {
+    "기타": 1,
+    "503/504": 1
+   },
+   "samples": [
+    "SXWWVdm-bHo: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'The YouTube video cannot be processed: no supported video form",
+    "k5rqC3WwgTw: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand "
+   ]
   }
  }
 ]

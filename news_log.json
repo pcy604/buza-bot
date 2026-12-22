@@ -1,130 +1,5 @@
 [
  {
-  "at": "2026-12-11T19:03:24+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-11T19:04:18+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 53.4,
-  "why": "기존 지분 변동 공시의 단순 인용 기사이거나 개별 임원 주식 매수 건으로 투자 판단에 중대한 신규 사건이 없습니다."
- },
- {
-  "at": "2026-12-11T19:04:19+00:00",
-  "ticker": "417840.KQ",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-11T19:05:17+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 4,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 57.3,
-  "why": "증권사 리포트 및 이미 보도된 공장 재가동·사이버 침해 조사에 대한 단순 해설 기사뿐임"
- },
- {
-  "at": "2026-12-11T19:05:18+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 4
- },
- {
-  "at": "2026-12-11T19:05:49+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 30.2,
-  "why": "제공된 기사는 타 기업(에이치브이엠) 관련 단순 종목 분석 기사로, 브이엠 관련 주요 뉴스가 없습니다."
- },
- {
-  "at": "2026-12-11T19:05:50+00:00",
-  "ticker": "089970.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-12T07:11:15+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 7,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 46.9,
-  "why": ""
- },
- {
-  "at": "2026-12-12T07:11:15+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 6,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 3172,
-  "fallback": false
- },
- {
-  "at": "2026-12-12T11:01:01+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 29.5,
-  "why": "이미 알린 사이버 공격 및 공장 재가동 사건에 대한 사후 분석·일반론 기사 외 새로운 사실 없음"
- },
- {
-  "at": "2026-12-12T11:01:02+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-12T19:01:09+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 25.0,
-  "why": "SpaceX 협상 종료 및 Cybercab 운행은 기보도되었으며, 목표가 조정 및 단순 관심 종목 기사 외 신규 중요 소식 없음"
- },
- {
-  "at": "2026-12-12T19:01:09+00:00",
-  "ticker": "TSLA",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-12-13T05:56:15+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 43.7,
-  "why": "전 공장 재가동 이후 과제를 다룬 해설 기사로, 이미 안내된 사건 외에 새로운 사실이 없습니다."
- },
- {
   "at": "2026-12-13T05:56:17+00:00",
   "ticker": "373220.KS",
   "stage": "skip",
@@ -1930,5 +1805,142 @@
   "result": "error",
   "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
   "sec": 228.7
+ },
+ {
+  "at": "2026-12-22T19:01:14+00:00",
+  "ticker": "SATL",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 32.3,
+  "why": "업계 전망 보고서 및 단순 내부자 지분 평가 분석 기사로, 투자자가 알아야 할 주요 기업 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-22T19:01:14+00:00",
+  "ticker": "SATL",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-22T19:02:49+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 5,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 93.9,
+  "why": "단순 주가 급락 시황, 옵션 및 시총 데이터, 개인 기고성 분석 칼럼 외에 주요 기업 이벤트나 공시가 없음"
+ },
+ {
+  "at": "2026-12-22T19:02:49+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 5
+ },
+ {
+  "at": "2026-12-22T19:03:19+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 10,
+  "result": "ok",
+  "digest": 3,
+  "model": "gemini-3.6-flash",
+  "sec": 29.6,
+  "why": ""
+ },
+ {
+  "at": "2026-12-22T19:03:20+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 7,
+  "digest": 3,
+  "links_shown": 5,
+  "chars": 3605,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-22T19:04:09+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 47.7,
+  "why": "주가 등락 관련 단순 특징주/마감분석 및 기존 대중 수출 규제 관련 분석 기사 외에 유의미한 신규 경영 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-22T19:04:10+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 3
+ },
+ {
+  "at": "2026-12-22T19:05:07+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 7,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 55.9,
+  "why": ""
+ },
+ {
+  "at": "2026-12-22T19:05:09+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 6,
+  "digest": 1,
+  "links_shown": 6,
+  "chars": 2124,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-22T19:05:21+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 12.0,
+  "why": "투자 판단에 직접적인 영향을 미치는 실적, 주요 계약, 경영권 변경 등의 핵심 정보가 없습니다."
+ },
+ {
+  "at": "2026-12-22T19:05:22+00:00",
+  "ticker": "089970.KQ",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-22T19:06:37+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 5,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.8-flash",
+  "sec": 73.4,
+  "why": ""
+ },
+ {
+  "at": "2026-12-22T19:06:38+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 3,
+  "digest": 2,
+  "links_shown": 3,
+  "chars": 2307,
+  "fallback": false
  }
 ]
