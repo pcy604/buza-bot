@@ -118,13 +118,20 @@ function plan(now) {
     // 유럽(바르샤바) 사용자 08·20시 — 서머타임(UTC+2) 06·18시 / 겨울(UTC+1) 07·19시
     { at: euDst(now) ? '06:00' : '07:10', days: EVERY, bot: 'tick' },   // 07:10 = 07:05 시황 재시도와 안 겹치게
     { at: euDst(now) ? '18:00' : '19:00', days: EVERY, bot: 'tick' },
+    // 2026-12-22 — 대시보드 정시 작업. GitHub schedule 이 2~16시간 밀리거나 아예 안 돌아 여기서 깨운다(GitHub 예약은 예비).
+    { at: '21:40', days: [5], wf: 'rs-refresh.yml' },    // KST 토 06:40 — 금요일 종가 RS
+    { at: '03:10', days: [6], wf: 'rs-refresh.yml' },    // KST 토 12:10 — 예비(이미 됐으면 바로 끝난다)
+    { at: '09:25', days: [6], wf: 'live-plan.yml' },     // KST 토 18:25 — 다음 주 계획표(하루 한 번만)
   ];
 }
 
 function due(now) {
   const m = now.getUTCMinutes() - now.getUTCMinutes() % 5;   // 크론 5분 간격
   const hm = hhmm(now.getUTCHours(), m);
-  return plan(now).filter(p => p.at === hm && p.days.includes(now.getUTCDay()));
+  const out = plan(now).filter(p => p.at === hm && p.days.includes(now.getUTCDay()));
+  // 사이트 멈춤 점검·자동 복구 — 15분마다(매시 05·20·35·50분, 정시 작업이 몰린 분을 피한다)
+  if (m % 15 === 5) out.push({ at: hm, days: EVERY, wf: 'site-heal.yml' });
+  return out;
 }
 
 async function gh(env, path, body) {
@@ -149,6 +156,9 @@ export default {
         // 대시보드 레포 Actions 실행 — GH_TOKEN 에 stock-dashboard · Actions: Read and write 권한이 필요하다
         await gh(env, `${env.DASH_REPO || 'pcy604/stock-dashboard'}/actions/workflows/market-report.yml/dispatches`,
                  { ref: 'main', inputs: { kind: p.dash } });
+      }
+      if (p.wf) {
+        await gh(env, `${env.DASH_REPO || 'pcy604/stock-dashboard'}/actions/workflows/${p.wf}/dispatches`, { ref: 'main' });
       }
       if (p.bot) {
         await gh(env, `${env.GH_REPO}/dispatches`, { event_type: p.bot, client_payload: { [p.bot]: true } });
