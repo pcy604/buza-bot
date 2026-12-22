@@ -49,7 +49,7 @@ def _det(name, pct, sub, mem):
 
 PAGE = (
     # 수급 — 큰 숫자는 카드 머리줄에, 시장별 수치는 **닫힌 <details>** 안에 (2026-12-22 ui_home.charts).
-    "<div class='hm-card hm-box'><h5>수급 — 투자자별 매매 (코스피+코스닥 · 12-15까지)</h5>"
+    "<div class='hm-card hm-box'><h5>투자자별 순매수 (코스피+코스닥 · 12-15까지)</h5>"
     "<div class='hm-big'><span>외국인 <b><span class='n'>-2.7조</span></b></span>"
     "<span>기관 <b><span class='p'>+1,331억</span></b></span></div>"
     "<details class='hm-det'><summary>코스피 · 코스닥 따로 보기<i class='cv'>▶</i></summary>"
@@ -71,9 +71,9 @@ PAGE = (
     + _det('딥페이크', -4.8, '2/9종 상승 · 아이씨티케이', ['아이씨티케이'])
     + "</div>"
     # 특징주 — 상승·하락이 한 카드(2026-12-22)
-    "<div class='hm-box'><h5>특징주 ↗ (시총 1,000억+)</h5><div class='hm-sep t'>상승</div>"
+    "<div class='hm-box'><h5>특징주 ↗</h5><div class='hm-sep t'>상승</div><div class='hm-rk2'>"
     + _row('엑스게이트', 12.3, '거래대금 3위') + _row('삼성전자', 1.2)
-    + "<div class='hm-sep'>하락</div>" + _row('피델릭스', -25.1) + "</div>"
+    + "</div><div class='hm-sep'>하락</div><div class='hm-rk2'>" + _row('피델릭스', -25.1) + "</div></div>"
 )
 
 

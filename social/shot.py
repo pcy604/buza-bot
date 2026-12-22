@@ -34,7 +34,7 @@ OUT = Path('social/out')
 CARDS = {
     # 2026-12-22 — '오른 종목 비율' 박스가 추이 카드(ui_home.charts)로 합쳐졌다.
     'breadth':       '상승 종목 비율',
-    'flow':          '수급',
+    'flow':          '투자자별 순매수',     # 2026-12-22 옛 '수급 — 투자자별 매매'
     # 2026-11-23 화면에서 '강한/약한' → '강세/약세' 로 개명했는데 여기를 안 고쳐
     #   다음 캡처에서 두 장이 통째로 빠졌다. 화면 문구를 바꾸면 이 표도 같이 본다.
     # 2026-12-16 — 사이트에서 강세·약세 업종이 **한 상자**로 합쳐졌다(ui_home '업종 등락').
@@ -206,7 +206,7 @@ READ_BOX = {
     # 2026-12-02 — 컷③ 음성이 "오늘 돈이 몰린 업종이 뚜렷했습니다" 라는 **군말**로 나갔다.
     #   화면에는 외국인 순매수 금액이 또렷이 있는데 재료 쪽 flow_today 가 비어 있어서다.
     #   화면에 있는 숫자를 화면에서 읽어 쓴다 — 그게 이 파일이 존재하는 이유다.
-    'flow':       ('수급 — 투자자별 매매', None),
+    'flow':       ('투자자별 순매수', None),
 }
 #   ⭐ 2026-12-16 — 전에는 `코스피 외국인 +7,828억` 을 찾았다. 그 문구는 수급 카드 개편으로
 #   **닫힌 <details> 안으로 들어갔고**, 닫힌 details 의 글자는 `inner_text()` 에 나오지 않는다.
@@ -232,7 +232,7 @@ def _amt(m) -> float:
 _ROWS_JS = r"""el => {
   let grp = '';
   const out = [];
-  for (const ch of el.children) {
+  for (const ch of el.querySelectorAll('.hm-sep, .hm-row, details.hm-det')) {   // 종목 2열(.hm-rk2) 안쪽까지
     if (ch.classList.contains('hm-sep')) { grp = ch.textContent.trim(); continue; }
     const r = ch.matches('details.hm-det') ? ch.querySelector(':scope > summary')
             : (ch.classList.contains('hm-row') ? ch : null);
