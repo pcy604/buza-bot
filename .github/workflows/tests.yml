@@ -1,0 +1,28 @@
+# 푸시마다 테스트 — 2026-12-22. 12-18 밤 문법 오류 하나가 그대로 올라가 12-19 새벽 실행 6번이 실패했고,
+#   쇼츠 테스트 42건이 깨진 채 나흘 동안 아무도 몰랐다. 발행·발송은 하지 않는다(비밀값을 넘기지 않는다).
+name: tests
+on:
+  push:
+    paths: ['**.py', 'requirements.txt', 'webhook/**', 'tests/**', '.github/workflows/tests.yml']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'      # run.yml 과 같은 판이어야 한다 — 3.12 에서만 되는 문법이 사고였다
+          cache: 'pip'
+      - run: pip install -q -r requirements.txt pytest playwright
+      - run: python -m compileall -q -x '/\.' .
+      - run: bash tools/apt_install.sh fonts-nanum
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest tests -q

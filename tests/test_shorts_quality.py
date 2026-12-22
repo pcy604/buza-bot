@@ -144,11 +144,16 @@ FA_LEAD = dict(regime='up',
                us_sectors=[], leaders=[])
 
 
+def _lead_v():
+    """컷④ 는 12-17 부터 '신고가 + 필터 종목' 이라 이 재료를 싣지 않는다. 그리는 쪽(`card9._leaders`)만 따로 검사한다."""
+    return dict(themes=FA_LEAD['themes_full'], sectors=[(x['sector'], x['ret'], x['n']) for x in FA_LEAD['sector_leads']],
+                stocks=FA_LEAD['featured'], gainers=FA_LEAD['gainers'])
+
+
 def test_leaders_note_is_counted_by_the_renderer_at_every_shrink_level():
     """#31: 보조줄 '테마 3' 인데 화면엔 2. 숫자는 **그리는 곳에서만** 만든다."""
     from social.card9 import _leaders, _leaders_note, _leaders_plan
-    from social.script import cut_leaders
-    v = cut_leaders(FA_LEAD).viz
+    v = _lead_v()
     LABS = (('강세 업종', 'sectors', 'chip', '강세 업종'), ('강세 테마', 'themes', 'chip', '테마'),
             ('특징주', 'stocks', 'lrow', '특징주'), ('상승 상위', 'gainers', 'chip', '상승 상위'))
     for drop in range(0, 7):
@@ -173,8 +178,7 @@ def test_leaders_note_is_counted_by_the_renderer_at_every_shrink_level():
 def test_leaders_shows_only_some_names_and_says_so():
     """유입 설계 — 전부 보여 주면 사이트에 올 이유가 없다(2026-12-01 차니)."""
     from social.card9 import _leaders_plan, _viz
-    from social.script import cut_leaders
-    v = cut_leaders(FA_LEAD).viz
+    v = dict(_lead_v(), type='leaders')
     html = _viz(v)
     plan = _leaders_plan(v['themes'], v['sectors'], v['stocks'], v['gainers'])
     extra = len(FA_LEAD['gainers']) - plan['gainers']
@@ -213,17 +217,19 @@ def test_overflowing_leaders_is_shrunk_not_a_build_failure():
     assert LEAD_DROP[0] == 'stocks', '특징주부터 덜어 낸다(상승 상위와 겹친다)'
 
 
-def test_limit_up_count_is_on_screen():
-    """'상한가 21종 · 하한가 0종' — 하루를 한 줄로 말하는 가장 센 숫자.
-
-    2026-12-02: 수급·상한가는 컷③('수급과 업종')으로 옮겼다 — 그 컷의 캡처가 그 자리다.
+def test_page3_carries_sectors_and_both_movers_without_a_big_number():
+    """2026-12-17 차니 — 컷③ 의 큰 숫자(상한가 N종)를 빼고 업종·상승 상위·하락 상위를 한 종목씩 더 싣는다.
     """
     from social.script import cut_hilo
     c = cut_hilo(dict(kind='kr', regime='up', limit_up=dict(up=21, down=0),
                       sectors_up=[('전선', 10.0)], sectors_dn=[('의료용품', -2.4)],
+                      gainers=[dict(name='자화전자', ret=29.8)], losers=[dict(name='퓨쳐켐', ret=-15.6)],
                       flow_today={'외국인': [28857.0, '+2.9조'], '기관': [-10342.0, '-1.0조']}))
-    assert c.big == '21종' and '상한가' in c.big_label, (c.big, c.big_label)
-    assert '하한가 0종' in c.note and '외국인 +2.9조' in c.note, c.note
+    assert c.big == '' and c.note == ''
+    v = c.viz
+    assert v['type'] == 'secmovers' and v['up'][0][0] == '전선' and v['dn'][0][0] == '의료용품'
+    assert v['gainers'][0]['name'] == '자화전자' and v['losers'][0]['name'] == '퓨쳐켐'
+    assert '외국인' not in c.say, '수급은 2페이지가 말한다(12-17)'
 
 
 def test_gauge_shows_a_verdict_per_row():
@@ -249,7 +255,7 @@ def test_gauge_verdicts_match_the_headline_state():
         c = cut_rule(dict(gate=dict(state=state, rows=rows, lbl='5주선', basis='2026-11-27'), plan={}))
         h = _gauge(c.viz['rows'], c.viz['lbl'])
         assert h.count("jg ok'") == want, f'{state}: 가능 칩 {h.count("jg ok")}개, 기대 {want}'
-        assert c.big == {'partial': '부분 허용', 'open': '매수 가능', 'closed': '매수 중지'}[state]
+        assert c.big == {'partial': '일부만 허용', 'open': '매수 가능', 'closed': '매수 중지'}[state]
 
 
 def test_week_label_never_shows_a_future_date():
@@ -482,37 +488,44 @@ def test_breadth_cut_matches_its_capture_topic():
     assert '위' in strong.say, strong.say
 
 
-def test_money_cut_names_a_real_stock_not_just_a_sector():
-    """'전선' 이 아니라 '가온전선이 15.6% 올랐습니다' — 내일 찾아볼 것이 생겨야 한다."""
+def test_page4_names_a_real_new_high_stock_first():
+    """업종 이름이 아니라 **종목**이 첫 문장 — 내일 찾아볼 것이 생겨야 한다. 12-17 부터 이 컷의 종목은 52주 신고가다."""
     from social.script import cut_leaders
-    c = cut_leaders(dict(regime='up', sectors_up=[('전선', 10.0)], sectors_dn=[], themes_full=[],
-                         sector_leads=[dict(sector='전선', ret=10.0, lead='가온전선',
-                                            lead_ret=15.6, n=7)],
-                         featured=[], new_high_names=[], us_sectors=[], leaders=[]))
-    assert '가온전선' in c.say and '15.6%' in c.say, c.say
-    #   2026-12-10 — 종목이 **첫 문장**이어야 한다. 전에는 '돈은 전선으로 갔습니다' 가 머리고
-    #   종목이 뒤따랐는데, 이 컷이 '가장 많이 움직인 종목' 이 되면서 순서를 뒤집었다.
-    #   업종 이름은 큰 숫자 라벨(big_label)과 화면 칩에 남는다.
-    assert c.say.startswith('가온전선'), c.say
-    assert c.big_label == '전선'
+    c = cut_leaders(dict(regime='up', sectors_up=[('전선', 10.0)], sectors_dn=[],
+                         new_high_names=[dict(name='가온전선', ret=15.6)], new_high_n=13, live=dict(avg_ret_pct=9.6, asof='2026-12-08', sleeves=dict(KR=dict(positions=[dict(name='엑스게이트', ret_pct=26.7)])))))
+    assert c.say.startswith('가온전선') and '15.6%' in c.say and '9.6% 수익' in c.say, c.say
+
+
+def test_page4_counts_all_new_highs_not_just_the_names_it_received():
+    """이름은 6개까지만 받는다. 12-22 에 13종인데 화면 제목이 '52주 신고가 6종' 이 될 뻔했다."""
+    from social.card9 import _newhigh
+    from social.script import cut_leaders
+    nh = [dict(name=f'종목{i}', ret=1.0) for i in range(6)]
+    c = cut_leaders(dict(regime='up', sectors_up=[('전선', 1.0)], sectors_dn=[], new_high_names=nh, new_high_n=13))
+    assert '52주 신고가 13종' in _newhigh(c.viz)
+
+
+def test_page4_says_a_loss_is_a_loss_and_never_zero_new_highs_on_screen():
+    """부호를 떼고 '필터 평균은 5.0%입니다' 라고 하면 손실이 수익으로 들린다. 자료가 없는 날 '0종입니다. 화면에 있습니다' 도 거짓이다."""
+    from social import script as SC
+    base = dict(regime='up', sectors_up=[('전선', 1.0)], sectors_dn=[], live=dict(avg_ret_pct=9.6, asof='2026-12-08', sleeves=dict(KR=dict(positions=[dict(name='엑스게이트', ret_pct=26.7)]))))
+    base['live']['avg_ret_pct'] = -5.0
+    c = SC.cut_leaders(dict(base, new_high_names=[dict(name='가온전선', ret=15.6)]))
+    assert '5.0% 손실' in c.say, c.say
+    only = SC.cut_leaders(dict(base, new_high_names=[]))
+    assert '내렸습니다' in only.say and '0종' not in only.say and len(only.say) >= SC.MIN_CH, only.say
+    assert SC.cut_leaders(dict(base, new_high_names=[], live={})) is None, '보여 줄 것이 없으면 컷을 만들지 않는다'
 
 
 # ── 읽을 수 없는 이름이 대본을 죽이지 않는가 (#35) ──────────────────────────
 def test_unreadable_name_is_dropped_from_speech_not_the_whole_script():
-    """#35: 대장주가 'LS ELECTRIC' 이라 음성 린트가 걸려 쇼츠가 옛 v2(150초·6컷)로 떨어졌다.
-
-    종목 이름은 끝이 없다 — 사전에 없는 이름 하나로 상품이 통째로 바뀌면 안 된다.
-    이름은 화면에 남고 음성에서만 빠진다('나머지는 사이트에서' 가 이 제품의 설계다).
-    """
+    """#35: 읽을 수 없는 이름 하나로 음성 린트가 걸려 쇼츠가 옛 v2(150초·6컷)로 떨어졌다. 이름은 화면에 남고 음성에서만 빠진다."""
     from social import speech as SP
     from social.script import cut_leaders
-    fa = dict(regime='up', sectors_up=[('전력기기', 8.3)], sectors_dn=[], themes_full=[],
-              sector_leads=[dict(sector='전력기기', ret=8.3, lead='XYZ Corp', lead_ret=8.1, n=18)],
-              featured=[dict(name='XYZ Corp', ret=8.1, tag='거래대금 1위')],
-              new_high_names=[], us_sectors=[], leaders=[])
-    c = cut_leaders(fa)
+    c = cut_leaders(dict(regime='up', sectors_up=[('전력기기', 8.3)], sectors_dn=[],
+                         new_high_names=[dict(name='XYZ Corp', ret=8.1)], new_high_n=9))
     assert SP.lint(c.spoken) == [], c.spoken
-    assert 'XYZ' not in c.say
+    assert 'XYZ' not in c.say and '9종' in c.say
     assert 'XYZ Corp' in str(c.viz), '화면에서까지 빼면 안 된다'
 
 
@@ -526,10 +539,8 @@ def test_common_korean_tickers_with_english_names_are_speakable():
 def test_leaders_cut_passes_speech_lint_with_that_days_real_name():
     from social import speech as SP
     from social.script import cut_leaders
-    c = cut_leaders(dict(regime='up', sectors_up=[('전력기기', 8.3)], sectors_dn=[], themes_full=[],
-                         sector_leads=[dict(sector='전력기기', ret=8.3, lead='LS ELECTRIC',
-                                            lead_ret=8.1, n=18)],
-                         featured=[], new_high_names=[], us_sectors=[], leaders=[]))
+    c = cut_leaders(dict(regime='up', sectors_up=[('전력기기', 8.3)], sectors_dn=[],
+                         new_high_names=[dict(name='LS ELECTRIC', ret=8.1)]))
     assert 'LS ELECTRIC' in c.say and SP.lint(c.spoken) == [], (c.say, SP.lint(c.spoken))
 
 
@@ -656,7 +667,7 @@ def _day(d1, rate, ndq):
         themes_full=[dict(name='양자암호/양자컴퓨팅', ret=13.4, n=14, up=12)],
         featured=[dict(name='SK하이닉스', ret=8.2, tag='거래대금 1위')],
         gainers=[dict(name='바이오비쥬', ret=30.6), dict(name='범한퓨얼셀', ret=30.0)],
-        new_high_names=[], us_sectors=[], leaders=[], plan={},
+        new_high_names=[dict(name='지씨지놈', ret=4.1)], new_high_n=5, us_sectors=[], leaders=[], plan={},
         rule_checks=['코스피 금요일 종가가 5,058(5주선) 아래로 내려가면 중지 — 지금 여유 +1.9%'],
         gate=dict(state='partial', head='부분 허용', lbl='5주선', basis='2026-11-27',
                   rows=[dict(lab='코스피', rule_ok=False, live_gap=1.9, live_on=True, last=4915.7),
@@ -990,11 +1001,10 @@ def test_the_voice_takes_its_numbers_from_the_screen_when_the_facts_are_empty():
     """
     from social import script as SC
     from social import shots as S
-    base = dict(kind='kr', regime='up', flow_today={}, sectors_up=[('전선', 6.4)], sectors_dn=[],
+    #   12-17 차니 — 업종이 있는 날은 업종이 주어다(수급은 2페이지 그림). 수급은 업종이 비었을 때의 주 문장이다.
+    base = dict(kind='kr', regime='up', flow_today={}, sectors_up=[], sectors_dn=[],
                 themes_full=[], gainers=[], limit_up={}, hilo_weekly=[], us_sectors=[])
-    # (2026-12-02 이후 업종이라도 있으면 군말 대신 업종을 주어로 쓴다 — 그래서 전제를
-    #   '숫자가 없다'로 둔다. 화면에서 읽어 오면 **수급 숫자**가 주어가 되어야 한다.)
-    assert '외국인' not in SC.cut_hilo(base).say, '이 테스트의 전제가 깨졌다'
+    assert SC.cut_hilo(base) is None, '이 테스트의 전제가 깨졌다'
     fixed = S.reconcile(base, {'flow_fgn': ('외국인', 7828.0)})
     say = SC.cut_hilo(fixed).say
     assert '7,828억' in say and say.startswith('외국인'), say
@@ -1091,7 +1101,7 @@ def test_the_screen_fills_an_empty_fact_not_just_corrects_a_wrong_one():
                                 'gainer': ('NTSK', 30.8), 'theme': ('반도체', 4.1)})
     assert fixed['sectors_up'] == [('IT서비스', 5.6)] and fixed['gainers'][0]['name'] == 'NTSK'
     assert '뚜렷' not in SC.cut_hilo(fixed).say, SC.cut_hilo(fixed).say
-    assert 'NTSK' in SC.cut_leaders(fixed).say or '반도체' in SC.cut_leaders(fixed).say
+    assert 'NTSK' in SC.cut_hilo(fixed).say, '상승 상위는 12-17 부터 컷③ 이 말한다'
 
 
 def test_the_index_cards_match_the_market_of_the_video():
@@ -1217,25 +1227,14 @@ def test_no_workflow_can_ship_the_scrapped_old_shorts():
 
 
 def test_the_fall_rides_along_with_the_rise_on_one_page():
-    """오른 종목과 내린 종목은 **한 화면**에 — 2026-12-10 차니와 확인.
-
-    12-07 에 '하락 주도를 넣자' 고 했는데 사흘 동안 영상에 안 나왔다. 원인은 재료 순서였다:
-    `('theme','bigcap','newhigh','losers')` 라 앞 두 장이 다 상승 쪽이었고, `_stack` 은
-    두 장에서 찬다. 12-09 에 이걸 페이지를 하나 더 만들어 풀었다가 되돌렸다 —
-    상승일의 약세 업종(−2.8%)은 한 페이지 값을 못 하고, 그 페이지가 쓰던 약세 업종 카드는
-    컷③ 재탕이었다. 고칠 곳은 순서다.
-    """
+    """오른 종목과 내린 종목은 **한 화면**에 — 2026-12-10 차니와 확인. 12-17 개편으로 그 자리는 컷③ 이고, 우리가 직접 그린다."""
     import social.shots as S
-    cand = S.CUT_SHOT['leaders'][0]
-    assert cand[:2] == ('bigcap', 'losers'), f'상승·하락이 맨 앞 두 장이어야 한다: {cand}'
-    assert S.MIN_N.get('leaders') == 2, '한 장만 들어가면 그날의 한쪽만 보여 준다'
-    assert 'losers' not in S.CUT_SHOT, '별도 컷은 되돌렸다 — 되살리려면 위 근거부터 다시 보라'
-    assert 'losers' not in S.CUT_ORDER
-    #   ⚠️ 2026-12-15 차니 "배치 순서도 바꿔" — 장세로 순서를 뒤집지 않는다. 상승이 먼저다.
-    #   12-10 에 내가 넣은 하락장 뒤집기가 12-15(-2.7%) 영상에서 실제로 돌았고, 사이트
-    #   종합 탭(상승 상위 → 하락 상위)과 순서가 어긋났다. 어느 장세에서도 원래 순서다.
-    for reg in ('down', 'up', 'flat', ''):
-        assert S._lead_order(cand, reg) == cand, f'{reg} 에서 순서가 바뀌었다'
+    from social.card9 import _secmovers
+    h = _secmovers(dict(kind='kr', up=[('전선', 10.0)], dn=[('영화', -4.2)], leads=[], leads_dn=[],
+                        gainers=[dict(name='가온전선', ret=15.6)], losers=[dict(name='피델릭스', ret=-25.1)]))
+    assert h.index('상승 상위') < h.index('가온전선') < h.index('하락 상위') < h.index('피델릭스'), '상승이 먼저(12-15 차니)'
+    for k in ('hilo', 'leaders', 'losers'):
+        assert k not in S.CUT_SHOT, f'{k}: 캡처가 새 레이아웃을 덮는다(12-18)'
 
 
 def test_the_rule_cut_is_drawn_not_captured():
@@ -1273,15 +1272,19 @@ def test_the_fall_chips_are_red_and_labelled_as_a_fall():
                            ).replace('\xa0', ' ').endswith('하락 주도 1')
 
 
-def test_the_script_reads_both_sides_when_it_can():
-    """음성도 양쪽을 읽는다 — 화면만 바꾸면 '오른 것 이야기' 에 내린 칩이 붙은 꼴이 된다."""
-    from social.script import build
-    fa = _day(1.4, 63.0, 0.5)
-    fa['losers'] = [dict(name='피델릭스', ret=-25.1)]
-    fa['gainers'] = [dict(name='바이오비쥬', ret=41.2)]
-    c = next(x for x in build(fa, kind='kr').cuts if x.key == 'leaders')
-    assert (c.viz.get('losers') or []), '하락 재료가 그림에 안 실렸다'
-    assert '하락' in c.say or '내렸' in c.say, c.say
+def test_the_script_reads_the_fall_on_a_down_day():
+    """그림은 늘 양쪽을 싣고, 말은 **그날의 방향**을 고른다 — 내린 날에 오른 종목만 읽으면 하루가 뒤집힌다."""
+    from social.script import build, lint
+    for d1, say_, not_ in ((1.4, '바이오비쥬', '피델릭스'), (-2.7, '피델릭스', '바이오비쥬')):
+        fa = _day(d1, 63.0 if d1 > 0 else 20.0, 0.5)
+        fa['losers'] = [dict(name='피델릭스', ret=-25.1)]
+        fa['gainers'] = [dict(name='바이오비쥬', ret=41.2)]
+        s = build(fa, kind='kr')
+        c = next(x for x in s.cuts if x.key == 'hilo')
+        assert c.viz['losers'] and c.viz['gainers'], '한쪽 재료가 그림에 안 실렸다'
+        assert say_ in c.say and not_ not in c.say, c.say
+        assert ('내렸' in c.say) == (d1 < 0), c.say
+        assert lint(s) == [], lint(s)
 
 
 def test_every_cut_keeps_the_same_shape_of_title_and_first_sentence():
@@ -1294,7 +1297,8 @@ def test_every_cut_keeps_the_same_shape_of_title_and_first_sentence():
     from social.script import build
     s = build(_day(1.4, 63.0, 0.5), kind='kr')
     for c in s.cuts:
-        assert 3 <= len(c.title) <= 8, f'{c.key} 제목 {len(c.title)}자: {c.title}'
+        #   2026-12-17 차니가 정한 '신고가와 필터 종목'(10자)이 가장 길다. 그보다 길어지면 줄의 리듬이 깨진다.
+        assert 3 <= len(c.title) <= 10, f'{c.key} 제목 {len(c.title)}자: {c.title}'
         assert not c.title.endswith(('다', '요', '?')), f'{c.key} 제목이 문장이다: {c.title}'
         first = re.split(r'(?<=[.?!])\s+', c.say)[0]
         if c.key == 'hook':
@@ -1373,7 +1377,7 @@ def test_the_hook_names_the_sector_that_moved_the_index():
     import social.script as S
     hm = ([dict(name=f'반{i}', sec='반도체', mc=300.0, ret=-5.0) for i in range(3)]
           + [dict(name=f'식{i}', sec='음식료', mc=10.0, ret=1.0) for i in range(3)])
-    assert S._driver(hm, -2.7) == '반도체가 지수를 끌어내렸습니다.'
+    assert S._driver(hm, -2.7) == '반도체가 끌어내렸습니다.'      # 12-17 '지수를' 삭제(앞 문장이 이미 지수다)
     assert S._driver(hm, +2.7) == '', '지수가 올랐는데 내린 업종을 범인으로 삼으면 인과가 거꾸로다'
     # 지수가 사실상 안 움직인 날엔 끈 업종이랄 게 없다
     assert S._driver(hm, 0.1) == ''

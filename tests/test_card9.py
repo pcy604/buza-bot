@@ -26,7 +26,8 @@ playwright = pytest.importorskip('playwright.sync_api', reason='playwright 없�
 
 def cuts_of(fa) -> list:
     return [dict(key=c.key, title=c.title, say=c.say, big=c.big, big_label=c.big_label,
-                 big_tone=c.big_tone, note=c.note, viz=c.viz) for c in SC.build(fa).cuts]
+                 big_tone=c.big_tone, note=c.note, duo=c.duo, viz=c.viz, big_xs=c.big_xs, big_side=c.big_side)
+            for c in SC.build(fa).cuts]        # card9 의 발행 경로와 같은 값 — big_side 가 빠져 2페이지가 없는 넘침으로 나왔다
 
 
 @pytest.mark.parametrize('name', list(CASES))
@@ -140,20 +141,21 @@ def test_ratio_without_sign_is_still_coloured():
 
 @pytest.mark.parametrize('name', list(CASES))
 def test_site_materials_render_without_overflow(name):
-    """사이트 시각 자료 4종(히트맵·30일 막대·주간 신고/신저가·주도 테마)이 안전영역을 안 넘는가."""
+    """다섯 페이지 그림이 안전영역을 안 넘는가 — 12-17 부터 2페이지는 막대·신고/신저가·수급을 묶은 'multi' 다."""
     cuts = cuts_of(CASES[name])
     kinds = {c['viz'].get('type') for c in cuts}
-    assert {'heat', 'b30', 'hilo', 'leaders', 'gauge'} <= kinds, kinds
+    assert kinds == {'heat', 'multi', 'secmovers', 'newhigh', 'gauge'}, kinds
+    assert {x['type'] for c in cuts for x in c['viz'].get('items') or [] if isinstance(x, dict) and 'type' in x} >= {'b30', 'hilo'}
     assert C9.audit(cuts, '2026-11-30') == []
 
 
 @pytest.mark.parametrize('name', list(CASES))
-def test_every_cut_has_the_watermark(name):
-    """캡처·공유될 때 출처가 남아야 한다 — 모든 컷에 배지(2026-11-30 차니)."""
+def test_every_cut_says_where_it_came_from(name):
+    """캡처·공유될 때 출처가 남아야 한다(2026-11-30). 12-18 부터 그 일은 아래 배지가 아니라 **머리줄 이름**이 한다."""
     cs = cuts_of(CASES[name])
     for i, c in enumerate(cs, 1):
         h = C9.html(c, i, len(cs), '2026-11-30')
-        assert 'class="wm"' in h and C9.SITE in h, f'컷{i} 에 배지가 없다'
+        assert '<span class="brand">STOCK STUDIAN</span>' in h, f'컷{i} 에 출처가 없다'
 
 
 def test_heatmap_labels_stay_inside_their_tile():
@@ -257,21 +259,22 @@ def test_the_title_sits_at_the_same_place_on_every_cut_and_cut1_has_index_chips(
     assert "class='head'" in h1 and "class='head'" in h2, '제목 줄이 컷마다 다른 구조다'
     assert "align-items:center;gap:20px;flex:0 0 %(head)dpx" in C9.CSS, \
         '제목 줄 높이가 고정이 아니다 — 컷마다 제목이 튄다'
-    # 유입 배지는 **마지막 컷 한 번만** (2026-12-06 차니 — 28초에 CTA 가 셋이었다).
-    nd = C9.html(dict(key='rule', title='x', say='짧은 자막입니다.', viz={}), 5, 5, '2026-12-05')
-    assert "class='nudge'" in nd and '프로필 링크' in nd, '마지막 컷에 배지가 없다'
+    # 유입 안내는 **마지막 컷 한 번만** (2026-12-06). 12-17~18 부터 배지 대신 마지막 페이지의 '더 보기' 상자다.
+    nd = C9.html(dict(key='rule', title='x', say='짧은 자막입니다.', viz=dict(type='gauge', rows=[])), 5, 5, '2026-12-05')
+    assert nd.count('프로필 링크') == 1 and "class='nudge'" not in nd, '마지막 컷의 유입 안내가 한 번이 아니다'
     for key in ('hilo', 'leaders', 'breadth'):
         n = C9.html(dict(key=key, title='x', say='짧은 자막입니다.', viz={}), 3, 5, '2026-12-05')
-        assert "class='nudge'" not in n, f'{key} 에 배지가 남아 있다 — CTA 는 끝에 한 번'
-    assert "class='nudge'" not in h2, '모든 컷에 배지를 달면 배지가 아니라 배경이 된다'
+        assert '프로필 링크' not in n and "class='nudge'" not in n, f'{key} 에 유입 안내가 남아 있다 — CTA 는 끝에 한 번'
+    assert '프로필 링크' not in h2
 
 
-def test_the_nudge_badge_does_not_cover_the_picture(tmp_path):
+def test_the_nudge_badge_does_not_cover_the_picture(tmp_path, monkeypatch):
     """#71 실물 — 유입 배지가 컷③ **맨 아랫줄 숫자**(전선 -8.9 퍼센트)를 덮고 있었다.
 
     배지는 그림 위가 아니라 **보조 줄 오른쪽**에 둔다. 그림을 한 픽셀도 가리지 않는다.
     """
     from PIL import Image
+    monkeypatch.setattr(C9, 'NUDGE', {'rule': '전체 기록 → 프로필 링크'})      # 12-17 부터 비어 있다. 다시 켜도 그림을 덮지 않아야 한다
     f = tmp_path / 's.png'
     Image.new('RGB', (900, 1200), 'white').save(f)
     h = C9.html(dict(key='rule', title='이번 주 시장 신호', say='짧은 자막입니다.', note='외국인 +6,854억',

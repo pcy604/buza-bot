@@ -121,7 +121,7 @@ def test_shape(name):
         #   rule=판정+CTA · hook=지수 둘+재료 · hilo=수급+업종 · leaders=업종+종목 이름
         hi = SC.CUT_MAX.get(c.key, SC.MAX_CH)
         assert SC.MIN_CH <= len(c.say) <= hi, f'{name} {c.key} {len(c.say)}자: {c.say}'
-        assert c.big or (c.viz or {}).get('type') in ('flowsec', 'movers', 'secmovers'), f'{name} {c.key} 큰 숫자 없음'
+        assert c.big or (c.viz or {}).get('type') in ('flowsec', 'movers', 'secmovers', 'newhigh'), f'{name} {c.key} 큰 숫자 없음'
 
 
 @pytest.mark.parametrize('name', list(CASES))
@@ -241,14 +241,15 @@ def test_us_breadth_cut_does_not_claim_thirty_days_it_lacks():
     """막대가 1개인데 '최근 30거래일' 이라 적으면 거짓이다."""
     c = next(x for x in SC.build(us_facts()).cuts if x.key == 'breadth')
     assert '30거래일' not in c.say and '30거래일' not in c.note, (c.say, c.note)
-    assert '기록 1일째' in c.note, c.note
+    #   12-18 회색 보조 줄을 없앴다 — 그 대신 막대 1개로 '추이' 그림을 그리지 않는지를 본다(오늘 분포만).
+    assert c.viz['type'] == 'stack', c.viz['type']
 
 
 def test_us_labels_its_weekly_basis():
     """산출물 판 미국 수익률은 **주간**이다 — 화면에 그렇게 적혀야 한국(일간)과 안 섞인다."""
     cuts = SC.build(us_facts()).cuts
     assert '최근 1주' in cuts[0].note, cuts[0].note
-    assert '최근 1주' in cuts[1].note, cuts[1].note
+    assert '최근 1주' in cuts[1].big_label, cuts[1].big_label
 
 
 def test_us_breadth_cut_fills_when_log_is_long_enough():

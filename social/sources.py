@@ -642,6 +642,7 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
         new_high_names=[dict(name=x['name'], ret=x.get('ret'))
                         for x in ((ik.get('new_high_52w') or {}).get('top') or [])[:6]
                         if x.get('ret') is not None],
+        new_high_n=(ik.get('new_high_52w') or {}).get('n'),
         # 강세 업종의 **대장주** — 업종 이름만 말하면 추상적이다. '전선' 이 아니라 '가온전선 +15.6%'.
         sector_leads=[dict(sector=x['name'], ret=float(x['ret']), lead=x.get('lead'),
                            lead_ret=x.get('lead_ret'), n=x.get('n'),

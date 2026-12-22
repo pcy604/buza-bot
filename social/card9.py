@@ -1379,7 +1379,7 @@ def _newhigh(v):
     nh=v.get('new_high') or []
     if nh:
         rows=[(x['name'],'',x.get('ret')) for x in nh[:8]]
-        parts.append(f"<div class='box'><h3>52주 신고가 {len(nh)}종 <span>/ {_esc(v.get('universe') or '')}종</span></h3>{_rows(rows)}</div>")
+        parts.append(f"<div class='box'><h3>52주 신고가 {v.get('new_high_n') or len(nh)}종 <span>/ {_esc(v.get('universe') or '')}종</span></h3>{_rows(rows)}</div>")
     pos=v.get('positions') or []
     if pos:
         def _pct(x):

@@ -523,7 +523,8 @@ def cut_breadth(fa: dict) -> Cut | None:
                   f"{b.get('universe', 0):,}종목을 셌습니다.")
     bl = fa.get('basis_label') or '오늘'
     return Cut('breadth', '시장 체력', _fit_sec(p, ex, cap=CUT_MAX['breadth']),
-               big=f"{rate:.0f}%", big_label=f"{b['universe']:,}종목 중 {b['up']:,}종 상승",
+               big=f"{rate:.0f}%", big_label=(f"{b['universe']:,}종목 중 {b['up']:,}종 상승"
+                          + ('' if str(bl).startswith('오늘') else f' · {bl}')),     # 오늘이 아닌 판은 기간을 적는다
                big_tone='up' if rate >= 50 else 'down',
                note='',
                big_side=True,
@@ -588,8 +589,12 @@ def cut_hilo(fa: dict) -> Cut | None:
     if secs and SP.readable(secs[0][0]):
         nm = secs[0][0]
         p = (f"{nm} {_ab(secs[0][1], 1)}%로 가장 셌습니다." if lead_up
-             else f"{nm} {_ab(secs[0][1], 1)}%로 가장 약했습니다.")
-        if gn3 and SP.readable(gn3[0]['name']) and gn3[0].get('ret') is not None:
+             else f"{nm}{J.i(nm)} {_ab(secs[0][1], 1)}%로 가장 크게 내렸습니다.")    # '11.1%로 약했습니다' 는 오른 건지 내린 건지 안 들린다
+        ls3 = fa.get('losers') or []
+        if fa.get('regime') == 'down' and ls3 and SP.readable(ls3[0]['name']) and (ls3[0].get('ret') or 0) < 0:
+            # 내린 날에 오른 업종·오른 종목만 말하면 하루가 뒤집힌다(컷④ 가 하락을 말하던 몫이 12-17 개편 뒤 비어 있었다)
+            ex.append(f"{ls3[0]['name']}{J.eun(ls3[0]['name'])} {_ab(ls3[0]['ret'])}% 내렸습니다.")
+        elif gn3 and SP.readable(gn3[0]['name']) and gn3[0].get('ret') is not None:
             ex.append(f"{gn3[0]['name']} {_ab(gn3[0]['ret'])}% 올랐습니다.")
     elif say:
         p = say
@@ -609,7 +614,9 @@ def cut_hilo(fa: dict) -> Cut | None:
     #   반대쪽 업종은 화면 카드(`sector` = '업종 등락' 의 약세 쪽)에 그대로 남는다.
     if other and SP.readable(other[0][0]) and not (fa.get('losers') or []):
         ex.append(f"반대로 {other[0][0]}{J.eun(other[0][0])} {'약세' if lead_up else '강세'}.")
-    # alt(수급 둘째 주체)는 넣지 않는다 — 이 페이지 박스에 없는 얘기다 (2026-12-17)
+    # alt(수급 둘째 주체)는 넣지 않는다 — 이 페이지 박스에 없는 얘기다 (2026-12-17). 업종이 비어 수급이 주 문장인 날만 예비로 쓴다.
+    if not secs and alt:
+        ex.append(alt)
     # 큰 숫자(상한가 N종)는 뺐다 — 박스에 종목을 하나씩 더 보여 주는 쪽이 낫다(2026-12-17 차니)
     return Cut('hilo', '업종과 종목', _fit_sec(p, ex, cap=CUT_MAX['hilo']),
                note='',
@@ -662,15 +669,21 @@ def cut_leaders(fa: dict) -> Cut | None:
     # 설명은 **이 페이지에 있는 것만** 말한다(2026-12-17 차니) — 하락 종목은 3페이지에 있고
     #   이 페이지는 52주 신고가와 우리 필터 종목뿐이다.
     nh = fa.get('new_high_names') or []
+    nh_n = fa.get('new_high_n') or len(nh)      # 이름은 6개까지만 받는다 — 개수는 따로 온 전체 수로(13종인데 '6종'이라 했다)
     avg = (fa.get('live') or {}).get('avg_ret_pct')
+    pos = (((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('positions') or []
     if nh and SP.readable(nh[0]['name']) and nh[0].get('ret') is not None:
         p = f"{nh[0]['name']} {_ab(nh[0]['ret'])}% 올랐습니다."
     else:
-        p = f"52주 신고가는 {len(nh)}종입니다."
+        p = f"52주 신고가는 {nh_n}종입니다."
     ex = []  # 신고가 개수는 박스 제목에 있다 — 말로 반복하지 않는다
-    if avg is not None:
-        ex.append(f"필터 평균은 {_ab(avg)}%입니다.")
-    if not ex:
+    if avg is not None:         # 부호를 떼고 '5.0%입니다' 라고 하면 손실이 수익으로 들린다
+        ex.append(f"필터 평균은 {_ab(avg)}% {'수익' if avg >= 0 else '손실'}입니다.")
+    if not nh:                  # 신고가 자료가 없는 날 — '0종입니다. 화면에 있습니다' 라고 말하지 않는다
+        if avg is None or not pos:
+            return None
+        p, ex = f"필터 종목은 편입 뒤 평균 {_ab(avg)}% {'올랐습니다' if avg >= 0 else '내렸습니다'}.", []
+    elif not ex:
         ex = ['신고가 종목은 화면에 있습니다.']
     # 보조줄(개수)은 **카드가 직접 센다**(`card9._leaders_note`) — 넘치면 재료를 덜어 내므로
     #   대본이 미리 셀 수가 없고, 따로 세면 또 어긋난다(2026-12-01 #31 의 병).
@@ -684,7 +697,7 @@ def cut_leaders(fa: dict) -> Cut | None:
                _fit_sec(p, ex, cap=CUT_MAX['leaders']),
                big='', big_label='', big_xs=True, note='',
                viz=dict(type='newhigh', kind=fa.get('kind'),
-                        new_high=fa.get('new_high_names') or [],
+                        new_high=nh, new_high_n=nh_n,
                         universe=(fa.get('breadth') or {}).get('universe'),
                         positions=sorted((((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('positions') or [],
                                          key=lambda x: -(x.get('ret_pct') or 0)),
