@@ -32,6 +32,5 @@ jobs:
           sparse-checkout: |
             results
             live
+      - run: mv .screener ../stock-dashboard      # 저장소 안에 두면 3.11 문법 검사에 같이 걸린다(대시보드는 3.13)
       - run: python -m pytest tests -q -rs
-        env:
-          SCREENER_DIR: ${{ github.workspace }}/.screener
