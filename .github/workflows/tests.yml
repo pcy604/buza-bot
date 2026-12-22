@@ -25,4 +25,13 @@ jobs:
       - run: python -m compileall -q -x '/\.' .
       - run: bash tools/apt_install.sh fonts-nanum
       - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest tests -q
+      - uses: actions/checkout@v4        # 쇼츠 대본 테스트 하나가 실제 시황 자료로 돈다(공개 저장소)
+        with:
+          repository: pcy604/stock-dashboard
+          path: .screener
+          sparse-checkout: |
+            results
+            live
+      - run: python -m pytest tests -q -rs
+        env:
+          SCREENER_DIR: ${{ github.workspace }}/.screener
