@@ -1,22 +1,5 @@
 [
  {
-  "at": "2026-12-13T05:56:17+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-13T19:01:45+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 5,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 61.2,
-  "why": "마이애미 Cybercab 운행 중 발생한 일시적 지연 해프닝 외에 실적, 규제, 신제품 등 투자자가 주목할 만한 중요 신규 보도가 없습니다."
- },
- {
   "at": "2026-12-13T19:01:45+00:00",
   "ticker": "TSLA",
   "stage": "skip",
@@ -1942,5 +1925,22 @@
   "links_shown": 3,
   "chars": 2307,
   "fallback": false
+ },
+ {
+  "at": "2026-12-22T23:01:51+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 72.7,
+  "why": "투자의견 유지 및 일반 분석 기사 외에 투자자가 주목할 만한 신규 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-22T23:01:51+00:00",
+  "ticker": "LLY",
+  "stage": "skip",
+  "events": 3
  }
 ]
