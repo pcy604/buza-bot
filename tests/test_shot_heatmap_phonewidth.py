@@ -42,6 +42,9 @@ class _Page:
     def screenshot(self, **_kw):
         pass
 
+    def add_style_tag(self, **_kw):
+        pass
+
 
 class _Browser:
     def close(self):
