@@ -24,7 +24,7 @@ jobs:
         run: |
           [ -n "$T" ] || { echo "::error title=CLOUDFLARE_API_TOKEN 없음::GitHub Secrets 에 등록 필요"; exit 1; }
           [ -n "$A" ] || { echo "::error title=CLOUDFLARE_ACCOUNT_ID 없음::GitHub Secrets 에 등록 필요"; exit 1; }
-      - uses: cloudflare/wrangler-action@v3
+      - uses: cloudflare/wrangler-action@9681c2997648301493e78cacbfb790a9f19c833f   # v3.9.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
