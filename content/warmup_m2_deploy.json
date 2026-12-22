@@ -14,7 +14,7 @@
   "takeaway": "초록불 점검이 \"화면이 최신인가\"를 안 물었다. 점검은 결과가 아니라 전제부터 본다.",
   "caveat": "",
   "cta": "",
-  "cta_url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
+  "cta_url": "https://stockstudian.streamlit.app/",
   "images": [
     "social/out/warmup/warmup_m2_deploy.png"
   ],

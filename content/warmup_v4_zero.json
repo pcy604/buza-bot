@@ -13,7 +13,7 @@
   "takeaway": "신호가 0이면 시장보다 분모를 먼저 의심한다.",
   "caveat": "정답 점검도 제가 아는 실패만 잡습니다. 모르는 방식의 고장은 여전히 사람이 이상하다고 느껴야 찾습니다.",
   "cta": "",
-  "cta_url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
+  "cta_url": "https://stockstudian.streamlit.app/",
   "images": [
     "social/out/warmup/warmup_v4_zero.png"
   ],

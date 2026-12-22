@@ -38,7 +38,7 @@ DART_KEY       = os.environ.get('DART_KEY', '')
 #      다시 빼거나 다른 환경에서 돌릴 때, 안 보낸 것을 보냈다고 찍는 일이 또 생기면 안 된다.
 OWNER_CHAT     = os.environ.get('OWNER_CHAT', '').strip() or '5064831796'
 DASHBOARD_URL  = os.environ.get('DASHBOARD_URL',
-                                'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app').rstrip('/')
+                                'https://stockstudian.streamlit.app').rstrip('/')
 
 # 텔레그램 웹훅 모드. 켜면 크론 실행에서 getUpdates 폴링을 하지 않는다
 # (웹훅이 걸린 상태에서 getUpdates를 부르면 텔레그램이 409를 냄).

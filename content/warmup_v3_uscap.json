@@ -14,7 +14,7 @@
   "takeaway": "두 번째 데이터 결함도 \"이상한데?\"라는 질문 하나에서 나왔다.",
   "caveat": "이 수정 뒤 미국판 같은 규칙은 S&P500 배당 포함 지수를 이기지 못했습니다. 그래서 지금 실전은 한국만 합니다.",
   "cta": "",
-  "cta_url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
+  "cta_url": "https://stockstudian.streamlit.app/",
   "images": [
     "social/out/warmup/warmup_v3_uscap.png"
   ],

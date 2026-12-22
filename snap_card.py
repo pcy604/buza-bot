@@ -23,7 +23,7 @@ import brand as _BR
 
 RAW = 'https://raw.githubusercontent.com/pcy604/stock-dashboard/main/results/snap/{code}.json'
 API = 'https://api.github.com/repos/pcy604/stock-dashboard/contents/results/snap/{code}.json?ref=main'
-DASH = 'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/?sym={code}'
+DASH = 'https://stockstudian.streamlit.app/?sym={code}'
 FRESH_DAYS = 4
 
 W, PAD = mc.W, mc.PAD

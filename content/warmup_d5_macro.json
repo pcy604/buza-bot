@@ -15,7 +15,7 @@
   "takeaway": "같은 신호도 시장마다 성격이 다르다 — 한국은 추세가 길게 이어지는 쪽이었다.",
   "caveat": "코스피 쪽은 배당을 뺀 가격지수라 그냥 보유가 실제보다 불리하게 계산됩니다(배당 1~2%를 더하면 차이는 줄어듭니다). 현금 이자는 0으로 둬서 반대 방향으로 보수적입니다.",
   "cta": "대시보드 🌍 매크로 탭 맨 아래 \"이 탭의 신호로 사고팔았다면\"에 같은 표가 매달 갱신됩니다",
-  "cta_url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
+  "cta_url": "https://stockstudian.streamlit.app/",
   "images": [
     "social/out/warmup/w_macro_timing.png"
   ],

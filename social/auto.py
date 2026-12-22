@@ -20,7 +20,7 @@ import re
 
 import config
 
-DASH = 'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/'
+DASH = 'https://stockstudian.streamlit.app/'
 # 2026-11-28 차니: 게시글 = 스레드 + 네이버(초안·수동) · 쇼츠 = 유튜브 쇼츠 + 인스타 릴스 · 인스타 피드(4:5 잘림)·X 는 안 함
 PLATFORMS = ('threads',)
 VIDEO = ('reels', 'youtube')

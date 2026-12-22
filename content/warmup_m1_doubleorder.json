@@ -14,7 +14,7 @@
   "takeaway": "멱등키를 믿고 저장을 미루면, 키가 만료되는 순간 같은 주문이 두 번 나간다.",
   "caveat": "이 사고 뒤에도 원장과 증권사 수량이 한 종목 어긋난 일이 한 번 더 있었고, 지금은 불일치가 보이면 그 실행은 주문 없이 멈추게 해 뒀습니다.",
   "cta": "",
-  "cta_url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
+  "cta_url": "https://stockstudian.streamlit.app/",
   "images": [
     "social/out/warmup/warmup_m1_doubleorder.png"
   ],

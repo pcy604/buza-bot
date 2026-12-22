@@ -14,7 +14,7 @@
   "takeaway": "백테스트 결과보다 매매 내역 한 줄이 더 정직하다.",
   "caveat": "이 보정도 완벽하다고 장담하지 않습니다. 지금은 메가스터디·삼성전자 같은 알려진 사례를 매일 정답 점검으로 돌려 같은 사고가 다시 나면 빌드가 실패하게 해 뒀습니다. 그 뒤 11-12에 또 하나의 결함(급락 종목이 데이터에서 사라지던 것)을 고쳐 지금 기준은 연 20.7%·최대 낙폭 −27.6%입니다.",
   "cta": "",
-  "cta_url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
+  "cta_url": "https://stockstudian.streamlit.app/",
   "images": [
     "social/out/warmup/warmup_v2_megastudy.png"
   ],

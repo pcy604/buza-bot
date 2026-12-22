@@ -14,7 +14,7 @@
   "takeaway": "맞히는 게 아니라, 틀렸을 때 작게 지는 게 실력이었다.",
   "caveat": "평균 이익 +47%는 소수의 큰 승리가 끌어올린 값입니다. 그 몇 건이 없었다면 결과는 크게 달라집니다 — 이 규칙은 \"가끔 오는 큰 추세를 놓치지 않는 것\"에 전부를 겁니다.",
   "cta": "같은 규칙의 이번 주 후보는 대시보드 🔎 종목 발굴 맨 위 표에 있습니다",
-  "cta_url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
+  "cta_url": "https://stockstudian.streamlit.app/",
   "images": [
     "social/out/warmup/w_trade_dist.png"
   ],

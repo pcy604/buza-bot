@@ -37,7 +37,7 @@ from .speech import LEX, lint as lint_say, read, say, say_num as _say_num   # no
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'content'
-DASH = 'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/'
+DASH = 'https://stockstudian.streamlit.app/'
 
 
 def card(key, capture, text, guess='', big='', big_label='', short='', big_tone='auto'):
