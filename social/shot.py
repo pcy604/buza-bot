@@ -48,7 +48,8 @@ CARDS = {
 # 카드가 아니라 구역 단위로 잡는 것
 REGIONS = {
     'global':  ('.hm-grid', 0),      # 글로벌 마켓 14칸 (첫 번째 그리드)
-    'heatmap': ('[data-testid="stExpander"]:has-text("업종 히트맵") .js-plotly-plot', 0),   # 2026-11-28 히트맵이 위로 옮겨 '마지막 plotly'가 아니다
+    'heatmap': ('.st-key-home_hm .js-plotly-plot, [data-testid="stExpander"]:has-text("업종 히트맵") .js-plotly-plot', 0),   # 2026-12-22 접기 폐지(뒤쪽은 옛 화면)
+                   # 2026-11-28 히트맵이 위로 옮겨 '마지막 plotly'가 아니다
     # 2026-11-24 — 숏츠 마지막 컷('내 규칙')에 카드가 없어 빈 화면이 나갔다.
     #   ui_home.gate() 가 그리는 상단 배지가 그 자리다(div.hm-hero · '이번 주 시장 신호').
     'rule':    ('.hm-hero', 0),
@@ -401,6 +402,8 @@ def shot_cards(keys=None, mobile=False, out_dir: Path = OUT, mkt: str = 'KR', ex
                     _settle(p)
             if waited:
                 print(f'[shot] 사이트가 {expect} 를 보여 주기까지 {waited}초 기다렸다', flush=True)
+        p.add_style_tag(content='.hm-zm{display:none!important}'      # 차트 '확대' 버튼은 그림에 넣지 않는다(2026-12-22)
+                              '.st-key-home_hm [data-testid="stPlotlyChart"]{margin-top:0!important;clip-path:none!important}')   # 화면이 가린 윗부분이 빈 띠로 찍힌다
         for k in want:
             try:
                 if k in REGION_CLIP:
