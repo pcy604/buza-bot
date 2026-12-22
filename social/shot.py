@@ -32,8 +32,8 @@ OUT = Path('social/out')
 # 카드 키 → 그 카드 <h5> 제목에 들어 있는 글자. ui_home.py 가 <div class='hm-box'><h5>제목</h5> 로 그린다.
 #   제목은 사람이 읽는 문구라 label_visibility 같은 것에 숨지 않는다.
 CARDS = {
-    # 2026-12-15 — 사이트 카드 제목이 '시장 폭' → '오른 종목 비율' 로 바뀌었다(ui_home._breadth_box).
-    'breadth':       '오른 종목 비율',
+    # 2026-12-22 — '오른 종목 비율' 박스가 추이 카드(ui_home.charts)로 합쳐졌다.
+    'breadth':       '상승 종목 비율',
     'flow':          '수급',
     # 2026-11-23 화면에서 '강한/약한' → '강세/약세' 로 개명했는데 여기를 안 고쳐
     #   다음 캡처에서 두 장이 통째로 빠졌다. 화면 문구를 바꾸면 이 표도 같이 본다.
@@ -41,12 +41,9 @@ CARDS = {
     'sector':        '업종 등락',
     'theme':         '테마 등락',
     'newhigh':       '52주 신고가',
-    # 2026-12-07 — '특징주'(KR)·'급등주'(US) 칸은 **'상승 상위' 에 합쳐져 없어졌다**(돈이 몰린
-    #   곳은 꼬리표로 표시). 이름만 남겨 두면 매 실행 '없음' 2장이 조용히 빠진다 — 실제로
-    #   12-06 변경 뒤 한·미 모두 한 장씩 못 찾고 있었다. 화면 문구를 바꾸면 이 표도 같이 본다.
-    'bigcap':        '상승 상위',          # 2026-11-28 대시보드 이름 변경(모수 통일)
-    'losers':        '하락 주도',          # 2026-12-07 새 칸 — 합친 자리에 들어왔다
-    'turnover_us':   '돈이 몰린 종목',      # 미국판 2번 칸(거래대금 상위) · 한국의 '수급' 자리
+    # 2026-12-22 — 상승 상위·하락 상위가 '특징주' 한 상자(상승 4 · 하락 4)로 합쳐졌다. 미국의 '돈이 몰린 종목' 칸은
+    #   없어지고 거래대금 꼬리표로 남았다. 화면 문구를 바꾸면 이 표도 같이 본다(안 고치면 조용히 '없음').
+    'bigcap':        '특징주',
 }
 # 카드가 아니라 구역 단위로 잡는 것
 REGIONS = {
@@ -55,11 +52,13 @@ REGIONS = {
     # 2026-11-24 — 숏츠 마지막 컷('내 규칙')에 카드가 없어 빈 화면이 나갔다.
     #   ui_home.gate() 가 그리는 상단 배지가 그 자리다(div.hm-hero · '이번 주 시장 신호').
     'rule':    ('.hm-hero', 0),
+    'today':   ('.hm-four', 0),      # 오늘의 시장 네 칸(업종 · 신고가 · 테마 · 특징주)
 }
 # 2026-11-25 글자로 찾는 구역 — 시황 '이미지+문장' 카드뉴스용. ui_home 이 st.html 로 <div class='hm'> 안에 그린다.
 REGION_TEXT = {
     'pulse': ('div.hm', '시장 추세 판정'),        # 오닐 4개 지수 카드
-    'trend': ('div.hm', '상승 종목 비율'),        # 한국·미국 상승 종목 비율 30거래일 막대
+    'trend': ('.hm-card', '상승 종목 비율'),      # 고른 시장의 상승 종목 비율
+    'week52': ('.hm-card', '신고가 · 신저가'),    # 2026-12-22 plotly → 카드 한 장(옛 클립은 사라진 글자를 끝으로 찾았다)
     # 2026-12-02 차니: 쇼츠 컷① 에 코스피·코스닥 **차트 카드**를 넣는다(사이트 글로벌 마켓의 그 박스).
     #   `.hm-card` 가 지수 한 칸이다(ui_home.py:64). 두 장을 따로 찍어 나란히 붙인다.
     'ix_kr': ('.hm-card', '코스피'),
@@ -78,14 +77,11 @@ REGION_TEXT = {
 # 2026-11-25 두 글자 사이를 통째로 — 머리(st.html)와 차트(plotly)가 따로 그려지는 구역.
 #   (위 글자, 아래 글자, 아래 여백 px). 차니: "실컷 만들어둔 이것들은 왜 활용 안 해?"
 REGION_CLIP = {
-    'today':  ('지수 아래 실제 등락 종목 수', '시총 상위 10', 44),       # 오늘의 시장 8칸 + 시총 상위 10 줄
     # 2026-12-02 #48 실물 — 여기 있던 `trend_kr`·`today_a`·`today_b` 는 **넓게(700px) 찍었다가
     #   전부 깨졌다.** 570px 이 넘으면 `.hm-two`·`st.columns` 가 2열이 되는데, 클립의 위/아래
     #   글자가 **같은 줄에 나란히** 놓여 높이 2px 짜리 빈 띠가 찍혔다(2페이지가 백지였다).
     #   → 세로로 겹치는 폰 폭에서만 클립을 쓴다. 8칸은 카드 단위로 따로 찍어 `shots._stack` 이 쌓는다.
-    # 2026-12-07 — 사이트가 고른 시장 하나만 그리므로 머리줄부터 출처 줄까지가 곧 그 시장 차트다.
-    #   (전에는 한·미가 나란히 있어 '미국 · 시총' 글자 앞에서 끊어야 했다.)
-    'week52': ('주간 52주 신고가 · 신저가', '출처: perf_run.py', 10),
+    # 2026-12-22 — 남아 있던 today·week52 도 요소 단위로 옮겼다(위 REGIONS · REGION_TEXT). 지금은 비어 있다.
 }
 
 
@@ -206,7 +202,7 @@ READ_BOX = {
     'theme':      ('테마 등락', '강세'),
     'sector_up':  ('업종 등락', '강세'),
     'sector_dn':  ('업종 등락', '약세'),
-    'gainer':     ('상승 상위', None),
+    'gainer':     ('특징주', '상승'),
     # 2026-12-02 — 컷③ 음성이 "오늘 돈이 몰린 업종이 뚜렷했습니다" 라는 **군말**로 나갔다.
     #   화면에는 외국인 순매수 금액이 또렷이 있는데 재료 쪽 flow_today 가 비어 있어서다.
     #   화면에 있는 숫자를 화면에서 읽어 쓴다 — 그게 이 파일이 존재하는 이유다.
@@ -325,6 +321,11 @@ def _capture_size(mobile=False, width: int = None, dsf: int = None) -> dict:
     return size
 
 
+def _date_text(expect: str, mkt: str = 'KR'):
+    """화면의 기준 날짜 줄('한국 12-22 · 미국 12-21 종가 기준')에서 그 시장의 날짜 (2026-12-22 — 전에는 연도까지 적혀 있었다)."""
+    return re.compile(('미국' if mkt == 'US' else '한국') + r' ' + re.escape(str(expect)[5:10]) + r'\b.*종가 기준')
+
+
 def shot_cards(keys=None, mobile=False, out_dir: Path = OUT, mkt: str = 'KR', expect: str = None,
                width: int = None, seen: dict = None, dsf: int = None,
                _heatmap_separate: bool = True) -> dict:
@@ -386,7 +387,8 @@ def shot_cards(keys=None, mobile=False, out_dir: Path = OUT, mkt: str = 'KR', ex
             #   이 구간에 걸리므로 체감이 여기서 갈린다. 총 인내심(3분)은 그대로 두고
             #   **8초마다 들여다본다** — 준비되면 바로 간다.
             budget, step, waited, tries = 180, 8, 0, 0
-            while not p.get_by_text(expect, exact=False).count():
+            want_dt = _date_text(expect, mkt)
+            while not p.get_by_text(want_dt).count():
                 if waited >= budget:
                     b.close()
                     raise RuntimeError(f'사이트가 {expect} 자료를 {budget}초 동안 안 보여 준다 — 캡처 안 함')

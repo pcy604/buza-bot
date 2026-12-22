@@ -48,14 +48,11 @@ def _det(name, pct, sub, mem):
 
 
 PAGE = (
-    # 수급 — 큰 숫자는 차트 줄에, 시장별 수치는 **닫힌 <details>** 안에.
-    "<div class='hm-box'><h5>수급 — 투자자별 매매 (코스피+코스닥 · 2026-12-15)</h5>"
-    "<div class='hm-flow'><span class='w'>외국인</span><span class='s'></span>"
-    "<span class='t'><span class='n'>-2.7조</span></span></div>"
-    "<div class='hm-flow'><span class='w'>기관</span><span class='s'></span>"
-    "<span class='t'><span class='p'>+1,331억</span></span></div>"
-    "<div class='hm-note'>· 오른쪽 = 12-15 하루</div>"
-    "<details><summary>코스피 · 코스닥 따로 보기 ▶</summary>"
+    # 수급 — 큰 숫자는 카드 머리줄에, 시장별 수치는 **닫힌 <details>** 안에 (2026-12-22 ui_home.charts).
+    "<div class='hm-card hm-box'><h5>수급 — 투자자별 매매 (코스피+코스닥 · 12-15까지)</h5>"
+    "<div class='hm-big'><span>외국인 <b><span class='n'>-2.7조</span></b></span>"
+    "<span>기관 <b><span class='p'>+1,331억</span></b></span></div>"
+    "<details class='hm-det'><summary>코스피 · 코스닥 따로 보기<i class='cv'>▶</i></summary>"
     "<div>코스피 외국인 -2.4조 · 코스닥 외국인 -3,000억</div></details></div>"
     # 업종 — 강세·약세가 한 카드
     "<div class='hm-box'><h5>업종 등락 (산업분류 · 시총가중)</h5>"
@@ -73,9 +70,10 @@ PAGE = (
     + "<div class='hm-sep'>약세</div>"
     + _det('딥페이크', -4.8, '2/9종 상승 · 아이씨티케이', ['아이씨티케이'])
     + "</div>"
-    # 상승 상위 — 묶음 머리말이 없는 카드
-    "<div class='hm-box'><h5>상승 상위 ↗ (시총 상위)</h5>"
-    + _row('엑스게이트', 12.3) + _row('삼성전자', 1.2) + "</div>"
+    # 특징주 — 상승·하락이 한 카드(2026-12-22)
+    "<div class='hm-box'><h5>특징주 ↗ (시총 1,000억+)</h5><div class='hm-sep t'>상승</div>"
+    + _row('엑스게이트', 12.3, '거래대금 3위') + _row('삼성전자', 1.2)
+    + "<div class='hm-sep'>하락</div>" + _row('피델릭스', -25.1) + "</div>"
 )
 
 
@@ -117,3 +115,19 @@ def test_a_name_does_not_carry_its_own_subtitle(facts):
         nm = facts[k][0]
         assert '종' not in nm and '·' not in nm and '▶' not in nm, f'{k}: {nm!r}'
         assert nm == nm.strip() and '\xa0' not in nm, f'{k}: {nm!r}'
+
+
+def test_every_card_key_matches_what_the_site_draws():
+    """사이트 카드 이름이 바뀌면 여기서 깨진다 — 같은 컨테이너에 stock-dashboard 가 있을 때만."""
+    src = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'stock-dashboard', 'ui_home.py')
+    if not os.path.exists(src):
+        pytest.skip('stock-dashboard 없음')
+    ui = open(src, encoding='utf-8').read()
+    for k, t in {**SH.CARDS, **{k: v[1] for k, v in SH.REGION_TEXT.items() if k in ('trend', 'week52')}}.items():
+        assert t in ui, f'{k}: 사이트에 "{t}" 가 없다'
+
+
+def test_date_text_reads_the_base_line_per_market():
+    line = '한국 12-22 · 미국 12-21 종가 기준'
+    assert SH._date_text('2026-12-22', 'KR').search(line) and SH._date_text('2026-12-21', 'US').search(line)
+    assert not SH._date_text('2026-12-21', 'KR').search(line) and not SH._date_text('2026-12-22', 'US').search(line)
