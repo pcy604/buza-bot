@@ -1,68 +1,5 @@
 [
  {
-  "at": "2026-12-13T19:01:45+00:00",
-  "ticker": "TSLA",
-  "stage": "skip",
-  "events": 5
- },
- {
-  "at": "2026-12-13T19:02:57+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 69.4,
-  "why": "제공된 기사는 이미 공유된 민관합동조사단 가동 관련 중복 소식으로 새로운 내용이 없습니다."
- },
- {
-  "at": "2026-12-13T19:02:57+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-13T23:00:34+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 5.5,
-  "why": "제조업계 전반의 보안 투자 현황에 관한 일반론 기사로, 회사 고유의 새로운 주요 경영 사건이 없습니다."
- },
- {
-  "at": "2026-12-13T23:00:35+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-14T11:02:17+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 8,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.8-flash",
-  "sec": 103.9,
-  "why": ""
- },
- {
-  "at": "2026-12-14T11:02:19+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 6,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 2669,
-  "fallback": false
- },
- {
   "at": "2026-12-14T11:03:57+00:00",
   "ticker": "089970.KQ",
   "lang": "ko",
@@ -1942,5 +1879,64 @@
   "ticker": "LLY",
   "stage": "skip",
   "events": 3
+ },
+ {
+  "at": "2026-12-23T07:16:02+00:00",
+  "ticker": "SATL",
+  "events": 3,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 314.7
+ },
+ {
+  "at": "2026-12-23T07:19:41+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 217.8,
+  "why": "AXT INC(AXTI)와 관련된 실적, 계약, 규제 등 보유자가 알아야 할 중요한 기업 이벤트는 없고 단순 시가총액 데이터 관련 정보만 있어 추릴 내용이 없습니다."
+ },
+ {
+  "at": "2026-12-23T07:19:41+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-23T07:19:57+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 16,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 15.8,
+  "why": "실적·규제·신제품 관련 주요 뉴스가 없고, 소송 뉴스는 이미 알려진 사건([1], [2])이며, 목표가 상향 및 애널리스트 의견 등은 제외 대상입니다."
+ },
+ {
+  "at": "2026-12-23T07:19:57+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 16
+ },
+ {
+  "at": "2026-12-23T07:19:59+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 1.0,
+  "why": "새로운 실적, 계약, 규제 확정 등 주가나 기업 가치에 즉각적인 영향을 미칠 만한 새로운 팩트가 없고, 기존에 알려진 미국 반도체 수출 규제 관련 업계 동향 및 지수 하락에 따른 일반적인 주가 변동 기사뿐입니다."
+ },
+ {
+  "at": "2026-12-23T07:20:00+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 2
  }
 ]
