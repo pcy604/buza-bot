@@ -1,60 +1,5 @@
 [
  {
-  "at": "2026-12-15T11:11:56+00:00",
-  "ticker": "089970.KQ",
-  "events": 3,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 332.9
- },
- {
-  "at": "2026-12-15T12:01:48+00:00",
-  "ticker": "SATL",
-  "events": 4,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 241.7
- },
- {
-  "at": "2026-12-15T12:04:56+00:00",
-  "ticker": "373220.KS",
-  "events": 4,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 187.1
- },
- {
-  "at": "2026-12-15T12:08:05+00:00",
-  "ticker": "089970.KQ",
-  "events": 3,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 187.6
- },
- {
-  "at": "2026-12-15T12:08:55+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 21,
-  "result": "ok",
-  "digest": 4,
-  "model": "gemini-3.6-flash",
-  "sec": 49.6,
-  "why": ""
- },
- {
-  "at": "2026-12-15T12:08:56+00:00",
-  "ticker": "PFE",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 9,
-  "digest": 4,
-  "links_shown": 5,
-  "chars": 3863,
-  "fallback": false
- },
- {
   "at": "2026-12-15T12:09:12+00:00",
   "ticker": "LLY",
   "lang": "ko",
@@ -1943,5 +1888,62 @@
   "links_shown": 1,
   "chars": 1671,
   "fallback": false
+ },
+ {
+  "at": "2026-12-23T23:00:43+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 14,
+  "result": "ok",
+  "digest": 3,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 3.3,
+  "why": ""
+ },
+ {
+  "at": "2026-12-23T23:00:45+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 10,
+  "digest": 3,
+  "links_shown": 6,
+  "chars": 3130,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-23T23:00:58+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 11.5,
+  "why": "HitGen 협력 건은 이미 처리된 이전 소식이며, 나머지 GLP-1 관련 보도는 업계 일반론에 해당하여 추릴 내용이 없습니다."
+ },
+ {
+  "at": "2026-12-23T23:00:58+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 3
+ },
+ {
+  "at": "2026-12-23T23:01:00+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 1.4,
+  "why": "주가 수익률 회고성 기사 외에 투자자가 알아야 할 실적, 규제, 계약 등의 중요 뉴스가 없습니다."
+ },
+ {
+  "at": "2026-12-23T23:01:00+00:00",
+  "ticker": "LLY",
+  "stage": "skip",
+  "events": 1
  }
 ]
