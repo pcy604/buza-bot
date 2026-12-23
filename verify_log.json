@@ -1,21 +1,5 @@
 [
  {
-  "date": "2026-10-16",
-  "blocked": {
-   "ABCL": "AS_OF",
-   "AGL": "AS_OF",
-   "LMB": "AS_OF",
-   "PLTR": "AS_OF",
-   "QLYS": "AS_OF",
-   "TSLA": "AS_OF"
-  },
-  "yt": {
-   "n24": 4,
-   "ok24": 4,
-   "errs": {}
-  }
- },
- {
   "date": "2026-10-17",
   "blocked": {
    "ABCL": "AS_OF",
@@ -824,6 +808,20 @@
    "samples": [
     "SXWWVdm-bHo: 400 INVALID_ARGUMENT. {'error': {'code': 400, 'message': 'The YouTube video cannot be processed: no supported video form",
     "k5rqC3WwgTw: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand "
+   ]
+  }
+ },
+ {
+  "date": "2026-12-23",
+  "blocked": {},
+  "yt": {
+   "n24": 4,
+   "ok24": 3,
+   "errs": {
+    "기타": 1
+   },
+   "samples": [
+    "Xg3Gzysp6ZU: 403 PERMISSION_DENIED. {'error': {'code': 403, 'message': 'The caller does not have permission', 'status': 'PERMISSION_D"
    ]
   }
  }

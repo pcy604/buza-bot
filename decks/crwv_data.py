@@ -4,7 +4,7 @@
 TECH·VALUATION·QUANT 섹션은 라이브 계산이라 이 파일엔 없음
 (deck_pages.py의 live.technical_snapshot / _valuation_note / _quant_note 참고).
 
-생성: autogen.py, 2026-11-30 (반영 공시 2026-11-12)
+생성: autogen.py, 2026-12-23 (반영 공시 2026-11-12)
 출처 코드
   ANNUAL = 10-K(2026-03-02 제출)
   EARN   = 10-Q 공시(2026-11-12)
@@ -12,7 +12,7 @@ TECH·VALUATION·QUANT 섹션은 라이브 계산이라 이 파일엔 없음
 """
 
 AS_OF = '2026-11-12'          # 반영한 최신 실적 공시일(표지 라벨)
-BUILT_AT = '2026-11-30'       # 초안 생성일(신선도 게이트·차트 기준연도)
+BUILT_AT = '2026-12-23'       # 초안 생성일(신선도 게이트·차트 기준연도)
 # PRICE_ASOF 는 더 쓰지 않는다 — 가격은 렌더 시점에 새로 받아오므로 날짜도 그때 유도한다.
 # 여기 박아두면 최신 가격에 옛 날짜가 붙는다(TSLA 실측 25일, 발행된 IONQ 11일 어긋남).
 
@@ -23,7 +23,7 @@ SRC = {
 }
 
 COMPANY = {'ticker': 'CRWV', 'name': 'CoreWeave, Inc.', 'exchange': 'Nasdaq',
-           'sector': 'AI 클라우드 인프라', 'cik': 1769628}
+           'sector': '클라우드·AI 인프라', 'cik': 1769628}
 
 # 이 필드는 autogen.py를 다시 돌려도 덮어쓰지 않는다 — 사람이 확인·보정한 값을 지키는
 # 장치. 검수하다가 "이 값은 이게 맞다"고 확정한 필드의 경로를 여기 추가하면 된다.
@@ -36,13 +36,13 @@ LOCKED = []
 # 예전에는 이 정보가 콘솔에만 찍혀서, 파일은 BUILT_AT=오늘 인데 내용의 절반이
 # 한 달 전 값인 상태를 아무도 알 수 없었다(러너 실행분은 로그도 안 본다).
 # 완전히 새로 뽑고 싶으면: python decks/autogen.py TICKER --fresh
-CARRIED_OVER = {'HISTORY.listing_type': '2026-11-09', 'SHARES.note': '2026-11-09', 'TAM.note': '2026-11-09'}
+CARRIED_OVER = {'SHARES.note': '2026-11-30', 'TAM.estimates': '2026-11-30', 'TAM.note': '2026-11-30'}
 
 # 비전문가용 3줄 — 무엇을 파나 / 누가 사나 / 어떻게 돈을 버나. 1p 종합평가 맨 위에 뜬다.
 BUSINESS = [
-    '마이크로소프트·오픈에이아이·메타 등 주요 AI 기업 대상 멀티년 Take-or-Pay 계약 기반 AI 클라우드 인프라 제공',
-    '누적 잔여계약금액(RPO) $60.7B 규모 확보 (2025년 12월 31일 기준)',
-    '전 세계 43개 데이터센터 및 850MW 이상 활성 전력 용량 운용'
+    '마이크로소프트·오픈AI 등 대상 다년, 다각도 GPU 클라우드 인프라 제공',
+    '독자 오케스트레이션 소프트웨어 CoreWeave Mission Control 운영',
+    '머신러닝 개발 플랫폼 Weights & Biases 및 OpenPipe 보유'
 ]
 
 # ⚠️ 자동생성 초안 — 아래 전 항목 사람 검수 필요(특히 timeline·note류)
@@ -53,25 +53,26 @@ HISTORY = {
     'listing_date': '',
     'founders': 'Michael Intrator, Brian Venturo, Brannin McBee',
     'timeline': [
-        ('2017', '회사 설립'),
-        ('2020', 'CoreWeave 클라우드 플랫폼 정식 출시'),
-        ('2025', 'Weights & Biases, Marimo, OpenPipe, Monolith AI 인수 완료')
+        ('2017', 'CoreWeave, Inc. 설립'),
+        ('2020', 'CoreWeave Cloud 플랫폼 공식 출시'),
+        ('2025', 'Weights & Biases, Marimo, OpenPipe, Monolith AI 인수 완료', True),
+        ('2025', '나스닥 시장 상장 (종목코드: CRWV)', True)
     ],
-    'employees': [('December 31, 2025', 2189)],
-    'employee_src': 'December 31, 2025 공식 집계',
+    'employees': [('As of December 31, 2025', 2189)],
+    'employee_src': 'As of December 31, 2025 공식 집계',
     'chart_annotations': [
         (2025, 3, '1 +340% 변동'),
-        (2026, 5, '2 -60% 변동')
+        (2026, 5, '2 -56% 변동')
     ],
-    'note': '급격한 외형 성장을 기록 중이며 2025년 매출 $5.1B를 달성했으나, 대규모 인프라 투자의 선행으로 2025년 $1.2B의 순손실을 기록함. 엔비디아 GB200/GB300 등 최신 하드웨어를 선제적으로 도입하며 AI 클라우드 시장 내 입지를 확대하는 중임. 데이터센터 전력 확보와 공급망 집중도가 높은 구조 속에서 대형 고객사 중심의 매출 집중 리스크를 관리하고 있음. 재무 보고와 관련하여 IT 일반 통제 및 인력 부족 등에 따른 중요한 취약점이 식별되어 개선 작업을 진행 중임.',
+    'note': '당사는 AI 전용 클라우드 플랫폼을 기반으로 급성장하여 FY2025 매출 $5.1B를 기록함. 데이터센터 가동 전력은 FY2023 70MW에서 FY2025 850MW 이상으로 확대되었으며 계약 잔고(RPO)는 $60.7B에 이름. 반면 인프라 투자와 설비 확장에 따라 FY2025 $1.2B의 순손실을 기록하는 등 대규모 자본 지출이 지속되는 국면임. 내부회계관리제도상 IT 일반통제 및 인력 부족 관련 중요취약점이 식별되어 개선 작업 진행 중임.',
 }
 
 # 급등/급락 구간 자동탐지(가격만) + 과거 뉴스RSS 검색(구글뉴스 after:/before: 연산자,
 # API 키 불필요)으로 이유 추정 — reason이 "단일 계기 미확인"이면 뉴스에서 명확한
 # 계기를 못 찾았다는 뜻(지어내지 않음).
 PRICE_MOVES = [
-    {"no": 1, "dir": 'up', "period": '2025.03→2025.06', "pct": '+340%', "range": '$37.08→$163.06', "reason": 'OpenAI 등과의 대규모 클라우드 계약 및 AI 인프라 투자 확대 덕분'},
-    {"no": 2, "dir": 'down', "period": '2026.05→2026.11', "pct": '-60%', "range": '$109.53→$44.15', "reason": '단일 계기 미확인 — AI 공포와 실적 호조 및 숏셀링 혼재'}
+    {"no": 1, "dir": 'up', "period": '2025.03→2025.06', "pct": '+340%', "range": '$37.08→$163.06', "reason": '엔비디아 지원 속 AI 수요 급증으로 대규모 투자가 부각됨.'},
+    {"no": 2, "dir": 'down', "period": '2026.05→2026.11', "pct": '-56%', "range": '$109.53→$47.96', "reason": '신용 악화와 국채 금리 상승 등 AI 투자 우려로 주가 급락함'}
 ]
 
 # 경쟁사 CIK — 10-K 언급 이름 중 시총이 비슷한 자릿수(0.05~20배)인 후보만 자동 매칭
@@ -88,7 +89,7 @@ SITE = ''
 
 LEADERSHIP = {
     'ceo': {'name': 'Michael N Intrator', 'role': 'CEO', 'since': 2017,
-            'bio': '2017년 공동 창업자이며 현재 최고경영자(CEO), 사장, 이사회 의장을 겸임함. 이전 에너지 및 금융 시장 관련 기업 창업 및 운영 경력 보유.'},
+            'bio': '공동창업자이며 2017년 설립 이후 최고경영자, 사장 및 이사회 의장 재임 중. 이전 에너지 및 금융 시장 경력 보유.'},
     # 위임장(DEF 14A) 'Executive Officers' 대목에서 자동 추출 — 못 찾으면 빈 배열이고
     # 그러면 4p의 '주요 경영진' 표가 통째로 생략된다(가짜 명단 안 만듦).
     'people': [
@@ -98,7 +99,7 @@ LEADERSHIP = {
         ('Jeff Baker', 'Principal Accounting Officer', ''),
         ('Nitin Agrawal', 'CFO', '')
     ],
-    'note': '공동 창업자 3인(Michael Intrator, Brian Venturo, Brannin McBee)이 핵심 경영진으로 참여하고 있으며 다중 등급 주식 구조를 통해 의결권이 집중됨.',
+    'note': '공동창업자 3인(Michael Intrator, Brian Venturo, Brannin McBee)이 핵심 경영진으로 참여하며 복수의결권 구조를 통해 지배력을 집중함.',
     'rsu_note': '',
 }
 
@@ -112,11 +113,11 @@ SEGMENTS = {
     'by_line': [('Infrastructure Services', None, None), ('Managed Software Services', None, None), ('Application Software Services', None, None)],
     'detail': [
         ('Infrastructure Services',
-         '고밀도 GPU 및 고성능 컴퓨팅 인프라 자원을 다년 계약 또는 온디맨드 형태로 제공함.', None, 0),
+         '고밀도 GPU 클러스터 및 가속 컴퓨팅 인프라 제공', None, 0),
         ('Managed Software Services',
-         'CoreWeave Mission Control 및 고도화된 오케스트레이션 소프트웨어를 통한 클라우드 관리 서비스 제공함.', None, 0),
+         'CoreWeave Mission Control 및 오케스트레이션 솔루션 제공', None, 0),
         ('Application Software Services',
-         '인수 자회사 제품을 포함한 AI 모델 학습, 미세조정, 에이전트 개발용 개발자 도구 및 플랫폼 서비스 제공함.', None, 0)
+         'Weights & Biases 등 AI 모델 및 에이전트 개발 도구 제공', None, 0)
     ],
     'by_geo': [],
     'competitors': ['Amazon (AWS)', 'Google (Google Cloud Platform)', 'Microsoft (Azure)', 'Oracle'],
@@ -134,16 +135,16 @@ RESULTS = {
         ('현금', '$4.12B', '+118% YoY', 'up')
     ],
     'facts': [
-        ('총 매출', '전년 동기 대비 증가', '$3.66B'),
-        ('영업이익', '흑자 기조 유지', '$207.0M'),
-        ('현금및현금성자산', '기말 잔액', '$4.12B'),
-        ('유형자산', '순장부가액', '$56.78B'),
-        ('총부채', '만기별 채무 합산', '$87.46B'),
-        ('미실행계약잔고(RPO)', '향후 인식 예정 총액', '$132.3B'),
-        ('당기순손실', '적자 폭 확대', '$709.0M')
+        ('분기 매출액', '고객사 수요 확대 기반 실적', '$3.66B'),
+        ('분기 영업이익', '전년 동기 대비 흑자폭 확대', '$207.0M'),
+        ('수주 잔고', '고객 계약 이행 잔여 의무', '$132.3B'),
+        ('설비 투자액', '유형자산 취득 누적 금액', '$23.56B'),
+        ('총 부채', '차입금 및 리스 부채 포함', '$87.46B'),
+        ('현금성 자산', '보유 현금 및 현금성 자산', '$4.12B')
     ],
     'quotes': [
-        ('CEO', '당사는 AI 선구자들이 복잡한 AI 인프라를 대규모로 관리하는 데 필요한 자동화와 효율성을 제공하는 최신 클라우드 인프라 기술 기업입니다.', 'The Company is a modern cloud infrastructure technology company that offers the CoreWeave Cloud Platform that consists of proprietary software and cloud services that deliver the automation and efficiency needed to manage complex artificial intelligence ("AI") infrastructure at scale.')
+        ('경영진', '당사는 AI 혁신 기회를 지속 활용하고 시장 리더십을 유지하기 위해 인프라 및 시장 대응 역량에 대한 대규모 투자를 지속할 예정입니다.', 'We anticipate making significant investments for the foreseeable future, including in our infrastructure and go-to-market capabilities, to maintain our leadership and position us to continue to capitalize on the AI revolution.'),
+        ('경영진', '당사 운영에는 지속적이고 성장하는 자본 지출이 필요하며, 비즈니스와 성장을 지원하기 위해 추가 자금이 계속 필요할 것입니다.', 'Our operations require substantial and growing capital expenditures, and we will require additional capital to fund our business and support our growth.')
     ],
     'src': SRC['PR'],
 }
@@ -152,18 +153,18 @@ RESULTS = {
 # 각 항목의 산출 근거는 CANSLIM_N_DETAIL에 문장으로 남아 카드에 그대로 표시된다
 # (점수만 있고 근거가 없으면 지어낸 것과 구분이 안 되므로).
 CANSLIM_N = {'top_tier': 3, 'growth_years': 3, 'competitors': 4, 'governance': 0, 'market_cagr': None}
-CANSLIM_N_DETAIL = {'글로벌 탑티어': '10-K가 지목한 동급 경쟁사 1곳 중 시총 2위($24.6B) → 3점', '20%+ 성장 가능 연수': '3년 (2026 +156% · 2027 +107% · 과거 2023~2025 CAGR +373%) → 6점', '경쟁기업 수': '10-K Competition 절에 언급된 경쟁사 4곳 → -2점', '지배구조 개편': '최근 중대한 지배구조 개편 근거 없음 → 0점', 'New Market CAGR': '뉴스 검색에서 시장 CAGR 명시된 헤드라인 못 찾음 → 0점'}
+CANSLIM_N_DETAIL = {'글로벌 탑티er': 'AI 모델 학습 및 추론에 특화된 고성능 클라우드 컴퓨팅 인프라를 제공하며 업계 내 독보적 입지 구축', '20%+ 성장 가능 연수': '3년 (2026 +156% · 2027 +107% · 과거 2023~2025 CAGR +373%) → 6점', '경쟁기업 수': '10-K Competition 절에 언급된 경쟁사 4곳 → -2점', '지배구조 개편': '최근 중대한 지배구조 개편 근거 없음 → 0점', 'New Market CAGR': '뉴스 검색에서 시장 CAGR 명시된 헤드라인 못 찾음 → 0점', '글로벌 탑티어': '10-K가 지목한 동급 경쟁사 1곳 중 시총 2위($31.1B) → 3점'}
 CANSLIM_NOTE = 'N은 계산 가능한 항목만 자동 채점 — 각 항목의 근거는 위 표에 그대로 표기함. 근거를 못 찾아 0점 처리한 항목: 신시장 CAGR.'
 
-INCOME_NOTE = '2023년 $229.0M에서 2025년 $5,131.0M으로 폭발적인 매출 성장 달성. 같은 기간 순손실은 2023년 $-594.0M에서 2025년 $-1,167.0M로 확대되며 대규모 인프라 투자에 따른 마진 압박 심화.'
-BALANCE_NOTE = '현금성 자산이 2023년 $217.0M에서 2025년 $3,127.0M로 급증하여 자본 유동성 대폭 개선. AI 인프라 확장을 위한 적극적인 자본 조달 반영.'
+INCOME_NOTE = '2023년 $229.0M에서 2025년 $5.1B로 급격한 매출 성장세 시현. 같은 기간 순손실은 $594.0M에서 $1.2B 규모인 $1,167.0M로 확대되며 수익성 악화 지속'
+BALANCE_NOTE = '2023년 $217.0M였던 현금성 자산이 2024년 $1.4B($1,361.0M)를 거쳐 2025년 $3.1B($3,127.0M)로 대폭 확충되며 자본력 강화'
 CASHFLOW = {
-    'note': '영업활동현금흐름이 2023년 $1,833.0M에서 2025년 $3,058.0M로 꾸준히 우상향. 대규모 설비 투자 속에서도 본업의 현금 창출력 강화.',
+    'note': '영업활동현금흐름이 2023년 $1.8B($1,833.0M)에서 2024년 $2.7B($2,749.0M)를 거쳐 2025년 $3.1B($3,058.0M)로 매년 꾸준한 유입 증가세 기록',
     'src': 'SEC XBRL companyfacts',
 }
 
 TAM = {
-    'label': 'AI cloud infrastructure 시장',
+    'label': 'ai cloud infrastructure 시장',
     'estimates': [   # 구글뉴스 검색(시장조사기관 보도자료 헤드라인)에서 실제 추출 — 지어낸 값 아님
         ('Yahoo Finance', 5946.84, 2035.0)
     ],
@@ -172,20 +173,20 @@ TAM = {
 }
 
 CHECKPOINTS = [
-    ('2026년 Q4~', '데이터센터 전력 공급 및 구축 일정 준수 여부 확인', '약속된 MW 용량이 제때 가동되지 않을 경우 고객 계약 이행 지연 및 매출 인식 차질 발생', 'high'),
-    ('2027년 Q2', 'DDTL 4.0 시설 인출 약정 기한 도래', '대규모 자금 조달 창구의 유지 및 유동성 확보 여부에 직접적 영향', 'high'),
-    ('2028년 Q3~', 'RPO 잔고의 실제 매출 전환 속도 확인', '수주잔고가 계획대로 Top-line 성장으로 이어지는지 검증하는 척도', 'high'),
-    ('2026년~', '재무보고 내부통제 중요 결함 시정 여부 확인', '재무제표 신뢰성 제고 및 공신력 회복의 필수 조건', 'mid'),
-    ('2026년 11월', '분기 실적발표', 'EPS 컨센서스 $-0.60 (범위 $-0.78~$-0.21) 대비 실제치 확인', 'high'),
-    ('FY2026', '연간 컨센서스 달성 여부', '매출 $13.1B · EPS $-4.74 (애널리스트 24명)', 'high')
+    ('2027년 2월', 'DDTL 5.5 시설 월별 원금 상환 개시', '전력 및 고성능 서버 확충에 따른 부채 상환 능력 시험대', 'mid'),
+    ('2027년 Q2', 'DDTL 4.0 파실리티 인출 한도 기한 마감', '대규모 데이터센터 인프라 구축 자금의 차질 없는 집행 여부 결정', 'high'),
+    ('2028년 Q3', '수주잔고 중 약 36% 매출 전환 완료', '대형 고객사 장기 계약의 실제 실적 실현 및 현금 창출 확인', 'high'),
+    ('2030년 Q2', '$2.0B 규모 2030 선순위 채권 만기', '차환 성공 여부 및 자본비용 감소 지속 가능성 확인', 'high'),
+    ('2027년 2월', '분기 실적발표 (예정일 추정치)', 'EPS 컨센서스 $-0.57 (범위 $-0.78~$0.48) 대비 실제치 확인', 'high'),
+    ('FY2026', '연간 컨센서스 달성 여부', '매출 $13.1B · EPS $-4.65 (애널리스트 25명)', 'high')
 ]
-CHECKPOINT_NOTE = '대규모 인프라 확장을 위한 전력 공급 일정 준수와 RPO의 매출 전환 속도가 핵심 투자논리의 성패를 가름함.'
+CHECKPOINT_NOTE = '미이행 계약잔고($132.3B)의 순조로운 매출 전환과 대규모 부채 시설(DDTL 4.0/5.0/5.5)의 성공적 상환 및 데이터센터 가동 여부가 투자 논리의 전부를 차지함.'
 
 # 산업 지도(deck_guru.industry_page) — 밸류체인 위치·업황 국면. 업종 내 순위는 렌더 시 결정론 계산.
-VALUE_CHAIN = {'industry': 'AI 클라우드 인프라', 'chain': ['반도체·부품 제조', '데이터센터 구축', '클라우드 플랫폼', 'AI 모델 학습·추론', '기업·연구소 고객'], 'position': 2, 'spans': [1, 2, 3], 'position_note': '고밀도 GPU 인프라와 AI 전용 오케스트레이션 소프트웨어를 결합한 수직계열화 플랫폼을 통해 대규모 장기 계약 기반의 가격 결정력 확보', 'cycle': '생성형 AI 수요 급증으로 고성능 컴퓨팅 및 데이터센터 전력 용량에 대한 대규모 수주 증가세 지속', 'drivers': ['AI 모델 대형화 추세', '데이터센터 전력 공급 제약', '고성능 GPU 칩 수급']}
+VALUE_CHAIN = {'industry': 'AI 클라우드 인프라', 'chain': ['반도체·부품 제조', '데이터센터 구축', 'AI 클라우드 플랫폼', '모델·에이전트 개발', '기업·연구소 고객'], 'position': 2, 'spans': [1, 2, 3], 'position_note': '고성능 GPU 클러스터와 AI 네이티브 소프트웨어를 결합한 수직계열화 플랫폼을 통해 고단가 다년 계약에서 가격 결정력을 확보함.', 'cycle': '생성형 AI 확산에 따른 고밀도 연산 인프라 수요 급증세 지속', 'drivers': ['전 세계 AI 모델 학습 및 추론 수요', '첨단 GPU 및 전력 인프라 수급', '대형 기술 기업의 장기 계약 규모']}
 
 # 피터 린치 2분 점검(deck_guru.lynch_page) — 이야기·맞으려면·깨지는 신호. 유형·PEG 는 렌더 시 결정론 계산.
-LYNCH = {'story': 'CoreWeave는 AI 모델 학습 및 추론에 필수적인 고성능 GPU 클라우드 인프라를 구축하고 임대하여 수익을 창출하는 기업이다. 대규모 고객사들과의 장기 계약을 기반으로 데이터센터와 전력 인프라에 공격적인 투자를 단행하며 급격한 외형 성장을 이뤄내고 있다. 다만 과도한 자본적 지출과 대규모 부채 부담을 안고 있어, 향후 수주잔고의 안정적 매출 전환과 차입금 상환 능력이 기업의 가치를 결정짓는 국면이다.', 'must_happen': ['2026년 Q4 데이터센터 전력 공급 마일스톤 달성', '2027년 Q2 DDTL 4.0 시설 활용 대규모 자금 집행 안정화', '2028년 Q3 RPO 36% 이상 계획대로 매출 인식'], 'breaks_if': ['핵심 고객사 수주 계약의 대규모 해지 또는 축소 발생', '데이터센터 전력 확보 및 구축 지연이 2개 분기 이상 지속', '부채 상환 압박으로 인한 유동성 위기 및 추가 자본조달 실패']}
+LYNCH = {'story': 'CoreWeave는 최첨단 GPU 인프라와 독자적 소프트웨어 플랫폼을 기반으로 AI 연구소 및 기업에 클라우드 컴퓨팅 서비스를 제공하여 수익을 창출한다. 2026년 Q3 매출이 전년 동기 대비 168% 급증한 $3.66B를 기록했으며 미이행 수주 잔고는 $132.3B에 달한다. 대규모 자본 지출과 차입 확대로 데이터센터 용량을 빠르게 늘리며 글로벌 AI 인프라 시장을 선도하고 있다.', 'must_happen': ['2028년 Q3까지 $132.3B 수주 잔고 중 36%의 정상적인 매출 전환 달성', '2027년 Q2까지 $8.5B 규모 DDTL 4.0 파실리티 인출 및 데이터센터 가동 완료', 'Meta 및 OpenAI와의 장기 계약 이행을 위한 전력 공급 및 데이터센터 인프라 안정성 확보'], 'breaks_if': ['전력 수급 차질 또는 데이터센터 인도 지연으로 인한 대형 고객사 계약 취소 발생', '이자 비용 급증 및 원금 상환 부담으로 인한 지속적인 순손실 확대 및 유동성 위기', 'NVIDIA GPU 등 핵심 부품 공급망 병목으로 인한 신규 클러스터 구축 스케줄 지연']}
 
 # 종합평가 — 이미 이 파일에 있는 숫자만 종합(LLM 호출 G, 새 주장 없음). \n으로 줄바꿈.
 SUMMARY = 'FY2025 매출 $5.1B(전년 대비 +167.9%), 영업이익 $-46.0M(OPM -0.9%), 순이익 $-1.2B.\n영업이익은 FY2025에 적자로 돌아섬.\n영업활동 현금흐름 $3.1B · 보유 현금 $3.1B.'
