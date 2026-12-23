@@ -1,0 +1,27 @@
+# 텔레그램 웹훅 상태 점검(읽기만) — 토큰·주소·대화 내용은 찍지 않는다.
+name: webhook-check
+on:
+  push:
+    branches: [claude/webhook-check]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          T: ${{ secrets.TELEGRAM_TOKEN }}
+        run: |
+          python3 - <<'P'
+          import json, os, time, urllib.request
+          def get(m):
+              try:
+                  return json.load(urllib.request.urlopen(f"https://api.telegram.org/bot{os.environ['T'].strip()}/{m}", timeout=20)).get('result') or {}
+              except Exception as e:
+                  print(m, '실패', type(e).__name__, getattr(e, 'code', '')); return {}
+          me, w = get('getMe'), get('getWebhookInfo')
+          ago = lambda t: f"{(time.time() - t) / 3600:.1f}시간 전" if t else None
+          print('봇 @' + str(me.get('username')))
+          print('웹훅 연결됨:', bool(w.get('url')), '· 밀린 메시지', w.get('pending_update_count'), '· 받는 종류', w.get('allowed_updates'))
+          print('마지막 오류:', w.get('last_error_message'), ago(w.get('last_error_date')))
+          P
