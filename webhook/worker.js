@@ -149,6 +149,28 @@ async function gh(env, path, body) {
   return r.ok;
 }
 
+// 2026-12-23 — 텔레그램 웹훅 등록이 비어 있어 메시지가 봇에 닿지 않았다(시황 발송은 정상이라 드러나지 않았다).
+// 5분마다 보고 **비어 있을 때만** 다시 등록한다. 다른 주소가 걸려 있으면 건드리지 않는다. 밀린 메시지는 버리지 않는다.
+// 일부러 끊어 둘 때는 워커 변수 WEBHOOK_AUTO=off (webhook/SETUP.md '되돌리기').
+export async function ensureWebhook(env) {
+  if (!env.WORKER_URL || !env.WEBHOOK_SECRET || env.WEBHOOK_AUTO === 'off') return 'skip';
+  try {
+    const api = `https://api.telegram.org/bot${env.TELEGRAM_TOKEN}`;
+    const info = await (await fetch(`${api}/getWebhookInfo`)).json();
+    if (!info.ok || info.result.url) return info.ok ? 'ok' : 'unknown';
+    const r = await (await fetch(`${api}/setWebhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: env.WORKER_URL, secret_token: env.WEBHOOK_SECRET, allowed_updates: ['message'] }),
+    })).json();
+    console.log('웹훅 재등록', r.ok, r.ok ? '' : r.description);
+    return r.ok ? 'restored' : 'failed';
+  } catch (e) {
+    console.log('웹훅 확인 실패', e && e.name);     // 메시지에는 토큰이 든 주소가 섞일 수 있어 이름만 남긴다
+    return 'unknown';
+  }
+}
+
 export default {
   async scheduled(event, env, ctx) {
     for (const p of due(new Date(event.scheduledTime))) {
@@ -164,6 +186,7 @@ export default {
         await gh(env, `${env.GH_REPO}/dispatches`, { event_type: p.bot, client_payload: { [p.bot]: true } });
       }
     }
+    await ensureWebhook(env);                      // 맨 뒤 — 정시 작업을 늦추지 않는다
   },
 
   async fetch(request, env) {

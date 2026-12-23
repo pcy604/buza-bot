@@ -24,9 +24,19 @@ jobs:
         run: |
           [ -n "$T" ] || { echo "::error title=CLOUDFLARE_API_TOKEN 없음::GitHub Secrets 에 등록 필요"; exit 1; }
           [ -n "$A" ] || { echo "::error title=CLOUDFLARE_ACCOUNT_ID 없음::GitHub Secrets 에 등록 필요"; exit 1; }
+      # 워커가 자기 주소를 알아야 웹훅을 스스로 다시 등록한다(ensureWebhook). 못 얻어도 배포는 한다 — 자동 복구만 쉰다.
+      - name: 워커 주소
+        id: url
+        env:
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          A: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          SUB=$(curl -s -m 20 -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$A/workers/subdomain" | jq -r '.result.subdomain // empty' 2>/dev/null || true)
+          if [[ "$SUB" =~ ^[a-z0-9-]+$ ]]; then echo "args=--var WORKER_URL:https://buza-webhook.$SUB.workers.dev" >> "$GITHUB_OUTPUT"
+          else echo "::warning::워커 주소를 못 얻었다 — 웹훅 자동 복구 꺼짐"; fi
       - uses: cloudflare/wrangler-action@9681c2997648301493e78cacbfb790a9f19c833f   # v3.9.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: webhook
-          command: deploy
+          command: deploy ${{ steps.url.outputs.args }}

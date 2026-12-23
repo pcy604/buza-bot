@@ -83,6 +83,8 @@ Actions 탭에 `repository_dispatch` 실행이 바로 뜬다.
 
 ## 되돌리기
 
+먼저 `wrangler.toml` 의 `[vars]` 에 `WEBHOOK_AUTO = "off"` 를 넣고 배포한다. 안 하면 워커가 5분 안에 웹훅을 다시 등록한다.
+
 ```
 https://api.telegram.org/bot<봇토큰>/deleteWebhook
 ```
