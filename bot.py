@@ -874,6 +874,54 @@ def route_voc(chat, uname, body: str):
         tg.send_message(owner, f"📮 <b>새 VOC #{row['id']}</b> — {tg_esc(who)}\n{tg_esc(row['text'])}\n\n목록: /voc list")
 
 
+# 종목명만 보낸 사람에게 다음 행동을 버튼으로 준다(2026-12-23). 버튼을 누르면 이 글자가 그대로 메시지로 온다.
+STOCK_BTN = {'ko': (SNAP_WATCH_PREFIX, '📊 분석 화면 '), 'en': ('👁 Watch ', '📊 Dashboard ')}
+
+
+def offer_stock(chat, text: str) -> bool:
+    """'삼성전자' · '005930' · 'TSLA' 처럼 종목만 온 메시지 → 버튼 두 개. 종목이 아니면 False(원래 안내로)."""
+    import kr
+    q = text.strip().lstrip('$')
+    if not q or len(q) > 20 or '\n' in q:
+        return False
+    lang = 'en' if prefs.get(chat)['lang'] == 'en' else 'ko'
+    if kr.is_kr_query(q):
+        hits = kr.search(q)
+        if not hits:
+            return False
+        if len(hits) > 1:
+            same = len({n for _, n in hits}) < len(hits)
+            rows = [[{'text': c if same else n} for c, n in hits[i:i + 2]] for i in range(0, len(hits), 2)]
+            tg.send_message(chat, (f'🔎 Several matches for <b>{tg_esc(q)}</b>. Pick one.' if lang == 'en' else
+                                   f'🔎 <b>{tg_esc(q)}</b> 와 비슷한 종목이 여러 개예요. 골라 주세요.')
+                            + ('\n' + '\n'.join(f'• {c} {tg_esc(n)}' for c, n in hits) if same else ''),
+                            reply_markup={'keyboard': rows, 'resize_keyboard': True, 'one_time_keyboard': True})
+            return True
+        code, name = hits[0]
+        sym, why = kr.to_symbol(code)
+        if not sym:
+            tg.send_message(chat, f'❌ <b>{tg_esc(name)}</b>({code}) — {tg_esc(why)}')
+            return True
+    else:
+        if not TICKER_RE.match(q):
+            return False
+        code = sym = q.upper()
+        cik, name = ir.resolve_ticker(code)
+        if not cik:
+            return False
+    on = sym in ir.watches_of(chat)
+    w, d = STOCK_BTN[lang]
+    head = f'<b>{tg_esc(name)}</b> ({code})'
+    if on:
+        head += (f' — already on your watchlist. Remove: <code>/unwatch {code}</code>' if lang == 'en' else
+                 f' — 이미 감시 중이에요. 해제: <code>/unwatch {code}</code>')
+    else:
+        head += '\nWhat would you like to do?' if lang == 'en' else '\n무엇을 할까요?'
+    keys = ([] if on else [{'text': f'{w}{code}'}]) + [{'text': f'{d}{code}'}]
+    tg.send_message(chat, head, reply_markup={'keyboard': [keys], 'resize_keyboard': True, 'one_time_keyboard': True})
+    return True
+
+
 def _from_reply(msg: dict, text: str) -> str:
     """사용법 메시지에 답장한 거면 '/dd' + 답장 내용으로 바꾼다."""
     rt = msg.get('reply_to_message') or {}
@@ -890,7 +938,7 @@ def handle(msg: dict):
     text = _from_reply(msg, (msg.get('text') or '').strip())
     try:   # 2026-11-28 SNS 초안 승인 — 차니의 '✅ 발행 #id' 버튼(하단 키보드) · /ok /no
         from social import auto as _sa
-        if _sa.handle_owner_text(chat, text):
+        if _sa.handle_owner_text(chat, text, age_s=time.time() - msg['date'] if msg.get('date') else 0):
             return
     except Exception as e:
         print(f'[social 승인 실패] {e}')
@@ -983,9 +1031,14 @@ def handle(msg: dict):
     if text.startswith(SNAP_FULL_PREFIX):
         send_snap_full(chat, text[len(SNAP_FULL_PREFIX):].strip().upper())
         return
-    if text.startswith(SNAP_WATCH_PREFIX):
-        _c = text[len(SNAP_WATCH_PREFIX):].strip()
-        tg.send_message(chat, '👁 감시 등록할게요.', reply_markup={'remove_keyboard': True})
+    _d = next((p[1] for p in STOCK_BTN.values() if text.startswith(p[1])), None)
+    if _d:
+        return handle({'chat': {'id': chat}, 'from': {'username': uname}, 'text': f'/dashboard {text[len(_d):].strip()}'})
+    _w = next((p[0] for p in STOCK_BTN.values() if text.startswith(p[0])), None)
+    if _w:
+        _c = text[len(_w):].strip()
+        tg.send_message(chat, '👁 감시 등록할게요.' if _w == SNAP_WATCH_PREFIX else '👁 Adding to your watchlist.',
+                        reply_markup={'remove_keyboard': True})
         return handle({'chat': {'id': chat}, 'from': {'username': uname}, 'text': f'/watch {_c}'})
 
     # ── 첫 경험 1문항 설문 응답(nudge.SURVEY_KB 버튼) — 2026-11-12 ──
@@ -1161,7 +1214,13 @@ def handle(msg: dict):
         if low.startswith('/add'):
             tg.send_message(chat, '사용법: <code>/add &lt;유튜브 채널 URL&gt;</code>')
         else:
-            tg.send_message(chat, '채널 URL을 보내거나 /help 를 눌러보세요.')
+            try:
+                if not text.startswith('/') and offer_stock(chat, text):
+                    return
+            except Exception as e:      # SEC·DART 가 막혀도 원래 안내는 나가야 한다
+                print(f'[종목 버튼 실패] {type(e).__name__}')
+            tg.send_message(chat, 'Send a stock name or ticker (e.g. TSLA), or tap /help.' if prefs.get(chat)['lang'] == 'en'
+                            else '종목 이름이나 티커를 보내 주세요(예: 삼성전자, TSLA). 전체 기능은 /help 예요.')
         return
 
     cid = resolve_channel_id(m.group(1))

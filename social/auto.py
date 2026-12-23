@@ -110,6 +110,36 @@ def report_album_photos_600(rec):
         return None
 
 
+_IDX = r'(코스피|코스닥|S&P500|나스닥|다우|필라델피아 반도체)'
+_TAGS = {'kr': '#코스피 #코스닥 #한국증시 #시황 #주식', 'daily': '#나스닥 #SP500 #미국증시 #시황 #미국주식'}
+
+
+def shorts_text(kind: str, date: str, summary: str) -> dict:
+    """쇼츠·릴스 제목과 설명 {'title','youtube','reels'} (2026-12-23 차니 "제목도 구색 갖추자").
+
+    전에는 요약 문장 전체를 제목으로 넣어 95자에서 잘렸다. 앞에 오늘의 숫자, 뒤에 날짜·시장만 둔다.
+    숫자는 요약 문장에 있는 글자를 그대로 옮긴다 — 새로 계산하거나 해석을 붙이지 않는다."""
+    from datetime import date as _d
+    s, name = _plain(summary), {'kr': '한국 증시', 'daily': '미국 증시'}.get(kind, '증시')
+    try:
+        d = _d.fromisoformat(str(date)[:10])
+        day = f"{d.month}/{d.day}({'월화수목금토일'[d.weekday()]})"
+    except ValueError:
+        day = str(date)
+    turn = re.search(_IDX + r'[은는] 장중 ([+-]?\d+(?:\.\d+)?%)까지 (?:올랐|밀렸)다가 ([+-]?\d+(?:\.\d+)?%)로 마감', s)
+    idx = re.findall(_IDX + r' ([+-]?\d+(?:\.\d+)?%)', s.split('. ')[0])
+    if turn:
+        head = f'{turn[1]} 장중 {turn[2]} → {turn[3]} 마감'
+    elif idx:
+        head = ' · '.join(f"{n.replace('필라델피아 ', '')} {v}" for n, v in idx[:3])
+    else:
+        head = '마감 시황'
+    title, tags = f'{head} | {day} {name}', _TAGS.get(kind, '#시황 #주식')
+    from .models import Content
+    body = f"{s}\n\n오늘 수치의 원본 화면: {DASH}?src=shorts\n\n{CAVEAT}\n{Content.disclaimer}"
+    return dict(title=title, youtube=[f'{title} #Shorts', f'{body}\n\n{tags} #Shorts'], reels=[f'{title}\n\n{body}\n\n{tags}'])
+
+
 def _keyboard(ids):
     j = ','.join(str(i) for i in ids)
     return {'keyboard': [[{'text': f'✅ 발행 #{j}'}, {'text': f'🗑 버리기 #{j}'}]],
@@ -149,10 +179,10 @@ def draft_from_market(rec: dict, photos: list) -> list:
         import report_shorts as RS
         mp4 = _shorts(rec, lambda: report_album_photos_600(rec) or photos)
         vid = public_url(str(mp4))
-        title = f"{TITLE.get(c.kind, '시황')} {str(c.date)[5:].replace('-', '/')} — {_plain(((rec.get('facts') or {}).get('narrative') or {}).get('summary'))}"
-        desc = f"오늘 수치의 원본 화면: {DASH}?src=shorts\n\n{c.caveat}\n{c.disclaimer}"
+        tx = shorts_text(c.kind, c.date, ((rec.get('facts') or {}).get('narrative') or {}).get('summary'))
+        title = tx['title']
         from .models import Post
-        for plat, texts in (('reels', [title + '\n\n' + desc + '\n\n#주식 #시황 #쇼츠']), ('youtube', [title, desc])):
+        for plat, texts in (('reels', tx['reels']), ('youtube', tx['youtube'])):
             pid = queue.enqueue(c.slug, Post(plat, texts, [vid], note='쇼츠 1080x1920'))
             ids.append(pid)
             preview.append(f"<b>[{plat} #{pid}]</b> 쇼츠 · {tg_esc(title[:80])}")
@@ -189,7 +219,10 @@ def tg_esc(s):
 _CMD = re.compile(r'^(?:(✅ ?발행|🗑 ?버리기)|/(ok|no))\s*#?\s*([\d,\s]+)$')
 
 
-def handle_owner_text(chat, text: str) -> bool:
+LATE_S = 30 * 60
+
+
+def handle_owner_text(chat, text: str, age_s: float = 0) -> bool:
     """차니(OWNER_CHAT)의 '✅ 발행 #12,13' · '🗑 버리기 #12' · '/ok 12 13' · '/no 12'. 처리했으면 True."""
     if str(chat) != str(config.OWNER_CHAT):
         return False
@@ -214,6 +247,11 @@ def handle_owner_text(chat, text: str) -> bool:
     from . import queue
     from .cli import _publisher
     import tg
+    if ok and age_s > LATE_S:
+        # 2026-12-23 — 웹훅이 끊긴 동안 밀린 승인이 7시간 뒤 한꺼번에 처리돼 밤 11시에 게시됐다. 늦게 온 승인은 다시 묻는다.
+        tg.send_message(chat, f"⏰ 발행 승인이 {age_s / 3600:.1f}시간 늦게 도착해 아직 올리지 않았어요. 지금 올리려면 다시 눌러 주세요.",
+                        reply_markup=_keyboard(ids))
+        return True
     out = []
     for pid in ids:
         r = queue.get(pid)
@@ -232,7 +270,8 @@ def handle_owner_text(chat, text: str) -> bool:
         try:
             ext = _publisher(r['platform'])(pl['texts'], pl['images'])
             queue.set_status(pid, 'published', external_id=str(ext))
-            out.append(f"✅ #{pid} {r['platform']} 게시 {ext}")
+            link = f'https://www.youtube.com/shorts/{ext}' if r['platform'] == 'youtube' else ext
+            out.append(f"✅ #{pid} {r['platform']} 게시 {link}")
         except Exception as e:
             queue.set_status(pid, 'failed', error=str(e))
             out.append(f"❌ #{pid} {r['platform']} 실패: {str(e)[:200]}")
@@ -291,11 +330,10 @@ if __name__ == '__main__':   # python -m social.auto dry kr — 쇼츠 생성·�
             from .models import Post
             import tg
             n = (rec.get('facts') or {}).get('narrative') or {}
-            title = f"{TITLE.get(kind, '시황')} {str(rec.get('date'))[5:].replace('-', '/')} — {_plain(n.get('summary'))}"
-            desc = f"오늘 수치의 원본 화면: {DASH}?src=shorts\n\n{CAVEAT}"
+            txt = shorts_text(kind, rec.get('date'), n.get('summary'))
             slug = f"sihwang_{kind}_{rec.get('date')}"
             ids = [queue.enqueue(slug, Post(pl, tx, [url], note='쇼츠 1080x1920'))
-                   for pl, tx in (('reels', [title + '\n\n' + desc + '\n\n#주식 #시황 #쇼츠']), ('youtube', [title, desc]))]
+                   for pl, tx in (('reels', txt['reels']), ('youtube', txt['youtube']))]
             RS.send_video(config.OWNER_CHAT, mp4, f'쇼츠 초안 {ids} — 아래 버튼으로 발행')
             tg.send_message(config.OWNER_CHAT, f'🎬 쇼츠 초안 #{ids[0]} 릴스 · #{ids[1]} 유튜브', reply_markup=_keyboard(ids))
             print('쇼츠 초안', ids)
