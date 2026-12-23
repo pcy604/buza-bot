@@ -81,6 +81,18 @@ def _mark_jobs_run():
     _mark('last_job_run')
 
 
+def _event_payload() -> str:
+    """이번 실행을 깨운 client_payload(JSON 문자열). 없으면 ''.
+
+    러너가 이벤트 전체를 GITHUB_EVENT_PATH 파일로 준다. 워크플로 env 로 옮겨 담지 않는다."""
+    path = os.environ.get('GITHUB_EVENT_PATH', '')
+    if not path:
+        return ''
+    with open(path, encoding='utf-8') as f:
+        payload = json.load(f).get('client_payload')
+    return json.dumps(payload, ensure_ascii=False) if payload else ''
+
+
 def main():
     # 필수 시크릿 점검 (누락 시 로그에 명확히)
     req = ('TELEGRAM_TOKEN', 'GEMINI_KEY', 'SUPABASE_URL', 'SUPABASE_KEY')
@@ -97,11 +109,8 @@ def main():
     # 웹훅 경로: Cloudflare Worker가 텔레그램 업데이트를 client_payload로 실어
     # repository_dispatch를 쏘면, 크론을 기다리지 않고 즉시 이 분기로 들어온다.
     # (웹훅이 걸려 있으면 getUpdates는 409를 내므로 폴링을 하면 안 됨)
-    # 크론/수동 실행에서는 client_payload가 없어 toJSON이 문자열 "null"·"{}"을 준다.
-    # 그대로 truthy 검사를 하면 크론이 웹훅 분기로 잘못 들어가므로 걸러낸다.
-    payload = os.environ.get('TG_UPDATE', '').strip()
-    if payload in ('null', '{}', '""'):
-        payload = ''
+    # 크론/수동 실행에서는 client_payload가 없어 빈 문자열이 온다 → 아래 크론 분기로 간다.
+    payload = _event_payload()
     def _is_tick(pl):
         try:
             return bool(json.loads(pl).get('tick'))
