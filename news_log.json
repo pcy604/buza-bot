@@ -1,90 +1,5 @@
 [
  {
-  "at": "2026-12-14T19:00:48+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 15,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.8-flash",
-  "sec": 12.6,
-  "why": ""
- },
- {
-  "at": "2026-12-14T19:00:49+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 13,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 3499,
-  "fallback": false
- },
- {
-  "at": "2026-12-14T19:00:54+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 3.5,
-  "why": "단순 외국인 매매 동향 기사 외에 기업 가치나 사업에 영향을 미치는 주요 소식이 없습니다."
- },
- {
-  "at": "2026-12-14T19:00:55+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-14T23:01:11+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 5,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 38.0,
-  "why": "단순 시황 및 해킹 사태 관련 보안 투자 감축을 지적하는 기획·비판 보도 외에 투자 판단에 영향을 줄 핵심 경영 사건이 없습니다."
- },
- {
-  "at": "2026-12-14T23:01:12+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 5
- },
- {
-  "at": "2026-12-14T23:01:35+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 22.3,
-  "why": "타 종목(에이치브이엠) 관련 테마성 보도 외에 브이엠 관련 주요 소식 없음"
- },
- {
-  "at": "2026-12-14T23:01:36+00:00",
-  "ticker": "089970.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-15T07:11:05+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 12,
-  "result": "ok",
-  "digest": 4,
-  "model": "gemini-3.8-flash",
-  "sec": 29.4,
-  "why": ""
- },
- {
   "at": "2026-12-15T07:11:06+00:00",
   "ticker": "TSLA",
   "stage": "send",
@@ -1937,5 +1852,93 @@
   "result": "error",
   "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
   "sec": 302.9
+ },
+ {
+  "at": "2026-12-23T19:04:03+00:00",
+  "ticker": "SATL",
+  "events": 3,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 209.3
+ },
+ {
+  "at": "2026-12-23T19:04:21+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 17.0,
+  "why": "단순 주가 하락 및 시장 하락 종목 스크리너 관련 소식 외에 기업 실질 경영이나 실적 관련 주요 보도가 없습니다."
+ },
+ {
+  "at": "2026-12-23T19:04:21+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-23T19:07:51+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 16,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.6-flash",
+  "sec": 208.2,
+  "why": ""
+ },
+ {
+  "at": "2026-12-23T19:07:52+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 14,
+  "digest": 1,
+  "links_shown": 6,
+  "chars": 3373,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-23T19:08:30+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 37.5,
+  "why": "제시된 보도 모두 이미 알려진 주식매수선택권 부여 및 미국 대중 반도체 규제 관련 재탕 기사로, 새로 추가된 내용이 없습니다."
+ },
+ {
+  "at": "2026-12-23T19:08:32+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 3
+ },
+ {
+  "at": "2026-12-23T19:12:14+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 7,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.6-flash",
+  "sec": 220.5,
+  "why": ""
+ },
+ {
+  "at": "2026-12-23T19:12:15+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": false,
+  "lang": "ko",
+  "events": 2,
+  "digest": 2,
+  "links_shown": 2,
+  "chars": 1753,
+  "fallback": false
  }
 ]
