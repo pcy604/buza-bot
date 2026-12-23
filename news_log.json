@@ -1,22 +1,5 @@
 [
  {
-  "at": "2026-12-14T11:03:57+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 98.2,
-  "why": "단순 주가 등락 및 장중 수급 관련 기사 외에 주요 경영·사업상 소식이 없습니다."
- },
- {
-  "at": "2026-12-14T11:03:58+00:00",
-  "ticker": "089970.KQ",
-  "stage": "skip",
-  "events": 2
- },
- {
   "at": "2026-12-14T19:00:48+00:00",
   "ticker": "TSLA",
   "lang": "ko",
@@ -1938,5 +1921,21 @@
   "ticker": "036930.KQ",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-12-23T11:06:08+00:00",
+  "ticker": "SATL",
+  "events": 3,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 330.9
+ },
+ {
+  "at": "2026-12-23T11:11:13+00:00",
+  "ticker": "PFE",
+  "events": 5,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 302.9
  }
 ]
