@@ -1,98 +1,5 @@
 [
  {
-  "at": "2026-12-15T23:00:38+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 19,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 5.1,
-  "why": ""
- },
- {
-  "at": "2026-12-15T23:00:39+00:00",
-  "ticker": "PFE",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 8,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 3639,
-  "fallback": false
- },
- {
-  "at": "2026-12-16T07:12:30+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 111.3,
-  "why": "경영진 지분 증여 및 개별 내부자 지분 변동 공시 외에 유의미한 사업·실적 관련 뉴스가 없습니다."
- },
- {
-  "at": "2026-12-16T07:12:30+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-16T07:12:37+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 11,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 5.0,
-  "why": "EU 주행 보조 시스템 승인 관련 기사는 기보고 건이며, 그 외 애널리스트 의견 및 전직 임원의 타사 인사 등 유의미한 새 사건이 없음"
- },
- {
-  "at": "2026-12-16T07:12:37+00:00",
-  "ticker": "TSLA",
-  "stage": "skip",
-  "events": 11
- },
- {
-  "at": "2026-12-16T07:12:40+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 2.2,
-  "why": "외국인 순매수 순위 등 단순 수급 기사 외에 기업 가치나 사업에 영향을 주는 주요 소식이 없습니다."
- },
- {
-  "at": "2026-12-16T07:12:41+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-16T11:04:03+00:00",
-  "ticker": "373220.KS",
-  "events": 13,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 211.3
- },
- {
-  "at": "2026-12-16T11:08:15+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 10,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 251.5,
-  "why": "2027년 가이던스 및 ELREXFIO 임상 3상 결과는 이미 알린 내용이며, 나머지는 주가 등락·애널리스트 투자의견 등 제외 대상입니다."
- },
- {
   "at": "2026-12-16T11:08:16+00:00",
   "ticker": "PFE",
   "stage": "skip",
@@ -1939,5 +1846,90 @@
   "ticker": "PFE",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-24T19:59:04+00:00",
+  "ticker": "SATL",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 44.9,
+  "why": "더스틴 그리어 최고회계책임자(CAO) 선임 소식은 이미 공시 및 이전 브리핑을 통해 전달된 내용입니다."
+ },
+ {
+  "at": "2026-12-24T19:59:04+00:00",
+  "ticker": "SATL",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-24T19:59:40+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 35.2,
+  "why": "증권사(Wedbush)의 인듐 인화물 공급 과잉 가능성 지적 외에 회사의 실적이나 주요 경영상 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-24T19:59:40+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-24T20:01:39+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 9,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 117.3,
+  "why": "Cybercab 민간 인도 및 Cybertruck 단종 관련 보도는 이미 안내된 내용의 단순 반복이며, 신규 주요 경영·실적 발표는 없습니다."
+ },
+ {
+  "at": "2026-12-24T20:01:39+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 9
+ },
+ {
+  "at": "2026-12-24T20:02:02+00:00",
+  "ticker": "031980.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 22.1,
+  "why": "단순 기관 주간 순매수 집계 기사 외에 투자 판단에 유의미한 주요 경영 및 사업 관련 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-24T20:02:03+00:00",
+  "ticker": "031980.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-24T20:03:12+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 68.8,
+  "why": "제공된 기사는 이미 전달된 임직원 대상 50만 주 특별 주식 보상 소식으로, 새로운 사실이 없습니다."
+ },
+ {
+  "at": "2026-12-24T20:03:13+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 2
  }
 ]
