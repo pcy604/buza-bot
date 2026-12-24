@@ -91,7 +91,7 @@ def test_revenue_still_has_no_derived_q4(facts):
 
 
 def _kpi(label):
-    raw = {'qtr_series': S.quarterly_series(1, ['revenue', 'cfo'], limit=8)}
+    raw = {'qtr_series': S.quarterly_series(1, ['revenue', 'netinc', 'cfo'], limit=8)}
     return next((r for r in A._kpi_rows(raw) if r[0] == label), None)
 
 
@@ -110,3 +110,10 @@ def test_kpi_cash_flow_uses_same_quarter_as_revenue_after_10k(facts):
     """10-K 직후엔 매출 타일이 아직 3분기다 — 현금흐름만 4분기로 앞서가면 안 된다."""
     facts(**{REV: _quarters(2025, (1e8, 1e8, 1e8)), CFO: _ytd(2025, 100e6, 130e6, 220e6, 300e6)})
     assert _kpi('영업현금흐름')[1] == '$90.0M'
+
+
+def test_stale_revenue_tag_does_not_drag_cash_flow_back(facts):
+    """매출 태그를 갈아탄 회사(LITE·PFE)는 매출 계열이 옛 분기에서 끊긴다 — 순이익 분기를 따른다."""
+    facts(**{REV: _quarters(2025, (1e8,)), 'NetIncomeLoss': _quarters(2026, (1e7, 1e7, 1e7)),
+             CFO: _ytd(2025, 50e6, 80e6, 120e6) + _ytd(2026, 95e6, 130e6, 232e6)})
+    assert _kpi('영업현금흐름')[1] == '$102.0M'
