@@ -925,10 +925,16 @@ def _kpi_rows(raw):
     canslim.py의 growth_pct()가 이미 쓰는 (cur-prior)/|prior| 방식으로 통일 — 이건
     부호가 바뀌어도 "값이 늘었나 줄었나"를 항상 올바르게 반영한다."""
     labels = {'revenue': '매출', 'opinc': '영업이익', 'netinc': '순이익', 'cfo': '영업현금흐름', 'cash': '현금'}
+    # 현금흐름은 손익과 같은 분기여야 한다 — 그 분기 값이 없으면 다른 분기로 때우지 않고 뺀다.
+    # 매출만 보면 안 된다: 태그를 갈아탄 회사는 매출 계열이 옛 분기에서 끊긴다(LITE·PFE 실측).
+    pnl_end = max((max(s) for k in ('revenue', 'opinc', 'netinc')
+                   if (s := raw['qtr_series'].get(k))), default=None)
     rows = []
     for key, label in labels.items():
         series = raw['qtr_series'].get(key, {})
         ends = sorted(series)
+        if key == 'cfo' and pnl_end:
+            ends = [e for e in ends if e <= pnl_end] if pnl_end in series else []
         if not ends:
             continue
         cur = series[ends[-1]]

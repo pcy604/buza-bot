@@ -233,6 +233,8 @@ def _taxonomy_facts(cik: int, ttl_h=24):
     merged.update(f.get('us-gaap') or {})
     return merged
 DURATION_KEYS = {'revenue', 'cogs', 'rnd', 'sga', 'dep', 'opinc', 'netinc', 'cfo', 'capex', 'eps'}
+# 10-Q 가 현금흐름표 항목을 연초부터 누적(3·6·9개월)으로만 싣는 키 — 분기값은 빼서 구한다.
+YTD_KEYS = {'cfo', 'capex', 'dep'}
 
 
 def companyfacts(cik: int, ttl_h=24):
@@ -301,8 +303,37 @@ def annual_series(cik: int, keys=None, ttl_h=24):
     return out
 
 
+def _is_quarter(start: str, end: str) -> bool:
+    return 75 <= (dt.date.fromisoformat(end) - dt.date.fromisoformat(start)).days <= 100
+
+
+def _quarters_from_ytd(pts):
+    """누적 공시 → {분기말: (분기값, 제출일)}. 같은 회계연도의 누적끼리 뺀다(9개월 − 6개월).
+
+    중간 누적이 빠졌으면 그 분기는 비운다 — 두 분기를 한 분기처럼 싣지 않기 위해서다."""
+    latest = {}                       # 시작일 -> {종료일: (값, 제출일)}, 정정되면 나중 제출본
+    for p in pts:
+        st, end = p.get('start'), p.get('end')
+        if not st or not end:
+            continue
+        ends = latest.setdefault(st, {})
+        if end not in ends or p.get('filed', '') >= ends[end][1]:
+            ends[end] = (p['val'], p.get('filed', ''))
+    out = {}
+    for ends in latest.values():
+        order = sorted(ends)
+        for prev, end in zip(order, order[1:]):
+            if _is_quarter(prev, end):
+                val, filed = ends[end]
+                if end not in out or filed >= out[end][1]:
+                    out[end] = (val - ends[prev][0], filed)
+    return out
+
+
 def quarterly_series(cik: int, keys=None, limit=12, ttl_h=24):
     """분기 시계열 — 10-Q(≈90일) + 10-K에서 역산 불가한 4분기는 제외(중복·불일치 방지).
+    현금흐름 항목(YTD_KEYS)은 누적으로만 공시되므로 차감해 채운다(4분기 포함). 예전엔
+    ≈90일 값만 골라 1분기만 남았고, 3분기 리포트에 1분기 숫자가 실렸다(QLYS·IONQ).
     ttl_h: annual_series와 같은 이유로 노출(캐시 신선도, autogen.py는 0으로 호출)."""
     facts = _taxonomy_facts(cik, ttl_h=ttl_h)
     out = {}
@@ -320,14 +351,15 @@ def quarterly_series(cik: int, keys=None, limit=12, ttl_h=24):
                     st = p.get('start')
                     if not st:
                         continue
-                    days = (dt.date.fromisoformat(end) - dt.date.fromisoformat(st)).days
-                    if not (75 <= days <= 100):
+                    if not _is_quarter(st, end):
                         continue
                 elif p.get('form') not in ('10-Q', '10-K', '20-F'):
                     continue
                 prev = byend.get(end)
                 if prev is None or p.get('filed', '') >= prev[1]:
                     byend[end] = (p['val'], p.get('filed', ''))
+            if key in YTD_KEYS:       # 분기값을 직접 공시했으면 그쪽이 우선
+                byend = {**_quarters_from_ytd(pts), **byend}
             if byend:
                 items = sorted(byend.items())[-limit:]
                 out[key] = {e: v for e, (v, _) in items}
