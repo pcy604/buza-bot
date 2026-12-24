@@ -1,21 +1,5 @@
 [
  {
-  "date": "2026-10-17",
-  "blocked": {
-   "ABCL": "AS_OF",
-   "AGL": "AS_OF",
-   "CRWV": "AS_OF",
-   "LMB": "AS_OF",
-   "PLTR": "AS_OF",
-   "QLYS": "AS_OF"
-  },
-  "yt": {
-   "n24": 3,
-   "ok24": 3,
-   "errs": {}
-  }
- },
- {
   "date": "2026-10-18",
   "blocked": {
    "ABCL": "AS_OF",
@@ -823,6 +807,16 @@
    "samples": [
     "Xg3Gzysp6ZU: 403 PERMISSION_DENIED. {'error': {'code': 403, 'message': 'The caller does not have permission', 'status': 'PERMISSION_D"
    ]
+  }
+ },
+ {
+  "date": "2026-12-24",
+  "blocked": {},
+  "yt": {
+   "n24": 2,
+   "ok24": 2,
+   "errs": {},
+   "samples": []
   }
  }
 ]

@@ -1,62 +1,5 @@
 [
  {
-  "at": "2026-12-16T11:08:16+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 10
- },
- {
-  "at": "2026-12-16T11:08:40+00:00",
-  "ticker": "LLY",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 23.6,
-  "why": "실적 발표 관련 옵션 변동성 분석 및 주식 분할 전망 칼럼 외에 실질적인 신규 기업 사건이 없음"
- },
- {
-  "at": "2026-12-16T11:08:40+00:00",
-  "ticker": "LLY",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-16T19:00:38+00:00",
-  "ticker": "SATL",
-  "lang": "ko",
-  "events": 1,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 5.6,
-  "why": ""
- },
- {
-  "at": "2026-12-16T19:00:39+00:00",
-  "ticker": "SATL",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 0,
-  "digest": 1,
-  "links_shown": 0,
-  "chars": 671,
-  "fallback": false
- },
- {
-  "at": "2026-12-16T19:01:13+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 2,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 33.0,
-  "why": ""
- },
- {
   "at": "2026-12-16T19:01:13+00:00",
   "ticker": "AXTI",
   "stage": "send",
@@ -1931,5 +1874,62 @@
   "ticker": "036930.KQ",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-12-24T23:03:46+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 6,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.6-flash",
+  "sec": 184.3,
+  "why": ""
+ },
+ {
+  "at": "2026-12-24T23:03:49+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 4,
+  "digest": 1,
+  "links_shown": 4,
+  "chars": 1831,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-24T23:04:11+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 20.9,
+  "why": "이미 알린 HitGen과의 다중 타깃 연구 협력 체결 건 외에 새로운 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-24T23:04:11+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-24T23:06:05+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 113.1,
+  "why": "특정 전문가의 시장 전망 및 선호 종목 언급 외에 주가에 영향을 줄 만한 기업 핵심 소식 없음"
+ },
+ {
+  "at": "2026-12-24T23:06:05+00:00",
+  "ticker": "LLY",
+  "stage": "skip",
+  "events": 1
  }
 ]
