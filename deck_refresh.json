@@ -64,9 +64,9 @@
   "last_ok": "2026-12-23T20:41:20.719501+00:00"
  },
  "PLUG": {
-  "last_try": "2026-12-01T19:24:40.633604+00:00",
+  "last_try": "2026-12-24T11:16:37.903677+00:00",
   "fails": 0,
-  "last_ok": "2026-12-01T19:24:40.633613+00:00",
+  "last_ok": "2026-12-24T11:16:37.903686+00:00",
   "last_error": "ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
  },
  "WDAY": {

@@ -1,51 +1,5 @@
 [
  {
-  "at": "2026-12-15T19:08:07+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 4,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.6-flash",
-  "sec": 52.4,
-  "why": ""
- },
- {
-  "at": "2026-12-15T19:08:08+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 2,
-  "digest": 2,
-  "links_shown": 2,
-  "chars": 1551,
-  "fallback": false
- },
- {
-  "at": "2026-12-15T19:11:12+00:00",
-  "ticker": "089970.KQ",
-  "lang": "ko",
-  "events": 3,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 182.4,
-  "why": ""
- },
- {
-  "at": "2026-12-15T19:11:13+00:00",
-  "ticker": "089970.KQ",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 2,
-  "digest": 1,
-  "links_shown": 2,
-  "chars": 1126,
-  "fallback": false
- },
- {
   "at": "2026-12-15T23:00:38+00:00",
   "ticker": "PFE",
   "lang": "ko",
@@ -1945,5 +1899,45 @@
   "links_shown": 3,
   "chars": 1502,
   "fallback": false
+ },
+ {
+  "at": "2026-12-24T11:02:19+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 12,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 96.1,
+  "why": ""
+ },
+ {
+  "at": "2026-12-24T11:02:20+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 10,
+  "digest": 1,
+  "links_shown": 6,
+  "chars": 2680,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-24T11:07:09+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 287.7,
+  "why": "보도된 HitGen과의 연구 협력 체결 소식은 이미 전달된 내용으로 신규 사실이 없습니다."
+ },
+ {
+  "at": "2026-12-24T11:07:09+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 1
  }
 ]
