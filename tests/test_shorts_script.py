@@ -230,7 +230,9 @@ def test_us_and_kr_have_identical_cut_structure():
     us = SC.build(us_facts())
     assert [c.key for c in kr.cuts] == [c.key for c in us.cuts] == \
         ['hook', 'breadth', 'hilo', 'leaders', 'rule'], ([c.key for c in us.cuts])
-    assert [c.title for c in kr.cuts] == [c.title for c in us.cuts]
+    assert [c.title for c in kr.cuts][:3] == [c.title for c in us.cuts][:3]
+    # ④⑤ 는 제목이 다르다(2026-12-24) — 한국 실전 종목·매수 판정을 미국판에 싣지 않는다
+    assert [c.title for c in us.cuts][3:] == ['신고가와 대형주', '시장 위치와 내일']
     assert [c.viz['type'] for c in kr.cuts] == ['heat', 'multi', 'secmovers', 'newhigh', 'gauge']
     # 컷2 만 다르다 — 미국은 30일 로그가 아직 짧아 분포 막대로 떨어진다(의도된 단계적 저하)
     assert [c.viz['type'] for c in us.cuts] == ['heat', 'stack', 'secmovers', 'newhigh', 'gauge']

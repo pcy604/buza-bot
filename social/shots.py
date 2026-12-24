@@ -156,6 +156,19 @@ NO_CROP = {'trend_kr', 'week52', 'flow', 'breadth', 'sector'}
 #   → 지금은 **자르지 않는 쪽**을 택한다: 들어갈 만큼만 넣는다.
 
 
+def other_day(fa: dict, seen: dict) -> bool:
+    """화면의 업종 1위·상승 1위가 이 판과 다르면 사이트가 **다른 판**을 보여 주는 것이다 (2026-12-24).
+
+    12-23 미국판은 화면(전날)의 '비철금속 +6.1%' 를 이 판의 업종 표 첫 줄에 끼워 넣었다."""
+    for key, now in (('sector_up', (fa.get('sectors_up') or [[None]])[0][0]),
+                     ('gainer', (fa.get('gainers') or [{}])[0].get('name'))):
+        got = (seen or {}).get(key)
+        if got and got[0] and now and got[0] != now:
+            print(f'::warning::사이트 화면이 이 판과 다르다({key}: 화면 {got[0]} · 이 판 {now}) — 캡처를 쓰지 않는다', flush=True)
+            return True
+    return False
+
+
 def reconcile(fa: dict, seen: dict) -> dict:
     """대본 재료를 **화면에서 읽은 값**으로 덮는다 (2026-12-02 차니 1).
 

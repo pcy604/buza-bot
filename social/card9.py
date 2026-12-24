@@ -502,7 +502,7 @@ def _basis_chip(basis: str = '') -> str:
     return f'금요일({t[5:]})' if w == '금' else f'{t[5:]}({w}) 종가'
 
 
-def _gauge(rows: list, lbl: str = '5주선', basis: str = '') -> str:
+def _gauge(rows: list, lbl: str = '5주선', basis: str = '', us: bool = False) -> str:
     """오늘 종가와 주봉 기준선 거리 + **확정 판정**.
 
     2026-12-01 #31: 제목은 '부분 허용'인데 막대는 둘 다 초록이었다. 막대는 *오늘* 거리이고
@@ -512,8 +512,9 @@ def _gauge(rows: list, lbl: str = '5주선', basis: str = '') -> str:
     rs = [r for r in (rows or []) if r.get('gap') is not None]
     if not rs:
         return ''
-    mx = max(abs(r['gap']) for r in rs) or 1
-    out = [f"<div class='gauge'>막대 = 오늘 {_esc(lbl)} 거리 · 칩 = {_esc(_basis_chip(basis))} 판정</div>"]
+    mx = max([abs(r['gap']) for r in rs] + ([5.0] if us else [])) or 1   # 미국은 줄이 하나 — ±5% 고정 눈금(-0.1% 가 꽉 차 보였다)
+    out = [f"<div class='gauge'>막대 = {_esc(lbl)}까지 거리 · 참고 지표(미국은 실전 매매 없음)</div>" if us else
+           f"<div class='gauge'>막대 = 오늘 {_esc(lbl)} 거리 · 칩 = {_esc(_basis_chip(basis))} 판정</div>"]
     for i, r in enumerate(rs):
         g = float(r['gap'])
         cls = 'up' if g >= 0 else 'dn'
@@ -524,7 +525,7 @@ def _gauge(rows: list, lbl: str = '5주선', basis: str = '') -> str:
         last = r.get('last')
         amt = f" {last:,.0f}" if isinstance(last, (int, float)) else ''
         chip = (f"<em class='jg {'ok' if ok else 'no'}'>"
-                f"{'매수 가능' if ok else '매수 중지'}{amt}</em>")
+                f"{('종가' if us else '매수 가능' if ok else '매수 중지')}{amt}</em>")
         out.append(f"<div class='row {cls}' data-fit='gauge' style='animation-delay:{0.05 * i + .08:.2f}s'>"
                    f"<div class='nm'>{_esc(r.get('lab'))}{chip}</div>"
                    f"<div class='track'><span class='zero' style='left:50%'></span>"
@@ -654,7 +655,15 @@ HEAT_SHORT = {'LG에너지솔루션': 'LG엔솔', '삼성바이오로직스': '�
 
 def _heat_em(nm: str) -> float:
     """이름의 가로 폭(em). 한글은 글자 폭이 거의 1em 이다 — 0.6em 으로 잡아 칸이 넘쳤다(2026-11-30)."""
-    return sum(0.98 if '가' <= ch <= '힣' else 0.56 for ch in nm) or 1.0
+    #   영문 대문자는 0.56em 보다 넓다 — WMT·GOOG·XOM 이 칸 밖으로 잘렸다(2026-12-24)
+    return sum(0.98 if '가' <= ch <= '힣' else 0.92 if ch in 'MW' else 0.82 if ch in 'GOQ' else 0.74 if 'A' <= ch <= 'Z' else 0.56 for ch in nm) or 1.0
+
+
+def _heat_pct(ret: float, fs: int, cw: float, lo: int) -> str:
+    """칸 안의 등락률 — 폭에 맞춰 줄이고, 그래도 안 들어가면 뺀다(잘린 숫자는 틀린 숫자다)."""
+    t = f'{ret:+.1f}%'
+    px = min(max(int(fs * .72), lo), int((cw - 8) / (0.62 * len(t))))
+    return f"<s style='font-size:{px}px'>{t}</s>" if px >= 18 else ''
 
 
 def _heat_fit(nm: str, cw: float, ch: float) -> tuple:
@@ -729,7 +738,7 @@ def _heatmap(rows: list, w: int = HEAT_SLOT_W, h: int = HEAT_SLOT_H) -> str:
                 cls = " class='w'" if lines > 1 else ''
                 txt = f"<b{cls} style='font-size:{tfs}px'>{_esc(nm)}</b>"
                 if t['h'] > tfs * (lines + 2.0):      # 둘째 줄은 넉넉할 때만 — 잘릴 바엔 뺀다
-                    txt += f"<s style='font-size:{max(int(tfs * .72), 22)}px'>{d['ret']:+.1f}%</s>"
+                    txt += _heat_pct(d['ret'], tfs, t['w'] - 4, 22)
             ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.80)'
             out.append(f"<i style='left:{(HEAT_PAD + t['x']) / bw * 100:.2f}%;"
                        f"top:{(HEAT_PAD + hh + t['y']) / bh * 100:.2f}%;"
@@ -757,7 +766,7 @@ def _heat_flat(rows: list, w: int, h: int) -> str:
             cls = " class='w'" if lines > 1 else ''
             txt = f"<b{cls} style='font-size:{fs}px'>{_esc(nm)}</b>"
             if c['h'] > fs * (lines + 1.5):
-                txt += f"<s style='font-size:{max(int(fs * .72), 24)}px'>{d['ret']:+.1f}%</s>"
+                txt += _heat_pct(d['ret'], fs, c['w'], 24)
         ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.78)'
         out.append(f"<i style='left:{c['x'] / w * 100:.2f}%;top:{c['y'] / h * 100:.2f}%;"
                    f"width:{max(c['w'] - 3, 1) / w * 100:.2f}%;height:{max(c['h'] - 3, 1) / h * 100:.2f}%;"
@@ -1365,12 +1374,38 @@ def _secboxes(v):
             parts.append(f"<div class='box'><h3>{title} <span>(산업분류 · 시총가중)</span></h3>{_rows(items)}</div>")
     return parts
 
+def _near_rank(tag) -> str:
+    """'거래대금 755위' 는 정보가 아니다 — 100위 안만 적는다(2026-12-24)."""
+    m = re.match(r'거래대금 (\d+)위', str(tag or ''))
+    return '' if m and int(m[1]) > 100 else str(tag or '')
+
+
+def _vix(v):
+    """변동성지수 — 최근 60거래일 꺾은선. 축은 다른 두 그림과 같은 모양."""
+    pts = [float(x) for x in v.get('points') or []]
+    if len(pts) < 2:
+        return ''
+    lo, hi = min(pts), max(pts); W_, H_, pad, gut = 864, 192, 14, 92
+    X = lambda i: gut + i * (W_ - gut - pad) / (len(pts) - 1)
+    Y = lambda p: H_ - pad - (p - lo) / ((hi - lo) or 1) * (H_ - 2 * pad)
+    grid = ''.join(f"<line x1='{gut}' y1='{Y(t):.1f}' x2='{W_ - pad}' y2='{Y(t):.1f}' stroke='var(--line)' stroke-width='3'/>"
+                   f"<text x='{gut - 12}' text-anchor='end' y='{Y(t) + 9:.1f}' font-size='27' font-weight='700' fill='var(--ink3)'>{t:.0f}</text>"
+                   for t in (lo, (lo + hi) / 2, hi))
+    line = ' '.join(f'{X(i):.1f},{Y(p):.1f}' for i, p in enumerate(pts))
+    d = f" ({v['d1']:+.1f}%)" if v.get('d1') is not None else ''
+    return (f"<div class='hilo' data-fit='vix'><div class='hl-head'><span class='hl-title'>변동성지수 VIX "
+            f"<span style='font-size:27px;color:var(--ink3);font-weight:500'>(최근 {len(pts)}거래일)</span></span>"
+            f"<span class='hl-legend'><b style='color:#0057D9'><i style='background:#0057D9'></i>{v.get('last') or pts[-1]:.1f}{d}</b></span></div>"
+            f"<svg class='linechart' viewBox='0 0 {W_} {H_}' height='{H_}'>{grid}"
+            f"<polyline points='{line}' fill='none' stroke='#0057D9' stroke-width='6' stroke-linejoin='round' stroke-linecap='round'/></svg></div>")
+
+
 def _secmovers(v):
     parts=_secboxes(v)
     cap='(시총 $3억+)' if v.get('kind')!='kr' else '(시총 1,000억+)'
     for title,items in (('상승 상위',v.get('gainers') or []),('하락 상위',v.get('losers') or [])):
         if items:
-            rows=[(x['name'],x.get('tag') or '',x.get('ret')) for x in items[:4]]
+            rows=[(x['name'],_near_rank(x.get('tag')),x.get('ret')) for x in items[:4]]
             parts.append(f"<div class='box'><h3>{title} <span>{cap}</span></h3>{_rows(rows)}</div>")
     return "<div class='multi compact'>" + ''.join(parts) + "</div>"
 
@@ -1380,6 +1415,9 @@ def _newhigh(v):
     if nh:
         rows=[(x['name'],'',x.get('ret')) for x in nh[:8]]
         parts.append(f"<div class='box'><h3>52주 신고가 {v.get('new_high_n') or len(nh)}종 <span>/ {_esc(v.get('universe') or '')}종</span></h3>{_rows(rows)}</div>")
+    mega=v.get('megacaps') or []
+    if mega:
+        parts.append(f"<div class='box'><h3>대형주 <span>(시총 상위 · 하루 등락)</span></h3>{_rows([(x['name'],'',x['ret']) for x in mega[:10]])}</div>")
     pos=v.get('positions') or []
     if pos:
         def _pct(x):
@@ -1461,7 +1499,7 @@ def _viz(v: dict) -> str:
         return _bars(v.get('items'), v.get('unit', '%'))
     if t == 'gauge':
         # basis(확정 기준일)를 넘긴다 — 2026-12-07 까지 빠져 있어 제목이 '금요일 종가 확정' 까지만 나갔다
-        return _gauge(v.get('rows'), v.get('lbl', '5주선'), v.get('basis') or '') + _statcard(v.get('stat')) + _morebox()
+        return _gauge(v.get('rows'), v.get('lbl', '5주선'), v.get('basis') or '', bool(v.get('us'))) + _statcard(v.get('stat')) + _morebox()
     if t == 'heat':
         # 라벨 글꼴 계산도 실제 B안 슬롯 크기로 한다 — 옛 864×700 으로 계산하면
         # 커진 칸에서도 글자만 옛 크기로 남는다. script 가 넘기는 h(660)는 옛 슬롯 값이라 무시한다.
@@ -1474,6 +1512,8 @@ def _viz(v: dict) -> str:
         return _flowsec(v)
     if t == 'movers':
         return _movers(v)
+    if t == 'vix':
+        return _vix(v)
     if t == 'flowchart':
         return _flowchart(v.get('rows'), v.get('domain'))
     if t == 'secmovers':

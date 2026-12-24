@@ -300,6 +300,8 @@ def build(kind: str = 'kr', out_dir: Path | None = None, tts: bool | None = None
     shots = SHOTS.grab(list(SHOTS.CUT_SHOT), out_dir / 'shots',
                        'US' if (fa.get('kind') or kind) == 'daily' else 'KR', seen=seen,
                        regime=str(fa.get('regime') or ''))
+    if SHOTS.other_day(fa, seen):       # 사이트가 아직 다른 판을 보여 준다 — 섞지 말고 전부 이 판의 자료로 그린다
+        shots, seen = {}, {}
     fa = SHOTS.reconcile(fa, seen)
 
     s = SC.build(fa, kind=kind)

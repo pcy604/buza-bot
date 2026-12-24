@@ -430,7 +430,10 @@ def test_us_rule_cut_never_names_a_korean_index():
     for bad in ('코스피', '코스닥'):
         assert bad not in c.say and bad not in c.note, f'미국판에 {bad}: {c.say} | {c.note}'
     assert 'S&P500' in tomorrow_point(fa)
-    assert '매수 후보 1종' in c.note, c.note       # 미국 sleeve 를 세야 한다
+    # 2026-12-24 — 미국은 실전 매매가 없다: 매수 판정·후보 수 대신 200일선 위치만
+    for bad in ('매수', '중지', '후보'):
+        assert bad not in c.say and bad not in c.note and bad not in c.big, (c.say, c.note, c.big)
+    assert '200일선 아래' in c.say and '7,354' in c.note, (c.say, c.note)
 
 
 def test_kr_rule_cut_uses_the_korean_check_line():

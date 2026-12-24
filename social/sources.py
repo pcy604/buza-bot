@@ -370,6 +370,15 @@ def gate(plan: dict, rec_facts: dict, kind: str = 'kr') -> dict:
         rows.append(dict(lab=lab, last=last, ma=ma, date=x.get('date'),
                          rule_ok=bool(last is not None and ma is not None and last > ma),
                          live_on=g5.get('live_on'), live_gap=g5.get('live_gap')))
+    basis = (plan or {}).get('price_basis')
+    if kind == 'daily' and rows:
+        # 2026-12-24 — 미국은 실전 매매가 없다. 계획표의 지난주 값 대신 **이 판의 종가**와 200일선으로 위치만 말한다.
+        x = _ix(rec_facts, rows[0]['lab'])
+        if x.get('close') and x.get('ma200'):
+            up = x['close'] > x['ma200']
+            rows[0].update(last=x['close'], ma=x['ma200'], date=x.get('date'), rule_ok=up, live_on=up,
+                           live_gap=round((x['close'] / x['ma200'] - 1) * 100, 2))
+            basis = x.get('date') or basis
     n_ok = sum(r['rule_ok'] for r in rows)
     if not rows:
         head, tone, state = '판정 불가', 'k', 'unknown'
@@ -381,7 +390,7 @@ def gate(plan: dict, rec_facts: dict, kind: str = 'kr') -> dict:
         head, tone, state = '부분 허용', 'y', 'partial'
     live_ok = [r for r in rows if r.get('live_on')]
     return dict(rows=rows, head=head, tone=tone, state=state, n_ok=n_ok, n=len(rows),
-                made=(plan or {}).get('made'), basis=(plan or {}).get('price_basis'),
+                made=(plan or {}).get('made'), basis=basis,
                 live_on=[r['lab'] for r in live_ok], flipped=bool(live_ok) and n_ok == 0,
                 lbl=((((plan or {}).get('index') or {}).get(GATE_IX.get(kind, GATE_IX['kr'])[0][0])
                       or {}).get('lbl') or ('200일선' if kind == 'daily' else '5주선')))
@@ -513,6 +522,19 @@ def _breadth_rates(snap_b: dict, up: int, dn: int, fl: int, uni: int) -> dict:
         return dict(rate=None, down_rate=None, flat_rate=None,
                     denom_txt=None, rate_fixed=True)
     return dict(calc, denom_txt=f'{denom:,}종 전체(보합 포함)', rate_fixed=True)
+
+
+def us_stale(rec: dict) -> str:
+    """미국판을 만들면 안 되는 이유(없으면 '') — 2026-12-23 판이 전날까지의 1주 수익률을 '오늘' 로 내보냈다."""
+    if (rec or {}).get('kind') != 'daily':
+        return ''
+    f = rec.get('facts') or {}
+    ik = f.get('internals_us') or (f.get('internals') or {}).get('US') or {}
+    if ik.get('basis') == 'w1' or (ik.get('asof') and str(ik['asof'])[:10] != str(rec.get('date'))[:10]):
+        return f"미국 종목 자료가 하루 기준이 아닙니다(자료 {ik.get('asof')} · 시황 {rec.get('date')})"
+    if any(_ix(f, n).get('d1') is None for n in ('S&P500', '나스닥')):
+        return '미국 지수의 전날 종가가 비어 하루 등락을 낼 수 없습니다'
+    return ''
 
 
 def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -> dict:

@@ -45,9 +45,12 @@ def _shorts(rec, photos_fn):
     """
     import tempfile
     from pathlib import Path
+    from . import sources as SRC
+    why = SRC.us_stale(rec)
+    if why:
+        raise RuntimeError(f'{why} — 틀린 숫자가 나갈 수 있어 영상을 만들지 않았습니다')
     try:
         from . import render as RD
-        from . import sources as SRC
         kind = rec.get('kind') or 'kr'
         fa = SRC.facts(kind, raw=SRC.load_any(kind, rec))
         out = RD.build(kind, Path(tempfile.mkdtemp()), facts=fa)
