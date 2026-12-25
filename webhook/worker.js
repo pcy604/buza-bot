@@ -122,6 +122,8 @@ function plan(now) {
     { at: '21:40', days: [5], wf: 'rs-refresh.yml' },    // KST 토 06:40 — 금요일 종가 RS
     { at: '03:10', days: [6], wf: 'rs-refresh.yml' },    // KST 토 12:10 — 예비(이미 됐으면 바로 끝난다)
     { at: '09:25', days: [6], wf: 'live-plan.yml' },     // KST 토 18:25 — 다음 주 계획표(하루 한 번만)
+    // 2026-12-25 — 주문 봇이 오늘 돌았는지 확인. GitHub 예약은 평균 6시간 밀려 장이 끝난 뒤(15시대)에야 경보가 왔다.
+    { at: '00:25', days: WEEKDAY, wf: 'live-heartbeat.yml' },   // KST 09:25 — 08:40·09:10 실행 직후
   ];
 }
 

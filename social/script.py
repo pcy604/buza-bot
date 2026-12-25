@@ -862,6 +862,7 @@ def cut_rule(fa: dict) -> Cut:
                                                  last=r.get('last')) for r in rows],
                         lbl=lbl, basis=g.get('basis'), creed=creed_lines(fa),
                         stat=dict(avg_ret=(fa.get('live') or {}).get('avg_ret_pct'),
+                                  ytd=(fa.get('live') or {}).get('ytd'),
                                   asof=(fa.get('live') or {}).get('asof'),
                                   since=(((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('since'),
                                   n=(((fa.get('live') or {}).get('sleeves') or {}).get('KR') or {}).get('n'),

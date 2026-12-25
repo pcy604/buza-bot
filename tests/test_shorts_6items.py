@@ -49,7 +49,7 @@ def test_page5_record_morebox_and_handle_once():
                          win_n=5, worst_peak=-14.6, series=None, cash_pct=None))
     h = C9.html(_cut(viz, key='rule'), 5, 5, '2026-12-18')
     assert '자동매매 기록' in h and '2026-12-08 기준' in h
-    assert 'STOCK DASHBOARD에서 더 보기' in h
+    assert 'STOCK STUDIAN에서 더 보기' in h
     for f in ('히트맵 · 시장 체력', '종목 발굴 · 분석', '내 포트폴리오', 'BUZA ALARM BOT'):
         assert f in h
     assert h.count('@stock_studian') == 1
@@ -58,3 +58,13 @@ def test_page5_record_morebox_and_handle_once():
 
 def test_cta_say_matches_page5():
     assert '프로필 링크' in SC.CTA and '무료' in SC.CTA
+
+
+def test_page5_headline_is_the_account_return_not_the_open_positions_average():
+    """2026-12-25 — 지금 든 종목 평균(+1.5%)이 '자동매매 기록' 큰 숫자로 나갔다. 계좌 성적은 -1.8%였다."""
+    st = dict(avg_ret=1.49, asof='2026-12-24', since='2026-11-03', n=9, win_n=4,
+              ytd=dict(pct=-1.77, basis='since', base_date='2026-12-07', asof='2026-12-24', points=4))
+    h = C9._statcard(st)
+    assert "statbig dn'>-1.8%" in h and '기록 시작 이후 계좌 수익률' in h and '2026-12-07 → 2026-12-24' in h
+    assert '지금 든 종목 평균 +1.5%' in h and '2026-11-03' not in h
+    assert '판 종목 제외' in C9._statcard(dict(st, ytd=None))

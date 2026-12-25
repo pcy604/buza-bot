@@ -1467,15 +1467,24 @@ def _benchchart(series):
 
 def _statcard(st):
     if not st or st.get('avg_ret') is None: return ''
-    avg=st['avg_ret']; cls='up' if avg>=0 else 'dn'
+    # 2026-12-25 — 큰 숫자가 '지금 든 종목의 평균'(+1.5%)인데 '자동매매 기록 · 11-03 → 12-25' 아래 놓여 있었다. 판 종목의
+    #   손실이 빠진 값이라 계좌 성적(시간가중 -1.8%)과 부호까지 달랐다. 계좌 성적이 있으면 그것을 크게 쓴다.
+    y=st.get('ytd') or {}
+    acct=y.get('pct') is not None
+    avg=y['pct'] if acct else st['avg_ret']; cls='up' if avg>=0 else 'dn'
     meta=[]
-    if st.get('since') and st.get('asof'): meta.append(f"{st['since']} → {st['asof']}")
+    if acct:
+        meta.append(f"{y.get('base_date')} → {y.get('asof')}")
+        meta.append(f"지금 든 종목 평균 {st['avg_ret']:+.1f}%")
+    elif st.get('since') and st.get('asof'): meta.append(f"{st['since']} → {st['asof']}")
     ser=[r for r in (st.get('series') or []) if r and len(r)>=3 and r[1] is not None and r[2] is not None]
     if ser: meta.append(f"벤치마크 대비 {float(ser[-1][1])-float(ser[-1][2]):+.1f}%p")
     if st.get('n'): meta.append(f"보유 {st['n']}종 · 상승 {st.get('win_n','-')}종")
     if st.get('cash_pct') is not None: meta.append(f"현금 비중 {float(st['cash_pct']):.0f}%")
     if st.get('worst_peak') is not None: meta.append(f"고점 대비 최대 {st['worst_peak']:.1f}%")
-    basis=f"({st['asof']} 기준 · 평균 수익률)" if st.get('asof') else "(실전 기록 · 평균 수익률)"
+    what=('올해 계좌 수익률' if y.get('basis')=='ytd' else '기록 시작 이후 계좌 수익률') if acct else '지금 든 종목 평균 · 판 종목 제외'
+    asof=y.get('asof') if acct else st.get('asof')
+    basis=f"({asof} 기준 · {what})" if asof else f"({what})"
     return (f"<div class='statcard' data-fit='statcard'><h3>자동매매 기록 <span>{_esc(basis)}</span></h3>"
             f"<div class='statgrid'><div class='statbig {cls}'>{avg:+.1f}%</div>"
             f"<div class='statmeta'>{'<br>'.join(_esc(m) for m in meta)}</div></div>{_benchchart(st.get('series'))}</div>")
@@ -1485,7 +1494,7 @@ def _morebox() -> str:
     """5페이지 홍보 박스 — 기능 이름은 종합 탭 박스 이름 그대로, 핸들은 여기 한 번만(2026-12-18)."""
     feats=('히트맵 · 시장 체력','종목 발굴 · 분석','내 포트폴리오','BUZA ALARM BOT')
     chips=''.join(f"<span>{_esc(f)}</span>" for f in feats)
-    return (f"<div class='morebox' data-fit='morebox'><h3>STOCK DASHBOARD에서 더 보기</h3>"
+    return (f"<div class='morebox' data-fit='morebox'><h3>STOCK STUDIAN에서 더 보기</h3>"
             f"<div class='moregrid'>{chips}</div>"
             f"<div class='more-cta'>프로필 링크에서 확인하세요 <b>{_esc(SITE)}</b></div></div>")
 

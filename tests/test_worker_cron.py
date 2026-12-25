@@ -43,6 +43,10 @@ def test_plan_once_a_week_after_rs(week):
     assert _wf(week, "rs-refresh.yml") == ["2026-12-25T21:40", "2026-12-26T03:10"]     # KST 토 06:40·12:10
 
 
+def test_order_bot_check_right_after_the_open(week):
+    assert _wf(week, "live-heartbeat.yml") == [f"2026-12-{d}T00:25" for d in range(21, 26)]   # KST 평일 09:25
+
+
 def test_site_heal_every_15_min(week):
     t = _wf(week, "site-heal.yml")
     assert len(t) == 7 * 24 * 4 and {x[-2:] for x in t} == {"05", "20", "35", "50"}
