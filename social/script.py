@@ -830,6 +830,8 @@ def cut_rule(fa: dict) -> Cut:
     on = [r['lab'] for r in rows if r['rule_ok']]
     if g['state'] == 'open':
         p = '신규 매수가 열려 있습니다.'
+    elif g['state'] == 'paused':
+        p = '자동매매는 지금 신규 매수를 쉽니다.'
     elif g['state'] == 'closed':
         p = '신규 매수가 막혀 있습니다.'
     elif g['state'] == 'partial':
@@ -847,7 +849,7 @@ def cut_rule(fa: dict) -> Cut:
     avg5 = (fa.get('live') or {}).get('avg_ret_pct')
     say = (p + ' ' + CTA).strip()  # 평균은 스탯 카드에 있다 — 말로 반복하지 않는다
     return Cut('rule', '내 규칙과 내일', say,
-               big={'open': '매수 가능', 'closed': '매수 중지', 'partial': '일부만 허용'}.get(g['state'], '판정 불가'),
+               big={'open': '매수 가능', 'closed': '매수 중지', 'paused': '매수 쉬는 중', 'partial': '일부만 허용'}.get(g['state'], '판정 불가'),
                #  2026-12-16 #4 — '금요일' 을 글자로 박아 두고 날짜만 갈아 끼우던 자리.
                #  12-14(월) 이 '금요일 종가 확정' 으로 나갔다. 요일은 SRC.basis_label 이 읽는다.
                big_label=((f"주봉 {lbl}(최근 5주 평균선) · {SRC.basis_label(_bs)}" if fa.get('kind') == 'kr'
@@ -860,7 +862,7 @@ def cut_rule(fa: dict) -> Cut:
                            f"매수 후보 {buys}종" if buys else ''], limit=52),
                viz=dict(type='gauge', rows=[dict(lab=r['lab'], gap=r.get('live_gap'), ok=r['rule_ok'],
                                                  last=r.get('last')) for r in rows],
-                        lbl=lbl, basis=g.get('basis'), creed=creed_lines(fa),
+                        paused=g['state'] == 'paused', lbl=lbl, basis=g.get('basis'), creed=creed_lines(fa),
                         stat=dict(avg_ret=(fa.get('live') or {}).get('avg_ret_pct'),
                                   ytd=(fa.get('live') or {}).get('ytd'),
                                   asof=(fa.get('live') or {}).get('asof'),

@@ -388,6 +388,9 @@ def gate(plan: dict, rec_facts: dict, kind: str = 'kr') -> dict:
         head, tone, state = '매수 중지', 'r', 'closed'
     else:
         head, tone, state = '부분 허용', 'y', 'partial'
+    if kind == 'kr' and rows and (plan or {}).get('paused'):
+        # 2026-12-26 — 봇이 신규 매수를 멈췄으면 지수가 5주선 위여도 '매수 가능'이라고 말하지 않는다
+        head, tone, state = '매수 중지', 'k', 'paused'
     live_ok = [r for r in rows if r.get('live_on')]
     return dict(rows=rows, head=head, tone=tone, state=state, n_ok=n_ok, n=len(rows),
                 made=(plan or {}).get('made'), basis=basis,

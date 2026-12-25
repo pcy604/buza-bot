@@ -502,7 +502,7 @@ def _basis_chip(basis: str = '') -> str:
     return f'금요일({t[5:]})' if w == '금' else f'{t[5:]}({w}) 종가'
 
 
-def _gauge(rows: list, lbl: str = '5주선', basis: str = '', us: bool = False) -> str:
+def _gauge(rows: list, lbl: str = '5주선', basis: str = '', us: bool = False, paused: bool = False) -> str:
     """오늘 종가와 주봉 기준선 거리 + **확정 판정**.
 
     2026-12-01 #31: 제목은 '부분 허용'인데 막대는 둘 다 초록이었다. 막대는 *오늘* 거리이고
@@ -525,7 +525,7 @@ def _gauge(rows: list, lbl: str = '5주선', basis: str = '', us: bool = False) 
         last = r.get('last')
         amt = f" {last:,.0f}" if isinstance(last, (int, float)) else ''
         chip = (f"<em class='jg {'ok' if ok else 'no'}'>"
-                f"{('종가' if us else '매수 가능' if ok else '매수 중지')}{amt}</em>")
+                f"{('종가' if us else ('5주선 위' if ok else '5주선 아래') if paused else '매수 가능' if ok else '매수 중지')}{amt}</em>")
         out.append(f"<div class='row {cls}' data-fit='gauge' style='animation-delay:{0.05 * i + .08:.2f}s'>"
                    f"<div class='nm'>{_esc(r.get('lab'))}{chip}</div>"
                    f"<div class='track'><span class='zero' style='left:50%'></span>"
@@ -1508,7 +1508,7 @@ def _viz(v: dict) -> str:
         return _bars(v.get('items'), v.get('unit', '%'))
     if t == 'gauge':
         # basis(확정 기준일)를 넘긴다 — 2026-12-07 까지 빠져 있어 제목이 '금요일 종가 확정' 까지만 나갔다
-        return _gauge(v.get('rows'), v.get('lbl', '5주선'), v.get('basis') or '', bool(v.get('us'))) + _statcard(v.get('stat')) + _morebox()
+        return _gauge(v.get('rows'), v.get('lbl', '5주선'), v.get('basis') or '', bool(v.get('us')), bool(v.get('paused'))) + _statcard(v.get('stat')) + _morebox()
     if t == 'heat':
         # 라벨 글꼴 계산도 실제 B안 슬롯 크기로 한다 — 옛 864×700 으로 계산하면
         # 커진 칸에서도 글자만 옛 크기로 남는다. script 가 넘기는 h(660)는 옛 슬롯 값이라 무시한다.

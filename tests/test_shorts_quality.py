@@ -1529,3 +1529,19 @@ def test_a_group_is_not_called_strong_when_every_value_in_it_is_negative():
     # 섞인 날은 그냥 '업종' — 어느 쪽으로도 말하지 않는다.
     mix = C._leaders([], [('전선', 10.0, 7), ('은행', -4.9, 8)], [], [], 0, [])
     assert '강세 업종' not in mix and '약세 업종' not in mix and '>업종<' in mix
+
+
+def test_paused_bot_is_not_shown_as_buyable():
+    """2026-12-26 — 봇이 매수를 멈췄는데 쇼츠가 지수만 보고 '매수 가능'이라고 했다."""
+    from social import sources as SRC
+    from social.card9 import _gauge
+    from social.script import cut_rule
+    ix = {k: dict(last=110, ma200=100, date='2026-12-25', lbl='5주선') for k in ('KR', 'KQ', 'US')}
+    on, off = (SRC.gate(dict(index=ix, **p), {}, 'kr') for p in ({}, {'paused': 'x'}))
+    assert on['state'] == 'open' and off['state'] == 'paused' and off['head'] == '매수 중지'
+    assert SRC.gate(dict(index=ix, paused='x'), {}, 'daily')['state'] == 'open'      # 미국은 참고 지표라 그대로
+    for r in off['rows']:
+        r['live_gap'] = 1.0
+    c = cut_rule(dict(kind='kr', gate=off, plan={}))
+    h = _gauge(c.viz['rows'], c.viz['lbl'], paused=c.viz['paused'])
+    assert c.big == '매수 쉬는 중' and '쉽니다' in c.say and '매수 가능' not in h and '5주선 위' in h
