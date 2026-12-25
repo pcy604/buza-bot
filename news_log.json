@@ -1,34 +1,5 @@
 [
  {
-  "at": "2026-12-16T19:01:13+00:00",
-  "ticker": "AXTI",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 0,
-  "digest": 1,
-  "links_shown": 0,
-  "chars": 638,
-  "fallback": false
- },
- {
-  "at": "2026-12-16T19:03:10+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 114.8,
-  "why": "단순 주가 시황 및 업계 일반론에 기반한 수혜 기대성 기사만 있고 실질적인 기업 관련 사건이 없음"
- },
- {
-  "at": "2026-12-16T19:03:11+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 3
- },
- {
   "at": "2026-12-16T19:06:24+00:00",
   "ticker": "373220.KS",
   "lang": "ko",
@@ -1931,5 +1902,30 @@
   "ticker": "LLY",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-25T08:34:02+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 277.3,
+  "why": "사망 사고 소송 기사는 이미 다룬 내용의 중복 보도이며, 나머지는 칼럼 및 업계 분석 기사로 새로운 주요 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-25T08:34:02+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 3
+ },
+ {
+  "at": "2026-12-25T08:38:15+00:00",
+  "ticker": "036930.KQ",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 251.9
  }
 ]
