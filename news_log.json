@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-12-17T07:13:46+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 196.5,
-  "why": "단순 주가 상승 원인 분석 및 컨퍼런스 참가 소식 외에 투자자가 확인해야 할 중요한 경영상 사건이 없습니다."
- },
- {
-  "at": "2026-12-17T07:13:46+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-17T07:17:31+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 19,
-  "result": "ok",
-  "digest": 4,
-  "model": "gemini-3.6-flash",
-  "sec": 223.9,
-  "why": ""
- },
- {
-  "at": "2026-12-17T07:17:32+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 11,
-  "digest": 4,
-  "links_shown": 5,
-  "chars": 3533,
-  "fallback": false
- },
- {
   "at": "2026-12-17T07:17:56+00:00",
   "ticker": "036930.KQ",
   "lang": "ko",
@@ -1915,5 +1875,39 @@
   "ticker": "TSLA",
   "stage": "skip",
   "events": 5
+ },
+ {
+  "at": "2026-12-26T07:10:34+00:00",
+  "ticker": "SATL",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 1.7,
+  "why": "제공된 보도는 주가 및 시가총액 단순 조회용 정보로, 투자 판단에 영향을 미칠 만한 새로운 실적, 계약, 규제 등의 주요 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-26T07:10:34+00:00",
+  "ticker": "SATL",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-26T07:10:38+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.5-flash-lite",
+  "sec": 1.8,
+  "why": "주가 움직임이나 업계 일반론 수준의 기사 외에 새로운 펀더멘털 변화나 공시 관련 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-26T07:10:39+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 1
  }
 ]
