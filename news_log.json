@@ -1908,5 +1908,59 @@
   "links_shown": 1,
   "chars": 920,
   "fallback": false
+ },
+ {
+  "at": "2026-12-17T23:08:22+00:00",
+  "ticker": "089970.KQ",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 337.0
+ },
+ {
+  "at": "2026-12-17T23:13:32+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 4,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 308.8,
+  "why": ""
+ },
+ {
+  "at": "2026-12-17T23:13:33+00:00",
+  "ticker": "PFE",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 3,
+  "digest": 1,
+  "links_shown": 3,
+  "chars": 1837,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-26T20:01:02+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 7,
+  "result": "ok",
+  "digest": 4,
+  "model": "gemini-3.8-flash",
+  "sec": 45.4,
+  "why": ""
+ },
+ {
+  "at": "2026-12-26T20:01:04+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 3,
+  "digest": 4,
+  "links_shown": 3,
+  "chars": 2354,
+  "fallback": false
  }
 ]
