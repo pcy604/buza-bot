@@ -1,59 +1,5 @@
 [
  {
-  "at": "2026-12-17T23:02:43+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 14,
-  "result": "ok",
-  "digest": 4,
-  "model": "gemini-3.8-flash",
-  "sec": 124.2,
-  "why": ""
- },
- {
-  "at": "2026-12-17T23:02:44+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 8,
-  "digest": 4,
-  "links_shown": 6,
-  "chars": 3621,
-  "fallback": false
- },
- {
-  "at": "2026-12-17T23:08:22+00:00",
-  "ticker": "089970.KQ",
-  "events": 1,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 337.0
- },
- {
-  "at": "2026-12-17T23:13:32+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 4,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 308.8,
-  "why": ""
- },
- {
-  "at": "2026-12-17T23:13:33+00:00",
-  "ticker": "PFE",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 3,
-  "digest": 1,
-  "links_shown": 3,
-  "chars": 1837,
-  "fallback": false
- },
- {
   "at": "2026-12-17T23:15:14+00:00",
   "ticker": "LLY",
   "lang": "ko",
@@ -1908,5 +1854,59 @@
   "result": "error",
   "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
   "sec": 626.2
+ },
+ {
+  "at": "2026-12-26T19:33:09+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 3,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.8-flash",
+  "sec": 489.6,
+  "why": ""
+ },
+ {
+  "at": "2026-12-26T19:33:10+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 1,
+  "digest": 2,
+  "links_shown": 1,
+  "chars": 1751,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-26T19:43:37+00:00",
+  "ticker": "373220.KS",
+  "events": 7,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 625.5
+ },
+ {
+  "at": "2026-12-26T19:50:54+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 2,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 435.8,
+  "why": ""
+ },
+ {
+  "at": "2026-12-26T19:50:55+00:00",
+  "ticker": "LLY",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 1,
+  "digest": 1,
+  "links_shown": 1,
+  "chars": 920,
+  "fallback": false
  }
 ]
