@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-12-19T05:02:12+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 2,
-  "digest": 1,
-  "links_shown": 2,
-  "chars": 1343,
-  "fallback": false
- },
- {
-  "at": "2026-12-19T05:04:18+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 4,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 124.3,
-  "why": ""
- },
- {
-  "at": "2026-12-19T05:04:18+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 4
- },
- {
-  "at": "2026-12-19T05:05:01+00:00",
-  "ticker": "LLY",
-  "lang": "ko",
-  "events": 4,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 41.2,
-  "why": ""
- },
- {
   "at": "2026-12-19T05:05:01+00:00",
   "ticker": "LLY",
   "stage": "send",
@@ -1887,6 +1847,46 @@
  {
   "at": "2026-12-27T19:44:25+00:00",
   "ticker": "031980.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-27T23:00:53+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 2,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.6-flash",
+  "sec": 12.2,
+  "why": ""
+ },
+ {
+  "at": "2026-12-27T23:00:55+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 1,
+  "digest": 1,
+  "links_shown": 1,
+  "chars": 979,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-27T23:01:27+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 31.2,
+  "why": "단순 채권 시세 정보 외에 투자자가 알아야 할 주요 기업 사건이나 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-27T23:01:27+00:00",
+  "ticker": "PFE",
   "stage": "skip",
   "events": 1
  }
