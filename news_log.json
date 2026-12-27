@@ -1,39 +1,5 @@
 [
  {
-  "at": "2026-12-18T11:08:15+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 3,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 258.7,
-  "why": ""
- },
- {
-  "at": "2026-12-18T11:08:16+00:00",
-  "ticker": "PFE",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 2,
-  "digest": 1,
-  "links_shown": 2,
-  "chars": 1580,
-  "fallback": false
- },
- {
-  "at": "2026-12-19T04:56:08+00:00",
-  "ticker": "SATL",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 27.8,
-  "why": "단순 '주목할 종목' 추천 및 업계 전망 기사 외에 투자 판단에 영향을 줄 만한 구체적인 회사 사건이 없습니다."
- },
- {
   "at": "2026-12-19T04:56:09+00:00",
   "ticker": "SATL",
   "stage": "send",
@@ -1906,5 +1872,29 @@
   "ticker": "PFE",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-27T11:06:26+00:00",
+  "ticker": "031980.KQ",
+  "events": 1,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 348.9
+ },
+ {
+  "at": "2026-12-27T11:08:15+00:00",
+  "ticker": "373220.KS",
+  "events": 7,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 109.4
+ },
+ {
+  "at": "2026-12-27T11:11:46+00:00",
+  "ticker": "PFE",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 209.3
  }
 ]
