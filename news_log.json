@@ -1,39 +1,5 @@
 [
  {
-  "at": "2026-12-19T04:59:45+00:00",
-  "ticker": "031980.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-19T05:00:43+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 56.7,
-  "why": "단순 주가 등락 및 주간 수급 동향 외에 실적, 수주 등 투자 판단에 유의미한 주요 기업 소식이 없습니다."
- },
- {
-  "at": "2026-12-19T05:00:43+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-19T05:02:11+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 3,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 86.4,
-  "why": ""
- },
- {
   "at": "2026-12-19T05:02:12+00:00",
   "ticker": "373220.KS",
   "stage": "send",
@@ -1887,6 +1853,40 @@
  {
   "at": "2026-12-27T19:20:15+00:00",
   "ticker": "PFE",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-27T19:43:18+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 350.3,
+  "why": "주간 모빌리티 동향 종합 기사 외에 투자자가 알아야 할 신규 주요 경영 실적, 대형 계약, 규제 변화 등의 개별 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-27T19:43:18+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-27T19:44:24+00:00",
+  "ticker": "031980.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 65.0,
+  "why": "단순 투자 주체별 순매수 동향 보도 외에 실적, 수주 등 주가에 실질적 영향을 미치는 경영상의 주요 사건 보도가 없습니다."
+ },
+ {
+  "at": "2026-12-27T19:44:25+00:00",
+  "ticker": "031980.KQ",
   "stage": "skip",
   "events": 1
  }
