@@ -1,68 +1,5 @@
 [
  {
-  "at": "2026-12-19T04:56:09+00:00",
-  "ticker": "SATL",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 1,
-  "digest": 0,
-  "links_shown": 1,
-  "chars": 693,
-  "fallback": false
- },
- {
-  "at": "2026-12-19T04:58:38+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 148.5,
-  "why": "제공된 보도가 단순 기업 보도자료 목록 안내로 투자 판단에 유의미한 구체적 사업 소식이 없음"
- },
- {
-  "at": "2026-12-19T04:58:39+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-19T04:59:00+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 15,
-  "result": "ok",
-  "digest": 3,
-  "model": "gemini-3.8-flash",
-  "sec": 20.7,
-  "why": ""
- },
- {
-  "at": "2026-12-19T04:59:01+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 11,
-  "digest": 3,
-  "links_shown": 6,
-  "chars": 3606,
-  "fallback": false
- },
- {
-  "at": "2026-12-19T04:59:44+00:00",
-  "ticker": "031980.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 42.5,
-  "why": "특정 기업명이 명시되지 않고 진위가 불분명한 랜섬웨어 해킹 주장 보도 1건뿐으로 투자에 유의미한 정보가 없습니다."
- },
- {
   "at": "2026-12-19T04:59:45+00:00",
   "ticker": "031980.KQ",
   "stage": "skip",
@@ -1896,5 +1833,61 @@
   "result": "error",
   "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
   "sec": 209.3
+ },
+ {
+  "at": "2026-12-27T19:06:47+00:00",
+  "ticker": "TSLA",
+  "events": 2,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 361.1
+ },
+ {
+  "at": "2026-12-27T19:12:33+00:00",
+  "ticker": "031980.KQ",
+  "events": 1,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 346.6
+ },
+ {
+  "at": "2026-12-27T19:18:02+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 9,
+  "result": "ok",
+  "digest": 4,
+  "model": "gemini-3.6-flash",
+  "sec": 327.1,
+  "why": ""
+ },
+ {
+  "at": "2026-12-27T19:18:04+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 5,
+  "digest": 4,
+  "links_shown": 5,
+  "chars": 2811,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-27T19:20:15+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 131.0,
+  "why": "단순 채권 시세 정보 외에 투자자가 알아야 할 중요 기업 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-27T19:20:15+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 1
  }
 ]
