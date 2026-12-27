@@ -1,18 +1,5 @@
 [
  {
-  "date": "2026-10-20",
-  "blocked": {
-   "ABCL": "AS_OF",
-   "LMB": "AS_OF",
-   "QLYS": "AS_OF"
-  },
-  "yt": {
-   "n24": 4,
-   "ok24": 4,
-   "errs": {}
-  }
- },
- {
   "date": "2026-10-21",
   "blocked": {
    "ABCL": "AS_OF",
@@ -807,6 +794,18 @@
   "yt": {
    "n24": 1,
    "ok24": 1,
+   "errs": {},
+   "samples": []
+  }
+ },
+ {
+  "date": "2026-12-27",
+  "blocked": {
+   "089970.KQ": "BUSINESS"
+  },
+  "yt": {
+   "n24": 0,
+   "ok24": 0,
    "errs": {},
    "samples": []
   }
