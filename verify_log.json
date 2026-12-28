@@ -1,19 +1,5 @@
 [
  {
-  "date": "2026-10-21",
-  "blocked": {
-   "ABCL": "AS_OF",
-   "QLYS": "AS_OF"
-  },
-  "yt": {
-   "n24": 8,
-   "ok24": 6,
-   "errs": {
-    "기타": 2
-   }
-  }
- },
- {
   "date": "2026-10-22",
   "blocked": {},
   "yt": {
@@ -801,6 +787,19 @@
  {
   "date": "2026-12-27",
   "blocked": {
+   "089970.KQ": "BUSINESS"
+  },
+  "yt": {
+   "n24": 0,
+   "ok24": 0,
+   "errs": {},
+   "samples": []
+  }
+ },
+ {
+  "date": "2026-12-28",
+  "blocked": {
+   "DELL": "AS_OF",
    "089970.KQ": "BUSINESS"
   },
   "yt": {

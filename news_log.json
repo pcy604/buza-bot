@@ -1,39 +1,5 @@
 [
  {
-  "at": "2026-12-19T07:13:48+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 80.7,
-  "why": "대표 사진 캡션 외에 투자 판단에 유의미한 사업적 사건이 없습니다."
- },
- {
-  "at": "2026-12-19T07:13:49+00:00",
-  "ticker": "417840.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-19T11:01:49+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 72.4,
-  "why": "이미 반영된 2027년 실적 가이던스 관련 단순 의견성 기사 외에 새로운 주요 뉴스가 없습니다."
- },
- {
-  "at": "2026-12-19T11:01:49+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 1
- },
- {
   "at": "2026-12-19T19:02:07+00:00",
   "ticker": "TSLA",
   "lang": "ko",
@@ -1883,6 +1849,39 @@
  {
   "at": "2026-12-28T07:18:50+00:00",
   "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 2
+ },
+ {
+  "at": "2026-12-28T11:08:42+00:00",
+  "ticker": "TSLA",
+  "events": 6,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 486.8
+ },
+ {
+  "at": "2026-12-28T11:12:19+00:00",
+  "ticker": "373220.KS",
+  "events": 13,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 217.1
+ },
+ {
+  "at": "2026-12-28T11:13:56+00:00",
+  "ticker": "089970.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 96.5,
+  "why": "이미 안내된 공급계약 공시를 단순 보도한 기사 및 타사(에이치브이엠) 소식뿐입니다."
+ },
+ {
+  "at": "2026-12-28T11:13:58+00:00",
+  "ticker": "089970.KQ",
   "stage": "skip",
   "events": 2
  }
