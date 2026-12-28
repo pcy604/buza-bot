@@ -1,102 +1,5 @@
 [
  {
-  "at": "2026-12-19T19:02:07+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 5,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 79.7,
-  "why": "이미 보고된 텍사스 보조금 및 스위스 상표권 출원 중복 기사 외에 투자 판단에 중대한 신규 사건 없음"
- },
- {
-  "at": "2026-12-19T19:02:07+00:00",
-  "ticker": "TSLA",
-  "stage": "skip",
-  "events": 5
- },
- {
-  "at": "2026-12-19T19:03:16+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 67.8,
-  "why": "정부 주관 세계일류상품 선정 관련 홍보성 소식 외에 투자 판단에 유의미한 실적·수주 등 핵심 공시나 사건이 없습니다."
- },
- {
-  "at": "2026-12-19T19:03:18+00:00",
-  "ticker": "417840.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-19T19:08:37+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 6,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 259.1,
-  "why": "실적·규제 등 주가에 중대한 영향을 줄 신규 소식이 없으며, 기존 보고된 텍사스 반도체 보조금 및 상표권 관련 중복 보도와 단순 통계 비교 기사만 있습니다."
- },
- {
-  "at": "2026-12-19T19:08:37+00:00",
-  "ticker": "TSLA",
-  "stage": "skip",
-  "events": 6
- },
- {
-  "at": "2026-12-19T19:10:15+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 96.2,
-  "why": ""
- },
- {
-  "at": "2026-12-19T19:10:17+00:00",
-  "ticker": "417840.KQ",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 0,
-  "digest": 1,
-  "links_shown": 0,
-  "chars": 2246,
-  "fallback": false
- },
- {
-  "at": "2026-12-19T23:02:01+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 2,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 87.0,
-  "why": ""
- },
- {
-  "at": "2026-12-19T23:02:03+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 1,
-  "digest": 1,
-  "links_shown": 1,
-  "chars": 941,
-  "fallback": false
- },
- {
   "at": "2026-12-19T23:03:50+00:00",
   "ticker": "089970.KQ",
   "lang": "ko",
@@ -1884,5 +1787,108 @@
   "ticker": "089970.KQ",
   "stage": "skip",
   "events": 2
+ },
+ {
+  "at": "2026-12-28T19:02:03+00:00",
+  "ticker": "SATL",
+  "lang": "ko",
+  "events": 1,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 82.5,
+  "why": ""
+ },
+ {
+  "at": "2026-12-28T19:02:03+00:00",
+  "ticker": "SATL",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 0,
+  "digest": 1,
+  "links_shown": 0,
+  "chars": 532,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-28T19:02:56+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 51.8,
+  "why": "단순 투자 의견 상향 기사 1건 외에 실적이나 계약 등 주요 기업 사건이 없습니다."
+ },
+ {
+  "at": "2026-12-28T19:02:56+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-28T19:03:42+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 15,
+  "result": "ok",
+  "digest": 3,
+  "model": "gemini-3.8-flash",
+  "sec": 44.8,
+  "why": ""
+ },
+ {
+  "at": "2026-12-28T19:03:43+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 9,
+  "digest": 3,
+  "links_shown": 6,
+  "chars": 3774,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-28T19:05:08+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 84.1,
+  "why": "업계 주주환원 동향을 다룬 일반 기사로 주성엔지니어링에 관한 구체적 사건 정보가 없습니다."
+ },
+ {
+  "at": "2026-12-28T19:05:09+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-28T19:05:53+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 16,
+  "result": "ok",
+  "digest": 4,
+  "model": "gemini-3.8-flash",
+  "sec": 43.3,
+  "why": ""
+ },
+ {
+  "at": "2026-12-28T19:05:55+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 10,
+  "digest": 4,
+  "links_shown": 6,
+  "chars": 3658,
+  "fallback": false
  }
 ]
