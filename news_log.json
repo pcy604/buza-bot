@@ -1,39 +1,5 @@
 [
  {
-  "at": "2026-12-20T11:04:21+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 146.5,
-  "why": ""
- },
- {
-  "at": "2026-12-20T11:04:21+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-20T19:03:53+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 4,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 197.9,
-  "why": "단순 주가 전망, 기술적 분석 및 애널리스트 의견 기사 외에 투자자가 알아야 할 새로운 기업 관련 핵심 사건이 없음"
- },
- {
-  "at": "2026-12-20T19:03:53+00:00",
-  "ticker": "TSLA",
-  "stage": "skip",
-  "events": 4
- },
- {
   "at": "2026-12-20T19:17:08+00:00",
   "ticker": "TSLA",
   "lang": "ko",
@@ -1890,5 +1856,44 @@
   "ticker": "LLY",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-29T07:12:46+00:00",
+  "ticker": "AXTI",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 50.6
+ },
+ {
+  "at": "2026-12-29T07:14:20+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 7,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 93.4,
+  "why": ""
+ },
+ {
+  "at": "2026-12-29T07:14:21+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 6,
+  "digest": 1,
+  "links_shown": 6,
+  "chars": 3059,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-29T07:15:07+00:00",
+  "ticker": "036930.KQ",
+  "events": 2,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 45.3
  }
 ]
