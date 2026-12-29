@@ -1,50 +1,5 @@
 [
  {
-  "at": "2026-12-20T19:17:08+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 129.0,
-  "why": "주가 기술적 분석, 애널리스트 전망 및 테크 유망주 분류 등 단순 의견성 보도 외에 구체적인 기업 사건 없음"
- },
- {
-  "at": "2026-12-20T19:17:08+00:00",
-  "ticker": "TSLA",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-12-20T23:01:54+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 75.5,
-  "why": "단순 업계 임원 증감 통계 기사 외에 투자 판단에 직결되는 주요 경영·사업 이슈 없음"
- },
- {
-  "at": "2026-12-20T23:01:54+00:00",
-  "ticker": "373220.KS",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-21T07:13:45+00:00",
-  "ticker": "SATL",
-  "lang": "ko",
-  "events": 1,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 192.2,
-  "why": ""
- },
- {
   "at": "2026-12-21T07:13:46+00:00",
   "ticker": "SATL",
   "stage": "send",
@@ -1895,5 +1850,46 @@
   "result": "error",
   "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
   "sec": 45.3
+ },
+ {
+  "at": "2026-12-29T11:04:04+00:00",
+  "ticker": "036930.KQ",
+  "events": 2,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 194.5
+ },
+ {
+  "at": "2026-12-29T11:05:35+00:00",
+  "ticker": "373220.KS",
+  "events": 5,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 90.8
+ },
+ {
+  "at": "2026-12-29T11:10:01+00:00",
+  "ticker": "089970.KQ",
+  "events": 8,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 264.5
+ },
+ {
+  "at": "2026-12-29T11:11:53+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 111.1,
+  "why": "투자 판단에 유의미한 주요 실적, 규제, 계약 등 경영 관련 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-29T11:11:53+00:00",
+  "ticker": "LLY",
+  "stage": "skip",
+  "events": 1
  }
 ]
