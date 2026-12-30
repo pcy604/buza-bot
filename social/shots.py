@@ -13,6 +13,7 @@
   옛 그림으로 되돌아간다** — 발행이 멈추는 것보다 낫다. 무엇으로 그렸는지는 로그에 남긴다.
 """
 import os
+import re
 from pathlib import Path
 
 # 쇼츠 컷 → 사이트 캡처. **여러 장이면 세로로 쌓는다**(9:16 은 세로가 길다).
@@ -159,8 +160,10 @@ NO_CROP = {'trend_kr', 'week52', 'flow', 'breadth', 'sector'}
 def other_day(fa: dict, seen: dict) -> bool:
     """화면의 업종 1위·상승 1위가 이 판과 다르면 사이트가 **다른 판**을 보여 주는 것이다 (2026-12-24).
 
-    12-23 미국판은 화면(전날)의 '비철금속 +6.1%' 를 이 판의 업종 표 첫 줄에 끼워 넣었다."""
-    for key, now in (('sector_up', (fa.get('sectors_up') or [[None]])[0][0]),
+    12-23 미국판은 화면(전날)의 '비철금속 +6.1%' 를 이 판의 업종 표 첫 줄에 끼워 넣었다.
+    2026-12-30 — 대본용 업종은 '기타 …' 를 빼는데 화면은 넣는다. 그대로 비교해 '기타 전기장비' 가 1위인 날마다
+    같은 판을 다른 판으로 보고 히트맵 캡처를 버렸다(12-29·12-30 한국판) → 빼기 전 1위(`sector_top`)와 비교한다."""
+    for key, now in (('sector_up', fa.get('sector_top') or (fa.get('sectors_up') or [[None]])[0][0]),
                      ('gainer', (fa.get('gainers') or [{}])[0].get('name'))):
         got = (seen or {}).get(key)
         if got and got[0] and now and got[0] != now:
@@ -208,6 +211,8 @@ def reconcile(fa: dict, seen: dict) -> dict:
         fa = dict(fa, themes_full=th)
     for key, fld in (('sector_up', 'sectors_up'), ('sector_dn', 'sectors_dn')):
         rows = list(fa.get(fld) or [])
+        if re.match(r'그외|기타', str((seen.get(key) or [''])[0] or '')):
+            continue                    # 대본은 '기타 …' 업종을 말하지 않는다 — 화면 1위라도 덮지 않는다
         got = _pair(key, rows[0][0] if rows else None)
         if got:
             if rows:

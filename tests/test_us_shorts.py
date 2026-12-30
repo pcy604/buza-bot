@@ -53,3 +53,18 @@ def test_us_rule_scene_never_talks_about_buying():
     c = SC.cut_rule(dict(kind='daily', gate=dict(rows=[row], basis='2026-12-23')))
     text = ' '.join([c.say, c.note, c.big, c.big_label])
     assert '부근' in c.say and '7,385' in c.note and not any(w in text for w in ('매수', '중지', '코스피')), text
+
+
+def test_same_edition_is_kept_when_a_misc_sector_leads():
+    """12-29·12-30 한국판 — 화면 1위 '기타 전기장비' 는 대본용 업종에서 빠진 것일 뿐 같은 판이다."""
+    fa = dict(sectors_up=[('엔터(음반)', 8.1)], sector_top='기타 전기장비', gainers=[dict(name='강원에너지', ret=30.0)])
+    seen = dict(sector_up=('기타 전기장비', 9.7), gainer=('강원에너지', 30.0))
+    assert not SH.other_day(fa, seen)
+    assert SH.reconcile(fa, seen)['sectors_up'][0] == ('엔터(음반)', 8.1)
+    assert SH.other_day(fa, dict(sector_up=('비철금속', 6.1)))
+
+
+def test_a_number_inside_a_sector_name_is_not_a_figure():
+    count = lambda s: len(SC._NUM.findall(SC._TERM.sub('△', s)))
+    assert count('2차전지 6.4%로 가장 셌습니다.') == 1
+    assert count('2차전지 6.4%, 반도체 3.1% 올랐습니다.') == 2

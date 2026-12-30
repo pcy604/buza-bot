@@ -625,12 +625,11 @@ def _place(row: list, x: float, y: float, w: float, h: float) -> list:
 
 
 def _heat_color(ret: float) -> str:
-    """사이트와 같은 축 — 오를수록 초록, 내릴수록 빨강. |값| 이 클수록 진하게."""
-    t = min(abs(ret) / 8.0, 1.0)
-    base = (22, 112, 74) if ret >= 0 else (163, 44, 44)
-    bg = (247, 248, 250)
-    r, g, b = (int(bg[i] + (base[i] - bg[i]) * (0.18 + 0.82 * t)) for i in range(3))
-    return f'rgb({r},{g},{b})'
+    """사이트 히트맵(ui_home.heatmap_fig)과 같은 색 — 0% 짙은 회색, ±5% 에서 가장 진한 빨강·초록. 흰 글자가 어느 칸에서나 읽힌다.
+
+    2026-12-30 — 전에는 ±8% 기준의 연한 색이라 캡처를 못 쓴 날 뿌연 분홍 그림에 흰 글자가 나갔다."""
+    t, mid, end = min(abs(ret) / 5.0, 1.0), (75, 85, 99), (21, 128, 61) if ret >= 0 else (185, 28, 28)
+    return 'rgb({},{},{})'.format(*(int(m + (e - m) * t) for m, e in zip(mid, end)))
 
 
 # 히트맵에 그리는 칸 수 — **읽히는 칸이 되도록 적게** (2026-12-01).
@@ -739,7 +738,7 @@ def _heatmap(rows: list, w: int = HEAT_SLOT_W, h: int = HEAT_SLOT_H) -> str:
                 txt = f"<b{cls} style='font-size:{tfs}px'>{_esc(nm)}</b>"
                 if t['h'] > tfs * (lines + 2.0):      # 둘째 줄은 넉넉할 때만 — 잘릴 바엔 뺀다
                     txt += _heat_pct(d['ret'], tfs, t['w'] - 4, 22)
-            ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.80)'
+            ink = '#fff'
             out.append(f"<i style='left:{(HEAT_PAD + t['x']) / bw * 100:.2f}%;"
                        f"top:{(HEAT_PAD + hh + t['y']) / bh * 100:.2f}%;"
                        f"width:{max(t['w'] - 3, 1) / bw * 100:.2f}%;"
@@ -767,7 +766,7 @@ def _heat_flat(rows: list, w: int, h: int) -> str:
             txt = f"<b{cls} style='font-size:{fs}px'>{_esc(nm)}</b>"
             if c['h'] > fs * (lines + 1.5):
                 txt += _heat_pct(d['ret'], fs, c['w'], 24)
-        ink = '#fff' if abs(d['ret']) >= 2.2 else 'rgba(22,24,29,.78)'
+        ink = '#fff'
         out.append(f"<i style='left:{c['x'] / w * 100:.2f}%;top:{c['y'] / h * 100:.2f}%;"
                    f"width:{max(c['w'] - 3, 1) / w * 100:.2f}%;height:{max(c['h'] - 3, 1) / h * 100:.2f}%;"
                    f"background:{_heat_color(d['ret'])};color:{ink}'>{txt}</i>")

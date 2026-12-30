@@ -613,6 +613,8 @@ def facts(kind: str = 'kr', raw: dict | None = None, base: Path | None = None) -
                      basis_txt=('최근 1주' if ik.get('basis') == 'w1' else ik.get('basis_txt') or '오늘'),
                      universe_txt=ik.get('basis_universe')),
         sectors_up=_secs(True), sectors_dn=_secs(False),
+        # 사이트 '업종 등락' 첫 줄 — '기타 …' 도 넣은 그대로. 화면이 같은 판인지 대조할 때만 쓴다(shots.other_day)
+        sector_top=max((x for x in (ik.get('sectors') or []) if x.get('ret') is not None), key=lambda x: x['ret'], default={}).get('name'),
         basis_label=('최근 1주' if ik.get('basis') == 'w1' else '오늘'),   # 기준이 다르면 화면에 적는다
         themes_up=[(t['name'], float(t['ret'])) for t in (ik.get('themes_top') or [])[:2] if t.get('ret') is not None],
         megacaps=[dict(name=m['name'], ret=m.get('ret')) for m in (ik.get('megacaps') or [])[:3]
