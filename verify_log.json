@@ -1,24 +1,5 @@
 [
  {
-  "date": "2026-10-23",
-  "blocked": {
-   "005930.KS": "BUSINESS"
-  },
-  "yt": {
-   "n24": 7,
-   "ok24": 4,
-   "errs": {
-    "기타": 2,
-    "503/504": 1
-   },
-   "samples": [
-    "JCsByLDQi0k: 403 PERMISSION_DENIED. {'error': {'code': 403, 'message': 'The caller does not have permission', 'status': 'PERMISSION_D",
-    "a4vLiofm0wU: 403 PERMISSION_DENIED. {'error': {'code': 403, 'message': 'The caller does not have permission', 'status': 'PERMISSION_D",
-    "-Lpc19brf9k: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand "
-   ]
-  }
- },
- {
   "date": "2026-10-24",
   "blocked": {
    "247540.KQ": "AS_OF"
@@ -800,6 +781,18 @@
  },
  {
   "date": "2026-12-29",
+  "blocked": {
+   "089970.KQ": "BUSINESS"
+  },
+  "yt": {
+   "n24": 0,
+   "ok24": 0,
+   "errs": {},
+   "samples": []
+  }
+ },
+ {
+  "date": "2026-12-30",
   "blocked": {
    "089970.KQ": "BUSINESS"
   },
