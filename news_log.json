@@ -1,79 +1,5 @@
 [
  {
-  "at": "2026-12-21T19:06:06+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 75.1,
-  "why": ""
- },
- {
-  "at": "2026-12-21T19:06:08+00:00",
-  "ticker": "036930.KQ",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 1,
-  "digest": 1,
-  "links_shown": 1,
-  "chars": 891,
-  "fallback": false
- },
- {
-  "at": "2026-12-21T19:07:14+00:00",
-  "ticker": "417840.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 64.9,
-  "why": "제공된 보도가 단순 사옥 사진 기사로, 투자 판단에 유의미한 사업 및 재무 관련 소식이 없습니다."
- },
- {
-  "at": "2026-12-21T19:07:15+00:00",
-  "ticker": "417840.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-21T22:33:18+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 11,
-  "result": "ok",
-  "digest": 3,
-  "model": "gemini-3.8-flash",
-  "sec": 183.7,
-  "why": ""
- },
- {
-  "at": "2026-12-21T22:33:18+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 7,
-  "digest": 3,
-  "links_shown": 4,
-  "chars": 3609,
-  "fallback": false
- },
- {
-  "at": "2026-12-21T23:01:03+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 1,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 24.6,
-  "why": ""
- },
- {
   "at": "2026-12-21T23:01:04+00:00",
   "ticker": "373220.KS",
   "stage": "send",
@@ -1882,5 +1808,63 @@
   "ticker": "PFE",
   "stage": "skip",
   "events": 3
+ },
+ {
+  "at": "2026-12-30T07:55:17+00:00",
+  "ticker": "SATL",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 14.1,
+  "why": "단일 내부자의 주식 매도 계획 외에 주요 경영·실적 관련 소식이 없습니다."
+ },
+ {
+  "at": "2026-12-30T07:55:18+00:00",
+  "ticker": "SATL",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-30T07:57:57+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 159.1,
+  "why": "단순 주가 차트 및 기술적 분석 기사 외에 실적, 계약 등 기업 펀더멘털 관련 주요 보도가 없음"
+ },
+ {
+  "at": "2026-12-30T07:57:57+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-30T08:01:14+00:00",
+  "ticker": "TSLA",
+  "events": 10,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 195.3
+ },
+ {
+  "at": "2026-12-30T08:04:44+00:00",
+  "ticker": "031980.KQ",
+  "events": 1,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 209.9
+ },
+ {
+  "at": "2026-12-30T08:10:18+00:00",
+  "ticker": "036930.KQ",
+  "events": 3,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 333.3
  }
 ]
