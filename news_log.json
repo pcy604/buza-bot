@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-12-23T19:08:30+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 37.5,
-  "why": "제시된 보도 모두 이미 알려진 주식매수선택권 부여 및 미국 대중 반도체 규제 관련 재탕 기사로, 새로 추가된 내용이 없습니다."
- },
- {
-  "at": "2026-12-23T19:08:32+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 3
- },
- {
-  "at": "2026-12-23T19:12:14+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 7,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.6-flash",
-  "sec": 220.5,
-  "why": ""
- },
- {
-  "at": "2026-12-23T19:12:15+00:00",
-  "ticker": "PFE",
-  "stage": "send",
-  "sent": false,
-  "lang": "ko",
-  "events": 2,
-  "digest": 2,
-  "links_shown": 2,
-  "chars": 1753,
-  "fallback": false
- },
- {
   "at": "2026-12-23T20:35:01+00:00",
   "ticker": "SATL",
   "lang": "ko",
@@ -1858,5 +1818,45 @@
   "ticker": "373220.KS",
   "stage": "skip",
   "events": 5
+ },
+ {
+  "at": "2026-12-31T21:20:14+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 8,
+  "result": "ok",
+  "digest": 2,
+  "model": "gemini-3.8-flash",
+  "sec": 45.0,
+  "why": ""
+ },
+ {
+  "at": "2026-12-31T21:20:15+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 6,
+  "digest": 2,
+  "links_shown": 6,
+  "chars": 3510,
+  "fallback": false
+ },
+ {
+  "at": "2026-12-31T21:22:07+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 2,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 111.6,
+  "why": "투자 판단에 직접적인 영향을 미치는 실적, 대형 수주, 분할·합병 등의 주요 경영 관련 보도가 없습니다."
+ },
+ {
+  "at": "2026-12-31T21:22:08+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 2
  }
 ]
