@@ -1,61 +1,5 @@
 [
  {
-  "at": "2026-12-23T11:11:13+00:00",
-  "ticker": "PFE",
-  "events": 5,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 302.9
- },
- {
-  "at": "2026-12-23T19:04:03+00:00",
-  "ticker": "SATL",
-  "events": 3,
-  "result": "error",
-  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
-  "sec": 209.3
- },
- {
-  "at": "2026-12-23T19:04:21+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.6-flash",
-  "sec": 17.0,
-  "why": "단순 주가 하락 및 시장 하락 종목 스크리너 관련 소식 외에 기업 실질 경영이나 실적 관련 주요 보도가 없습니다."
- },
- {
-  "at": "2026-12-23T19:04:21+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-23T19:07:51+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 16,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 208.2,
-  "why": ""
- },
- {
-  "at": "2026-12-23T19:07:52+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 14,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 3373,
-  "fallback": false
- },
- {
   "at": "2026-12-23T19:08:30+00:00",
   "ticker": "036930.KQ",
   "lang": "ko",
@@ -1864,5 +1808,55 @@
   "ticker": "LLY",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2026-12-31T19:01:38+00:00",
+  "ticker": "TSLA",
+  "events": 7,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 62.5
+ },
+ {
+  "at": "2026-12-31T19:04:51+00:00",
+  "ticker": "036930.KQ",
+  "events": 2,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 191.4
+ },
+ {
+  "at": "2026-12-31T19:09:58+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 307.3,
+  "why": "단순 기술대상 국무총리 표창 수상 소식으로, 투자 판단에 영향을 주는 핵심 사업 및 재무 관련 뉴스가 없습니다."
+ },
+ {
+  "at": "2026-12-31T19:10:00+00:00",
+  "ticker": "417840.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2026-12-31T19:11:37+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 5,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 96.4,
+  "why": "단순 주가 등락, 종목 추천, 타사 실적 결산 및 업계 동향 분석 기사 외에 새로운 기업 핵심 이벤트가 없습니다."
+ },
+ {
+  "at": "2026-12-31T19:11:37+00:00",
+  "ticker": "373220.KS",
+  "stage": "skip",
+  "events": 5
  }
 ]
