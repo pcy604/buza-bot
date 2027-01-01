@@ -1,131 +1,5 @@
 [
  {
-  "at": "2026-12-24T07:11:08+00:00",
-  "ticker": "SATL",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 0,
-  "digest": 1,
-  "links_shown": 0,
-  "chars": 538,
-  "fallback": false
- },
- {
-  "at": "2026-12-24T07:11:13+00:00",
-  "ticker": "AXTI",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 4.4,
-  "why": "AXT INC(AXTI)와 관련하여 실적, 계약, 규제 등 보유자가 반드시 알아야 할 1~2순위 주요 기업 이벤트는 없습니다."
- },
- {
-  "at": "2026-12-24T07:11:13+00:00",
-  "ticker": "AXTI",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-24T07:12:13+00:00",
-  "ticker": "TSLA",
-  "lang": "ko",
-  "events": 10,
-  "result": "ok",
-  "digest": 2,
-  "model": "gemini-3.6-flash",
-  "sec": 58.5,
-  "why": ""
- },
- {
-  "at": "2026-12-24T07:12:14+00:00",
-  "ticker": "TSLA",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 8,
-  "digest": 2,
-  "links_shown": 6,
-  "chars": 3239,
-  "fallback": false
- },
- {
-  "at": "2026-12-24T07:12:17+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 4,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 2.7,
-  "why": ""
- },
- {
-  "at": "2026-12-24T07:12:19+00:00",
-  "ticker": "036930.KQ",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 3,
-  "digest": 1,
-  "links_shown": 3,
-  "chars": 1502,
-  "fallback": false
- },
- {
-  "at": "2026-12-24T11:02:19+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 12,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.8-flash",
-  "sec": 96.1,
-  "why": ""
- },
- {
-  "at": "2026-12-24T11:02:20+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 10,
-  "digest": 1,
-  "links_shown": 6,
-  "chars": 2680,
-  "fallback": false
- },
- {
-  "at": "2026-12-24T11:07:09+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 287.7,
-  "why": "보도된 HitGen과의 연구 협력 체결 소식은 이미 전달된 내용으로 신규 사실이 없습니다."
- },
- {
-  "at": "2026-12-24T11:07:09+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-24T19:59:04+00:00",
-  "ticker": "SATL",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 44.9,
-  "why": "더스틴 그리어 최고회계책임자(CAO) 선임 소식은 이미 공시 및 이전 브리핑을 통해 전달된 내용입니다."
- },
- {
   "at": "2026-12-24T19:59:04+00:00",
   "ticker": "SATL",
   "stage": "skip",
@@ -1854,5 +1728,113 @@
   "result": "error",
   "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
   "sec": 519.5
+ },
+ {
+  "at": "2027-01-01T19:03:41+00:00",
+  "ticker": "SATL",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 189.7,
+  "why": "단순 계절별 수익률 차트 기사 외에 사업 관련 실질적 주요 뉴스가 없음"
+ },
+ {
+  "at": "2027-01-01T19:03:42+00:00",
+  "ticker": "SATL",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2027-01-01T19:07:57+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 6,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 254.1,
+  "why": "주가 동향, 연간 회고 및 인물 논평 외에 실적·규제·사업 관련 주요 신규 보도가 없습니다."
+ },
+ {
+  "at": "2027-01-01T19:07:57+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 6
+ },
+ {
+  "at": "2027-01-01T19:08:12+00:00",
+  "ticker": "417840.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 13.5,
+  "why": "단순 종목 전망 및 매매 전략성 기사 외에 기업의 실적이나 주요 경영 관련 소식이 없습니다."
+ },
+ {
+  "at": "2027-01-01T19:08:13+00:00",
+  "ticker": "417840.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2027-01-01T19:08:22+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 4,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 8.8,
+  "why": ""
+ },
+ {
+  "at": "2027-01-01T19:08:25+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 3,
+  "digest": 1,
+  "links_shown": 3,
+  "chars": 1342,
+  "fallback": false
+ },
+ {
+  "at": "2027-01-01T19:09:12+00:00",
+  "ticker": "PFE",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 46.0,
+  "why": "단순 계절별 수익률 차트 관련 기사 외에 사업적 중요 소식이 없습니다."
+ },
+ {
+  "at": "2027-01-01T19:09:12+00:00",
+  "ticker": "PFE",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2027-01-01T19:12:50+00:00",
+  "ticker": "LLY",
+  "lang": "ko",
+  "events": 3,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 217.2,
+  "why": "새로운 경영·사업 관련 주요 사건이 없으며, 기존 비만치료제 할인 소식의 단순 재보도 및 과거 주가 성과 분석 기사만 존재합니다."
+ },
+ {
+  "at": "2027-01-01T19:12:50+00:00",
+  "ticker": "LLY",
+  "stage": "skip",
+  "events": 3
  }
 ]
