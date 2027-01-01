@@ -1,33 +1,5 @@
 [
  {
-  "at": "2026-12-23T23:01:00+00:00",
-  "ticker": "LLY",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 1.4,
-  "why": "주가 수익률 회고성 기사 외에 투자자가 알아야 할 실적, 규제, 계약 등의 중요 뉴스가 없습니다."
- },
- {
-  "at": "2026-12-23T23:01:00+00:00",
-  "ticker": "LLY",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-24T07:11:07+00:00",
-  "ticker": "SATL",
-  "lang": "ko",
-  "events": 5,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 35.5,
-  "why": ""
- },
- {
   "at": "2026-12-24T07:11:08+00:00",
   "ticker": "SATL",
   "stage": "send",
@@ -1858,5 +1830,29 @@
   "ticker": "TSLA",
   "stage": "skip",
   "events": 6
+ },
+ {
+  "at": "2027-01-01T11:06:25+00:00",
+  "ticker": "373220.KS",
+  "events": 2,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 353.7
+ },
+ {
+  "at": "2027-01-01T11:07:10+00:00",
+  "ticker": "PFE",
+  "events": 1,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 43.2
+ },
+ {
+  "at": "2027-01-01T11:15:50+00:00",
+  "ticker": "LLY",
+  "events": 2,
+  "result": "error",
+  "why": "504 DEADLINE_EXCEEDED. {'error': {'code': 504, 'message': 'Deadline expired before operation could complete.', 'status':",
+  "sec": 519.5
  }
 ]
