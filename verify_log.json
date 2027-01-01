@@ -1,21 +1,5 @@
 [
  {
-  "date": "2026-10-24",
-  "blocked": {
-   "247540.KQ": "AS_OF"
-  },
-  "yt": {
-   "n24": 1,
-   "ok24": 0,
-   "errs": {
-    "타임아웃": 1
-   },
-   "samples": [
-    "oYwxemi8E6w: The read operation timed out"
-   ]
-  }
- },
- {
   "date": "2026-10-25",
   "blocked": {},
   "yt": {
@@ -793,6 +777,18 @@
  },
  {
   "date": "2026-12-30",
+  "blocked": {
+   "089970.KQ": "BUSINESS"
+  },
+  "yt": {
+   "n24": 0,
+   "ok24": 0,
+   "errs": {},
+   "samples": []
+  }
+ },
+ {
+  "date": "2027-01-01",
   "blocked": {
    "089970.KQ": "BUSINESS"
   },

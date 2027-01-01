@@ -1,45 +1,5 @@
 [
  {
-  "at": "2026-12-23T23:00:43+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 14,
-  "result": "ok",
-  "digest": 3,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 3.3,
-  "why": ""
- },
- {
-  "at": "2026-12-23T23:00:45+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 10,
-  "digest": 3,
-  "links_shown": 6,
-  "chars": 3130,
-  "fallback": false
- },
- {
-  "at": "2026-12-23T23:00:58+00:00",
-  "ticker": "PFE",
-  "lang": "ko",
-  "events": 3,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.5-flash-lite",
-  "sec": 11.5,
-  "why": "HitGen 협력 건은 이미 처리된 이전 소식이며, 나머지 GLP-1 관련 보도는 업계 일반론에 해당하여 추릴 내용이 없습니다."
- },
- {
-  "at": "2026-12-23T23:00:58+00:00",
-  "ticker": "PFE",
-  "stage": "skip",
-  "events": 3
- },
- {
   "at": "2026-12-23T23:01:00+00:00",
   "ticker": "LLY",
   "lang": "ko",
@@ -1864,5 +1824,39 @@
   "links_shown": 0,
   "chars": 643,
   "fallback": false
+ },
+ {
+  "at": "2027-01-01T07:20:43+00:00",
+  "ticker": "AXTI",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 9.2,
+  "why": "단순 주가 등락(5.1% 하락 및 차익 실현) 관련 소식 외에 투자자가 유의해야 할 주요 경영 사건이 없습니다."
+ },
+ {
+  "at": "2027-01-01T07:20:43+00:00",
+  "ticker": "AXTI",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2027-01-01T07:21:04+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 6,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.6-flash",
+  "sec": 20.2,
+  "why": "주주 관점에서 중요한 실적 발표, 대형 계약, 규제·리콜 또는 정식 신제품 생산 계획 등 핵심 경영 사건 보도가 없습니다."
+ },
+ {
+  "at": "2027-01-01T07:21:04+00:00",
+  "ticker": "TSLA",
+  "stage": "skip",
+  "events": 6
  }
 ]
