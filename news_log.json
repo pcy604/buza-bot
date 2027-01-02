@@ -1,62 +1,5 @@
 [
  {
-  "at": "2026-12-24T20:02:02+00:00",
-  "ticker": "031980.KQ",
-  "lang": "ko",
-  "events": 1,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 22.1,
-  "why": "단순 기관 주간 순매수 집계 기사 외에 투자 판단에 유의미한 주요 경영 및 사업 관련 소식이 없습니다."
- },
- {
-  "at": "2026-12-24T20:02:03+00:00",
-  "ticker": "031980.KQ",
-  "stage": "skip",
-  "events": 1
- },
- {
-  "at": "2026-12-24T20:03:12+00:00",
-  "ticker": "036930.KQ",
-  "lang": "ko",
-  "events": 2,
-  "result": "empty",
-  "digest": 0,
-  "model": "gemini-3.8-flash",
-  "sec": 68.8,
-  "why": "제공된 기사는 이미 전달된 임직원 대상 50만 주 특별 주식 보상 소식으로, 새로운 사실이 없습니다."
- },
- {
-  "at": "2026-12-24T20:03:13+00:00",
-  "ticker": "036930.KQ",
-  "stage": "skip",
-  "events": 2
- },
- {
-  "at": "2026-12-24T23:03:46+00:00",
-  "ticker": "373220.KS",
-  "lang": "ko",
-  "events": 6,
-  "result": "ok",
-  "digest": 1,
-  "model": "gemini-3.6-flash",
-  "sec": 184.3,
-  "why": ""
- },
- {
-  "at": "2026-12-24T23:03:49+00:00",
-  "ticker": "373220.KS",
-  "stage": "send",
-  "sent": true,
-  "lang": "ko",
-  "events": 4,
-  "digest": 1,
-  "links_shown": 4,
-  "chars": 1831,
-  "fallback": false
- },
- {
   "at": "2026-12-24T23:04:11+00:00",
   "ticker": "PFE",
   "lang": "ko",
@@ -1844,5 +1787,68 @@
   "result": "error",
   "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
   "sec": 52.1
+ },
+ {
+  "at": "2027-01-02T19:04:26+00:00",
+  "ticker": "TSLA",
+  "lang": "ko",
+  "events": 10,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 228.7,
+  "why": ""
+ },
+ {
+  "at": "2027-01-02T19:04:26+00:00",
+  "ticker": "TSLA",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 2,
+  "digest": 1,
+  "links_shown": 2,
+  "chars": 1635,
+  "fallback": false
+ },
+ {
+  "at": "2027-01-02T19:06:18+00:00",
+  "ticker": "036930.KQ",
+  "lang": "ko",
+  "events": 1,
+  "result": "empty",
+  "digest": 0,
+  "model": "gemini-3.8-flash",
+  "sec": 110.9,
+  "why": "단순 기관 순매수 집계 기사 외에 기업의 실적이나 사업 관련 주요 뉴스가 없습니다."
+ },
+ {
+  "at": "2027-01-02T19:06:19+00:00",
+  "ticker": "036930.KQ",
+  "stage": "skip",
+  "events": 1
+ },
+ {
+  "at": "2027-01-02T19:06:29+00:00",
+  "ticker": "373220.KS",
+  "lang": "ko",
+  "events": 4,
+  "result": "ok",
+  "digest": 1,
+  "model": "gemini-3.8-flash",
+  "sec": 9.0,
+  "why": ""
+ },
+ {
+  "at": "2027-01-02T19:06:31+00:00",
+  "ticker": "373220.KS",
+  "stage": "send",
+  "sent": true,
+  "lang": "ko",
+  "events": 3,
+  "digest": 1,
+  "links_shown": 3,
+  "chars": 1656,
+  "fallback": false
  }
 ]
