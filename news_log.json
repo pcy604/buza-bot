@@ -1,11 +1,5 @@
 [
  {
-  "at": "2026-12-24T20:01:39+00:00",
-  "ticker": "TSLA",
-  "stage": "skip",
-  "events": 9
- },
- {
   "at": "2026-12-24T20:02:02+00:00",
   "ticker": "031980.KQ",
   "lang": "ko",
@@ -1842,5 +1836,13 @@
   "ticker": "TSLA",
   "stage": "skip",
   "events": 1
+ },
+ {
+  "at": "2027-01-02T11:01:22+00:00",
+  "ticker": "373220.KS",
+  "events": 3,
+  "result": "error",
+  "why": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand ",
+  "sec": 52.1
  }
 ]
